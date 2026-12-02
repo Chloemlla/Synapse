@@ -82,7 +82,9 @@ describe("GeoGebra script helpers", () => {
     expect(report.undefinedNames).toEqual(["missing"]);
     expect(report.unusedNames).toEqual(["b", "unused", "g", "p"]);
     expect(report.duplicateNames).toEqual(["a"]);
-    expect(report.stats.definitions).toBe(7);
+    // 定义语句共 8 条（`a` 被定义两次，下面单独断言它的两条记录）；
+    // 面板上的「定义 N」数的就是语句条数，不是去重后的名字数。
+    expect(report.stats.definitions).toBe(8);
     expect(report.definitions.filter((item) => item.name === "a")).toEqual([
       { name: "a", lineNumber: 1, kind: "value", usedAtLines: [2] },
       { name: "a", lineNumber: 5, kind: "value", usedAtLines: [2] },

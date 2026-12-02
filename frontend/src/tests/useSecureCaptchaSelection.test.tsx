@@ -31,7 +31,8 @@ function response(siteKey: string) {
       captchaType: CaptchaType.TURNSTILE,
       config: { enabled: true, siteKey },
     }),
-  } as Response;
+    // 替身只覆盖钩子真正读到的字段，与 Response 的其余成员不重叠 ⇒ 必须经 unknown 转。
+  } as unknown as Response;
 }
 
 const flush = async () => { await act(async () => {}); };
