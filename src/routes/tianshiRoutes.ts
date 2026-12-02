@@ -39,6 +39,30 @@ router.post("/session", tianshiLimiter, optionalAuthenticateToken, tianshiContro
 
 /**
  * @openapi
+ * /tianshi/retest:
+ *   post:
+ *     summary: 变式复测：按原卷命中的误概念重新组卷（需要原会话凭证）
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               sessionId:
+ *                 type: string
+ *               token:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: 复测卷（targets 为本次针对的误概念，repeatItemIds 为无变式可用而重复的原题）
+ *       409:
+ *         description: 原卷还没有提交
+ */
+router.post("/retest", tianshiLimiter, optionalAuthenticateToken, tianshiController.createRetest);
+
+/**
+ * @openapi
  * /tianshi/session/{sessionId}:
  *   get:
  *     summary: 恢复会话（需要 x-tianshi-token）
@@ -235,6 +259,44 @@ router.post(
   authenticateToken,
   requireFeatureConsent("tianshi-ai"),
   tianshiController.ask,
+);
+
+/**
+ * @openapi
+ * /tianshi/explain:
+ *   post:
+ *     summary: 用自己的话解释这条知识卡（模型只判定理解程度，不做讲解）
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               cardId:
+ *                 type: string
+ *               text:
+ *                 type: string
+ *               date:
+ *                 type: string
+ *               misconception:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: 判定结果与缺失环节
+ *       401:
+ *         description: 未登录
+ *       403:
+ *         description: 需要先同意对应条款
+ *       503:
+ *         description: 判定服务暂不可用
+ */
+router.post(
+  "/explain",
+  tianshiAskLimiter,
+  authenticateToken,
+  requireFeatureConsent("tianshi-ai"),
+  tianshiController.explain,
 );
 
 /**

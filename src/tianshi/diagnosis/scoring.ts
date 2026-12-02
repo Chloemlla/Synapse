@@ -7,7 +7,7 @@
  * - 未作答不算错，也不产生误概念命中。
  */
 import { MISCONCEPTIONS, getMisconception } from "../bank/misconceptions";
-import { TIANSHI_ITEMS } from "../bank/items";
+import { ALL_TIANSHI_ITEMS, TIANSHI_ITEMS } from "../bank/items";
 import { DOMAIN_LABELS, DOMAIN_ORDER, type TianshiDomain, type TianshiItem } from "../bank/types";
 
 export interface SubmittedAnswer {
@@ -145,7 +145,7 @@ export function diagnose(
  * 每个误概念至少被两个题面探测（否则诊断永远只能给「疑似」）。
  * CI 用例直接调用它，题库写错会在合并前暴露。
  */
-export function auditQuestionBank(items: TianshiItem[] = TIANSHI_ITEMS): string[] {
+export function auditQuestionBank(items: TianshiItem[] = ALL_TIANSHI_ITEMS): string[] {
   const issues: string[] = [];
   const misconceptionIds = new Set(MISCONCEPTIONS.map((item) => item.id));
   const probeCount = new Map<string, number>();

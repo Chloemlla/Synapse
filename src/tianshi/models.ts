@@ -14,8 +14,18 @@ export interface TianshiAnswerRecord {
   optionId: string;
 }
 
+export type TianshiSessionMode = "quick" | "standard" | "domain" | "retest";
+
 export interface ITianshiSession extends Document {
   sessionId: string;
+  /** 组卷模式：快测 / 标准 / 主题闯关 / 变式复测。 */
+  mode: TianshiSessionMode;
+  /** 主题闯关选的域；其它模式为 null。 */
+  domain: string | null;
+  /** 复测会话指向的原会话。 */
+  parentSessionId: string | null;
+  /** 复测目标误概念 id。 */
+  targets: string[];
   /** 令牌的 SHA-256（带域分隔），不存原文。 */
   tokenHash: string;
   /** 登录用户的派生键；匿名会话为 null。 */
@@ -30,6 +40,10 @@ export interface ITianshiSession extends Document {
 const TianshiSessionSchema: Schema<ITianshiSession> = new Schema<ITianshiSession>(
   {
     sessionId: { type: String, required: true },
+    mode: { type: String, default: "standard" },
+    domain: { type: String, default: null },
+    parentSessionId: { type: String, default: null },
+    targets: { type: [String], default: [] },
     tokenHash: { type: String, required: true },
     ownerKey: { type: String, default: null },
     itemIds: { type: [String], default: [] },

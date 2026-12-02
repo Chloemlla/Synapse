@@ -30,6 +30,17 @@ export class TianshiAskError extends Error {
   }
 }
 
+export type UnderstandVerdict = "understood" | "partial" | "misconception";
+
+export interface ExplainResult {
+  verdict: UnderstandVerdict;
+  /** 讲解里缺失的概念（最多 4 条，每条 ≤40 字）。 */
+  missing: string[];
+  /** 一句面向用户的反馈。 */
+  note: string;
+  provider: { model: string } | null;
+}
+
 export interface AskResult {
   answer: string;
   cardId: string;
@@ -121,5 +132,91 @@ export async function askAboutCard(input: {
     answer,
     cardId: input.cardId,
     provider: result.provider ? { model: result.provider.model } : null,
+  };
+}
+
+const EXPLAIN_SPEC = {
+  fields: [
+    {
+      name: "verdict",
+      type: "enum" as const,
+      required: true,
+      enumValues: ["understood", "partial", "misconception"],
+      description: "用户自己的解释是否抓住了知识卡的核心机制：完全正确填 understood，部分正确填 partial，仍然带着误解填 misconception。",
+    },
+    {
+      name: "missing",
+      type: "string[]" as const,
+      required: false,
+      maxItems: 4,
+      maxLen: 40,
+      description: "用户没有讲到的关键环节，每条一句话；完全正确时留空数组。",
+    },
+    {
+      name: "note",
+      type: "string" as const,
+      required: true,
+      maxLen: 200,
+      description: "对学生的一句鼓励式反馈，指出下一步可以看哪个动画细节；不评价人格。",
+    },
+  ],
+  defaultMaxLen: 200,
+} as const;
+
+/**
+ * 理解回填（方案里的 C 档）：让用户用自己的话解释，模型只做判定，不做讲解。
+ * 判定失败一律抛错，不返回「假装通过了」的默认值。
+ */
+export async function explainWithOwnWords(input: {
+  text: string;
+  remedy: RemedyPayload;
+}): Promise<ExplainResult> {
+  const text = String(input.text || "").trim();
+  if (text.length < 8) throw new TianshiAskError(400, "EXPLAIN_TOO_SHORT", "请用自己的话写至少 8 个字");
+  if (text.length > 300) throw new TianshiAskError(400, "EXPLAIN_TOO_LONG", "解释请控制在 300 字以内");
+
+  const filter = await ContentFilterService.detectProhibitedContent(text);
+  if (filter.isProhibited) {
+    throw new TianshiAskError(400, "EXPLAIN_REJECTED", "这段内容不在本功能可以处理的范围");
+  }
+
+  const card = input.remedy.card;
+  const system = [
+    TIANSHI_SYSTEM_PROMPT_HEADER,
+    "",
+    "【本任务】判断学生自己的解释是否抓住了下面知识卡的核心机制。只输出 JSON。",
+    `【知识卡】${card.title}`,
+    card.summary,
+    card.body,
+    "",
+    formatKernelFacts(input.remedy),
+  ].join("\n");
+
+  const outcome = await libreChatService.extractStructured({
+    spec: EXPLAIN_SPEC,
+    system,
+    user: text,
+    maxRepairTurns: 1,
+  });
+
+  if (!outcome.ok) {
+    throw new TianshiAskError(503, `EXPLAIN_${outcome.code}`, "暂时无法判定这段解释，可以直接看知识卡与动画；稍后再试也可以。");
+  }
+
+  const rawVerdict = String(outcome.value.verdict || "");
+  const verdict: UnderstandVerdict =
+    rawVerdict === "understood" || rawVerdict === "partial" || rawVerdict === "misconception"
+      ? rawVerdict
+      : "partial";
+  const missing = Array.isArray(outcome.value.missing)
+    ? (outcome.value.missing as unknown[]).map((item) => String(item).trim()).filter(Boolean).slice(0, 4)
+    : [];
+  const note = String(outcome.value.note || "").trim();
+
+  return {
+    verdict,
+    missing,
+    note: note || (verdict === "understood" ? "抓到了关键机制。" : "再看一眼动画里的关键环节。"),
+    provider: null,
   };
 }

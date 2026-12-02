@@ -12,6 +12,8 @@ export interface TianshiOption {
 export interface TianshiItem {
   id: string;
   domain: TianshiDomain;
+  /** paper = 正式卷；variant = 变式复测题（不进 50 题卷，只用于同误概念复测）。 */
+  source?: "paper" | "variant";
   difficulty: 1 | 2 | 3;
   stem: string;
   options: TianshiOption[];

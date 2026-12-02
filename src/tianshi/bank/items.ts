@@ -8,6 +8,7 @@
  * - 涉及两种并行口径（生肖换年、早子/晚子）的题不在本批，留到口径题单独成组。
  */
 import type { TianshiItem } from "./types";
+import { TIANSHI_VARIANT_ITEMS } from "./variants";
 
 export const TIANSHI_ITEMS: TianshiItem[] = [
   // ——————————————— D1 历法之基 ———————————————
@@ -851,7 +852,10 @@ export const TIANSHI_ITEMS: TianshiItem[] = [
   },
 ];
 
-const ITEM_BY_ID = new Map(TIANSHI_ITEMS.map((item) => [item.id, item]));
+/** 正式卷 + 变式复测题。判分、复测、知识卡关联都从这里取，避免两套索引漂移。 */
+export const ALL_TIANSHI_ITEMS: TianshiItem[] = [...TIANSHI_ITEMS, ...TIANSHI_VARIANT_ITEMS];
+
+const ITEM_BY_ID = new Map(ALL_TIANSHI_ITEMS.map((item) => [item.id, item]));
 
 export function getItem(id: string): TianshiItem | undefined {
   return ITEM_BY_ID.get(id);

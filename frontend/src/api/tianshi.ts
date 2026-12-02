@@ -12,20 +12,30 @@ export interface PublicTianshiItem {
   options: Array<{ id: string; text: string }>;
 }
 
+export type TianshiMode = 'quick' | 'standard' | 'domain';
+
 export interface TianshiSessionCreated {
   sessionId: string;
   token: string;
+  mode: TianshiMode | 'retest';
   total: number;
   domains: Array<{ domain: TianshiDomain; label: string; total: number }>;
   items: PublicTianshiItem[];
+  /** 复测卷：目标误概念与因为无变式可用而重复的原题。 */
+  targets?: string[];
+  repeatItemIds?: string[];
+  parentSessionId?: string | null;
 }
 
 export interface TianshiSessionView {
   sessionId: string;
+  mode: TianshiMode | 'retest';
   total: number;
   answered: number;
   submitted: boolean;
   items: PublicTianshiItem[];
+  targets: string[];
+  parentSessionId: string | null;
 }
 
 export interface TianshiItemResult {
@@ -145,6 +155,13 @@ export interface TianshiAskResult {
   provider: { model: string } | null;
 }
 
+export interface TianshiExplainResult {
+  verdict: 'understood' | 'partial' | 'misconception';
+  missing: string[];
+  note: string;
+  provider: { model: string } | null;
+}
+
 export interface TianshiMasteryItem {
   id: string;
   label: string;
@@ -158,8 +175,17 @@ export interface TianshiMasteryItem {
 const BASE = '/api/tianshi';
 
 export const tianshiApi = {
-  async createSession(): Promise<TianshiSessionCreated> {
-    const response = await api.post(`${BASE}/session`);
+  async createSession(options?: { mode?: TianshiMode; domain?: TianshiDomain }): Promise<TianshiSessionCreated> {
+    const response = await api.post(`${BASE}/session`, options || {});
+    return response.data as TianshiSessionCreated;
+  },
+
+  async createRetest(sessionId: string, token: string): Promise<TianshiSessionCreated> {
+    const response = await api.post(
+      `${BASE}/retest`,
+      { sessionId, token },
+      { headers: { 'x-tianshi-token': token } },
+    );
     return response.data as TianshiSessionCreated;
   },
 
@@ -216,6 +242,16 @@ export const tianshiApi = {
   async ask(input: { cardId: string; question: string; date?: string; misconception?: string }): Promise<TianshiAskResult> {
     const response = await api.post(`${BASE}/ask`, input);
     return response.data as TianshiAskResult;
+  },
+
+  async explain(input: {
+    cardId: string;
+    text: string;
+    date?: string;
+    misconception?: string;
+  }): Promise<TianshiExplainResult> {
+    const response = await api.post(`${BASE}/explain`, input);
+    return response.data as TianshiExplainResult;
   },
 
   async getMastery(): Promise<TianshiMasteryItem[]> {

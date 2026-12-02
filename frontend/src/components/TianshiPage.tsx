@@ -29,10 +29,14 @@ import {
   tianshiApi,
   type PublicTianshiItem,
   type TianshiAlmanac,
+  type TianshiDomain,
+  type TianshiMasteryItem,
+  type TianshiMode,
   type TianshiReport,
   type TianshiSessionCreated,
   type TianshiStage,
 } from '../api/tianshi';
+import { useAuth } from '../hooks/useAuth';
 import { TianshiStagePanel } from './tianshi/TianshiStagePanel';
 import { TianshiReportView } from './tianshi/TianshiReportView';
 import { TianshiRemedy } from './tianshi/TianshiRemedy';
@@ -48,6 +52,7 @@ interface StoredSession {
   answers: Record<string, string>;
   index: number;
   submitted?: boolean;
+  repeatItemIds?: string[];
 }
 
 const DOMAIN_LABEL: Record<string, string> = {
@@ -105,6 +110,13 @@ export const TianshiPage: React.FC = () => {
   const [quizError, setQuizError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resumeHint, setResumeHint] = useState(false);
+  const [mode, setMode] = useState<TianshiMode>('standard');
+  const [modeDomain, setModeDomain] = useState<TianshiDomain>('D1');
+  const [retestInfo, setRetestInfo] = useState<{ targets: string[]; repeatItemIds: string[] } | null>(null);
+
+  // —— 掌握度（登录用户才有跨会话记录） ——
+  const { isAuthenticated } = useAuth();
+  const [masteryHistory, setMasteryHistory] = useState<TianshiMasteryItem[] | null>(null);
 
   // —— 补救 ——
   const [remedyTarget, setRemedyTarget] = useState<{ cardId: string; date: string; misconceptionId?: string } | null>(null);
@@ -127,6 +139,26 @@ export const TianshiPage: React.FC = () => {
   useEffect(() => {
     void loadAlmanac();
   }, [loadAlmanac]);
+
+  // 登录用户的跨会话掌握度：匿名时静默跳过（接口会 401，不必打扰）。
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setMasteryHistory(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const items = await tianshiApi.getMastery();
+        if (!cancelled) setMasteryHistory(items);
+      } catch {
+        if (!cancelled) setMasteryHistory(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, phase]);
 
   // 续做：本地有会话就恢复。未提交的回到答题位置；已提交的直接重放报告。
   // 凭证失效时静默清掉本地记录，不弹错误——用户看到「继续答题」比看到「凭证失效」有用。
@@ -159,10 +191,15 @@ export const TianshiPage: React.FC = () => {
         setSession({
           sessionId: stored.sessionId,
           token: stored.token,
+          mode: view.mode,
           total: view.total,
           domains: [],
           items: view.items,
+          targets: view.targets,
         });
+        if (view.mode === 'retest') {
+          setRetestInfo({ targets: view.targets, repeatItemIds: stored.repeatItemIds || [] });
+        }
         setAnswers(stored.answers);
         setIndex(Math.min(stored.index, Math.max(0, view.total - 1)));
         setPhase('quiz');
@@ -176,17 +213,21 @@ export const TianshiPage: React.FC = () => {
     };
   }, []);
 
-  const startQuiz = useCallback(async () => {
+  const startQuiz = useCallback(async (nextMode: TianshiMode = mode, nextDomain: TianshiDomain = modeDomain) => {
     setBusy(true);
     setQuizError(null);
     try {
-      const created = await tianshiApi.createSession();
+      const created = await tianshiApi.createSession({
+        mode: nextMode,
+        ...(nextMode === 'domain' ? { domain: nextDomain } : {}),
+      });
       setSession(created);
       setAnswers({});
       setIndex(0);
       setReport(null);
       setMastery(null);
       setRemedyTarget(null);
+      setRetestInfo(null);
       setPhase('quiz');
       setResumeHint(false);
       writeStored({ sessionId: created.sessionId, token: created.token, answers: {}, index: 0 });
@@ -196,7 +237,41 @@ export const TianshiPage: React.FC = () => {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [mode, modeDomain]);
+
+  /** 变式复测：按上一份卷子命中的误概念重新组卷。 */
+  const startRetest = useCallback(async () => {
+    if (!session) return;
+    setBusy(true);
+    setQuizError(null);
+    try {
+      const created = await tianshiApi.createRetest(session.sessionId, session.token);
+      if (!created.total) {
+        setQuizError('这份卷子没有命中可复测的误解，先看报告里的逐题回顾。');
+        return;
+      }
+      setSession(created);
+      setAnswers({});
+      setIndex(0);
+      setReport(null);
+      setMastery(null);
+      setRemedyTarget(null);
+      setRetestInfo({ targets: created.targets || [], repeatItemIds: created.repeatItemIds || [] });
+      setPhase('quiz');
+      writeStored({
+        sessionId: created.sessionId,
+        token: created.token,
+        answers: {},
+        index: 0,
+        repeatItemIds: created.repeatItemIds || [],
+      });
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (error) {
+      setQuizError(getBackendErrorMessage(error, '复测组卷失败'));
+    } finally {
+      setBusy(false);
+    }
+  }, [session]);
 
   const selectOption = useCallback(
     (itemId: string, optionId: string) => {
@@ -260,6 +335,7 @@ export const TianshiPage: React.FC = () => {
     setRemedyTarget(null);
     setQuizError(null);
     setResumeHint(false);
+    setRetestInfo(null);
   }, []);
 
   const openRemedy = useCallback(
@@ -394,10 +470,64 @@ export const TianshiPage: React.FC = () => {
               >
                 <div className={cn(studioTileClassName, 'p-5')}>
                   <p className="text-sm leading-7 text-slate-700">
-                    50 道题覆盖历法、节气、月相、时辰、观象五个知识域，每个干扰项都绑定一条真实存在的误解。
-                    报告会告诉你「错在哪一条」，而不是只给一个分数。
+                    每个干扰项都绑定一条真实存在的误解。报告会告诉你「错在哪一条」，而不是只给一个分数。
+                    先选一种进入方式：
                   </p>
                 </div>
+
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {[
+                    { key: 'quick' as const, title: '快测', detail: '10 题 · 约 3 分钟', hint: '五域各 2 题，先看看问题在哪' },
+                    { key: 'standard' as const, title: '标准诊断', detail: '50 题 · 约 8 分钟', hint: '完整误概念画像，推荐' },
+                    { key: 'domain' as const, title: '主题闯关', detail: '10 题 · 单域深入', hint: '只考一个知识域' },
+                  ].map((option) => {
+                    const active = mode === option.key;
+                    return (
+                      <button
+                        key={option.key}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setMode(option.key)}
+                        className={cn(
+                          'flex flex-col items-start gap-1 rounded-2xl border px-4 py-3 text-left transition',
+                          active
+                            ? 'border-slate-900 bg-slate-900 text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400',
+                        )}
+                      >
+                        <span className="text-sm font-semibold">{option.title}</span>
+                        <span className={active ? 'text-[11px] text-slate-300' : 'text-[11px] text-slate-500'}>
+                          {option.detail}
+                        </span>
+                        <span className="text-[11px] text-slate-400">{option.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {mode === 'domain' && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(DOMAIN_LABEL) as TianshiDomain[]).map((domain) => {
+                      const active = modeDomain === domain;
+                      return (
+                        <button
+                          key={domain}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setModeDomain(domain)}
+                          className={
+                            active
+                              ? 'rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white'
+                              : 'rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-slate-400'
+                          }
+                        >
+                          {DOMAIN_LABEL[domain]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <ul className="space-y-2 text-sm text-slate-600">
                   <li className="flex gap-2">
                     <FaSeedling className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -405,13 +535,14 @@ export const TianshiPage: React.FC = () => {
                   </li>
                   <li className="flex gap-2">
                     <FaSeedling className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    报告按影响面排序，直接给「先补这三条」。
+                    交卷后可以针对命中的误解做 10 道变式复测，当场看正确率变化。
                   </li>
                   <li className="flex gap-2">
                     <FaSeedling className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                     不收集姓名、学校等身份信息；匿名会话 7 天后自动清除。
                   </li>
                 </ul>
+
                 <button
                   type="button"
                   className={studioPrimaryButtonClassName}
@@ -419,8 +550,41 @@ export const TianshiPage: React.FC = () => {
                   disabled={busy}
                 >
                   <FaPlay className="h-3.5 w-3.5" />
-                  {busy ? '正在组卷…' : `开始 ${50} 题诊断`}
+                  {busy
+                    ? '正在组卷…'
+                    : mode === 'standard'
+                      ? '开始 50 题诊断'
+                      : mode === 'quick'
+                        ? '开始 10 题快测'
+                        : '开始「' + DOMAIN_LABEL[modeDomain] + '」闯关'}
                 </button>
+
+                {masteryHistory && masteryHistory.length > 0 && (
+                  <div className={cn(studioTileClassName, 'p-4')}>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      你的历史误解（累计 {masteryHistory.length} 条）
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {masteryHistory.slice(0, 5).map((item) => (
+                        <li key={item.id} className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+                          <span
+                            className={
+                              item.confirmed > 0
+                                ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500'
+                                : 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500'
+                            }
+                          />
+                          <span className="min-w-0 break-words">
+                            {item.label}
+                            <span className="ml-1 text-slate-400">
+                              （确认 {item.confirmed} / 疑似 {item.suspected}）
+                            </span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </motion.div>
             )}
 
@@ -435,6 +599,13 @@ export const TianshiPage: React.FC = () => {
                 {resumeHint && (
                   <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-700">
                     已恢复到上次作答的位置。
+                  </div>
+                )}
+                {session?.mode === 'retest' && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs leading-5 text-amber-800">
+                    变式复测：针对上一份卷子命中的 {retestInfo?.targets.length || 0} 条误解重新出题。
+                    {(retestInfo?.repeatItemIds.length || 0) > 0 &&
+                      `其中 ${retestInfo?.repeatItemIds.length} 道因暂无变式题而沿用原题，已在报告里标注。`}
                   </div>
                 )}
 
@@ -543,6 +714,10 @@ export const TianshiPage: React.FC = () => {
                 mastery={mastery}
                 onRemedy={openRemedy}
                 onRestart={restart}
+                onRetest={() => void startRetest()}
+                retestBusy={busy}
+                isRetest={session?.mode === 'retest'}
+                repeatItemIds={retestInfo?.repeatItemIds || []}
               />
             )}
           </AnimatePresence>

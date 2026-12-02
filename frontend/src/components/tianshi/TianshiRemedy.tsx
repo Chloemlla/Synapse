@@ -6,7 +6,7 @@ import { cn } from '../../utils/cn';
 import { getBackendErrorMessage } from '../../utils/backendError';
 import { InfoBadge, InfoPanel, InfoSectionTitle, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 import { StudioErrorNote, StudioLoadingState } from '../studioFeedback';
-import { tianshiApi, type TianshiRemedy } from '../../api/tianshi';
+import { tianshiApi, type TianshiExplainResult, type TianshiRemedy } from '../../api/tianshi';
 import { MoonPhasePanel } from './MoonPhasePanel';
 import { TidePanel } from './TidePanel';
 import { SolarRing } from './SolarRing';
@@ -38,6 +38,12 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
   const [answer, setAnswer] = useState<string | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
 
+  // 理解回填：用自己的话解释，模型只判定不讲解。
+  const [explainText, setExplainText] = useState('');
+  const [explaining, setExplaining] = useState(false);
+  const [explainResult, setExplainResult] = useState<TianshiExplainResult | null>(null);
+  const [explainError, setExplainError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -46,6 +52,9 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
       setRemedy(payload);
       setAnswer(null);
       setAskError(null);
+      setExplainText('');
+      setExplainResult(null);
+      setExplainError(null);
     } catch (err) {
       setError(getBackendErrorMessage(err, '知识卡加载失败'));
     } finally {
@@ -76,6 +85,26 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
       setAsking(false);
     }
   }, [remedy, question, date, misconceptionId]);
+
+  const submitExplanation = useCallback(async () => {
+    if (!remedy || explainText.trim().length < 8) return;
+    setExplaining(true);
+    setExplainError(null);
+    setExplainResult(null);
+    try {
+      const result = await tianshiApi.explain({
+        cardId: remedy.card.id,
+        text: explainText.trim(),
+        date,
+        misconception: misconceptionId,
+      });
+      setExplainResult(result);
+    } catch (err) {
+      setExplainError(getBackendErrorMessage(err, '暂时无法判定这段解释，可以先看动画。'));
+    } finally {
+      setExplaining(false);
+    }
+  }, [remedy, explainText, date, misconceptionId]);
 
   const libreChatHref = useMemo(() => {
     if (!remedy) return '/librechat';
@@ -242,6 +271,62 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                   <FaArrowRight className="h-3 w-3" />
                   转到 LibreChat 继续问
                 </a>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <FaSyncAlt className="h-3.5 w-3.5 text-emerald-600" />
+                  用自己的话讲一遍
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  检验自己是不是真懂：模型只判定你讲对了没有，不替你讲。判定需要登录并同意相关条款。
+                </p>
+                <div className="mt-3 flex flex-col gap-2">
+                  <textarea
+                    value={explainText}
+                    onChange={(event) => setExplainText(event.target.value.slice(0, 300))}
+                    maxLength={300}
+                    rows={3}
+                    placeholder="例如：农历的月跟着月亮走，年跟着太阳走，差的几天用闰月补上……"
+                    className={studioFieldClassName}
+                  />
+                  <button
+                    type="button"
+                    className={studioSecondaryButtonClassName}
+                    onClick={() => void submitExplanation()}
+                    disabled={explaining || explainText.trim().length < 8}
+                  >
+                    {explaining ? '判定中…' : '看看我讲对了没有'}
+                  </button>
+                </div>
+
+                {explainError && <StudioErrorNote className="mt-3">{explainError}</StudioErrorNote>}
+
+                {explainResult && (
+                  <div className="mt-3 space-y-2">
+                    <InfoBadge tone={explainResult.verdict === 'understood' ? 'emerald' : explainResult.verdict === 'partial' ? 'amber' : 'rose'}>
+                      {explainResult.verdict === 'understood'
+                        ? '抓到了核心机制'
+                        : explainResult.verdict === 'partial'
+                          ? '讲对了一部分'
+                          : '仍然带着那条误解'}
+                    </InfoBadge>
+                    <p className="text-sm leading-6 text-slate-700">{explainResult.note}</p>
+                    {explainResult.missing.length > 0 && (
+                      <div>
+                        <p className="text-xs font-semibold text-slate-500">还没讲到的环节</p>
+                        <ul className="mt-1 space-y-1">
+                          {explainResult.missing.map((item) => (
+                            <li key={item} className="flex gap-2 text-xs leading-5 text-slate-600">
+                              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                              <span className="min-w-0 break-words">{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
               </div>
 
               <div className="grid gap-2 sm:grid-cols-3">

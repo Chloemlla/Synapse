@@ -13,6 +13,7 @@ import { DOMAIN_LABELS, DOMAIN_ORDER } from "../bank/types";
 import { getKnowledgeCard } from "../bank/cards";
 import { almanacForDateString, almanacToday, isValidCivilDate, observingJdForDateString } from "../kernel";
 import {
+  createRetestSession,
   createSession,
   getMastery,
   getSessionReport,
@@ -22,7 +23,8 @@ import {
 } from "../services/sessionService";
 import { buildRemedy, RemedyError } from "../services/remedyService";
 import { buildStageBundle } from "../services/animationService";
-import { askAboutCard, TianshiAskError } from "../services/askService";
+import { TIANSHI_MODES, type TianshiMode } from "../diagnosis/adaptive";
+import { askAboutCard, explainWithOwnWords, TianshiAskError } from "../services/askService";
 import { deriveUserOwnerKey } from "../../services/librechat/history";
 import type { AuthenticatedRequest } from "../../types/authRequest";
 
@@ -70,13 +72,42 @@ export const tianshiController = {
     });
   },
 
-  /** 组卷：创建会话并返回题面与一次性凭证。 */
+  /** 组卷：创建会话并返回题面与一次性凭证。mode 取 quick / standard / domain。 */
   async createSession(req: Request, res: Response): Promise<void> {
     try {
-      const created = await createSession({ ownerKey: ownerKeyOf(req) });
+      const body = (req.body || {}) as { mode?: unknown; domain?: unknown };
+      // 只接受白名单值：未知 mode 回落 standard，未知 domain 回落 D1，而不是把任意字符串写进库里。
+      const rawMode = typeof body.mode === "string" ? body.mode : "";
+      const mode: TianshiMode = (TIANSHI_MODES as readonly string[]).includes(rawMode)
+        ? (rawMode as TianshiMode)
+        : "standard";
+      const rawDomain = typeof body.domain === "string" ? body.domain : "";
+      const domain = (DOMAIN_ORDER as readonly string[]).includes(rawDomain)
+        ? (rawDomain as (typeof DOMAIN_ORDER)[number])
+        : undefined;
+      const created = await createSession({
+        ownerKey: ownerKeyOf(req),
+        mode,
+        ...(domain ? { domain } : {}),
+      });
       res.status(201).json(created);
     } catch (error) {
       respondError(res, error, "组卷失败");
+    }
+  },
+
+  /** 变式复测：按原卷命中的误概念重新组卷。 */
+  async createRetest(req: Request, res: Response): Promise<void> {
+    try {
+      const body = (req.body || {}) as { sessionId?: unknown; token?: unknown };
+      const created = await createRetestSession({
+        sessionId: typeof body.sessionId === "string" ? body.sessionId : "",
+        token: readToken(req),
+        ownerKey: ownerKeyOf(req),
+      });
+      res.status(201).json(created);
+    } catch (error) {
+      respondError(res, error, "复测组卷失败");
     }
   },
 
@@ -190,6 +221,26 @@ export const tianshiController = {
       res.json(result);
     } catch (error) {
       respondError(res, error, "AI 讲解失败");
+    }
+  },
+
+  /** 理解回填：用户用自己的话解释，模型只判定不讲解。 */
+  async explain(req: Request, res: Response): Promise<void> {
+    try {
+      const body = (req.body || {}) as { cardId?: unknown; text?: unknown; date?: unknown; misconception?: unknown };
+      const cardId = typeof body.cardId === "string" ? body.cardId : "";
+      const remedy = buildRemedy({
+        cardId,
+        date: typeof body.date === "string" ? body.date : undefined,
+        misconceptionId: typeof body.misconception === "string" ? body.misconception : undefined,
+      });
+      const result = await explainWithOwnWords({
+        text: typeof body.text === "string" ? body.text : "",
+        remedy,
+      });
+      res.json(result);
+    } catch (error) {
+      respondError(res, error, "理解判定失败");
     }
   },
 

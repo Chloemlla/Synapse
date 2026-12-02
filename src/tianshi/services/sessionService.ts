@@ -10,15 +10,25 @@
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { TianshiMasteryModel, TianshiSessionModel, TIANSHI_SESSION_TTL_SECONDS } from "../models";
-import { TIANSHI_ITEMS, getItem } from "../bank/items";
+import { ALL_TIANSHI_ITEMS, TIANSHI_ITEMS, getItem } from "../bank/items";
 import { getMisconception } from "../bank/misconceptions";
 import { getKnowledgeCard } from "../bank/cards";
-import { DOMAIN_LABELS, DOMAIN_ORDER, type PublicTianshiItem, type TianshiItem } from "../bank/types";
-import { buildSessionItems, publicItemsForItemIds } from "../diagnosis/adaptive";
+import { DOMAIN_LABELS, DOMAIN_ORDER, type PublicTianshiItem, type TianshiDomain, type TianshiItem } from "../bank/types";
+import {
+  buildSessionItems,
+  publicItemsForItemIds,
+  selectRetestItems,
+  TIANSHI_MODE_SIZES,
+  TIANSHI_MODES,
+  type TianshiMode,
+} from "../diagnosis/adaptive";
 import { diagnose, type DiagnosisReport, type SubmittedAnswer } from "../diagnosis/scoring";
+import { publicItemFor as publicItemForSeed } from "../diagnosis/adaptive";
 
 export const SESSION_SIZE = 50;
 const MAX_BATCH_ANSWERS = 60;
+const RETEST_SIZE = 10;
+const MAX_TARGETS = 8;
 const TIANSHI_SESSION_TTL_MS = TIANSHI_SESSION_TTL_SECONDS * 1000;
 
 const TOKEN_DOMAIN = "tianshi-session";
@@ -30,17 +40,25 @@ function hashToken(token: string): string {
 export interface CreatedSession {
   sessionId: string;
   token: string;
+  mode: TianshiMode | "retest";
   total: number;
   domains: Array<{ domain: string; label: string; total: number }>;
   items: PublicTianshiItem[];
+  /** 复测会话才有：目标误概念与「无变式可用而重复原题」的题目。 */
+  targets?: string[];
+  repeatItemIds?: string[];
+  parentSessionId?: string | null;
 }
 
 export interface SessionView {
   sessionId: string;
+  mode: TianshiMode | "retest";
   total: number;
   answered: number;
   submitted: boolean;
   items: PublicTianshiItem[];
+  targets: string[];
+  parentSessionId: string | null;
 }
 
 export class TianshiSessionError extends Error {
@@ -57,18 +75,34 @@ export class TianshiSessionError extends Error {
 
 export async function createSession(input: {
   ownerKey: string | null;
+  mode?: TianshiMode;
+  domain?: TianshiDomain;
   size?: number;
 }): Promise<CreatedSession> {
   const sessionId = randomUUID();
   const token = randomBytes(32).toString("hex");
-  const size = Math.max(1, Math.min(input.size || SESSION_SIZE, TIANSHI_ITEMS.length));
+  const mode: TianshiMode = input.mode && (TIANSHI_MODES as readonly string[]).includes(input.mode) ? input.mode : "standard";
+  const domain = mode === "domain" ? input.domain || "D1" : undefined;
+  const size = Math.max(
+    1,
+    Math.min(input.size || TIANSHI_MODE_SIZES[mode], TIANSHI_ITEMS.length),
+  );
 
   // 种子固定为 sessionId：同一会话永远得到同一份卷子与选项顺序。
-  const items = buildSessionItems({ size, seed: sessionId });
+  const items = buildSessionItems({
+    size,
+    seed: sessionId,
+    items: TIANSHI_ITEMS,
+    ...(domain ? { domains: [domain] } : {}),
+  });
   const itemIds = items.map((item) => item.id);
 
   await TianshiSessionModel.create({
     sessionId,
+    mode,
+    domain: domain || null,
+    parentSessionId: null,
+    targets: [],
     tokenHash: hashToken(token),
     ownerKey: input.ownerKey,
     itemIds,
@@ -81,13 +115,100 @@ export async function createSession(input: {
   return {
     sessionId,
     token,
+    mode,
     total: items.length,
-    domains: DOMAIN_ORDER.map((domain) => ({
-      domain,
-      label: DOMAIN_LABELS[domain],
-      total: items.filter((item) => item.domain === domain).length,
-    })),
+    domains: DOMAIN_ORDER.map((domainKey) => ({
+      domain: domainKey,
+      label: DOMAIN_LABELS[domainKey],
+      total: items.filter((item) => item.domain === domainKey).length,
+    })).filter((entry) => entry.total > 0),
     items,
+  };
+}
+
+/**
+ * 变式复测：针对上一份卷子里命中的误概念，重新组一份 10 题的卷子。
+ *
+ * 选题优先级：
+ * 1. 上一份卷子没用过、且探测同一误概念的变式题/新题；
+ * 2. 不够 10 题时，用命中域里没用过的题补齐（扩大验证面）；
+ * 3. 仍不够时，才重复原题，并在响应里列出 `repeatItemIds` —— 让用户知道这是重复题，
+ *    而不是把重复题伪装成新题去抬高复测效果。
+ */
+export async function createRetestSession(input: {
+  sessionId: string;
+  token: string;
+  ownerKey: string | null;
+}): Promise<CreatedSession> {
+  const parent = await loadSession(input.sessionId, input.token);
+  if (!parent.submittedAt) {
+    throw new TianshiSessionError(409, "SESSION_NOT_SUBMITTED", "先提交原卷，才能针对误解复测");
+  }
+
+  const parentItems = parent.itemIds
+    .map((id) => getItem(id))
+    .filter((item): item is TianshiItem => Boolean(item));
+  const parentReport = diagnose(
+    parent.answers.map((answer) => ({ itemId: answer.itemId, optionId: answer.optionId })),
+    parentItems,
+  );
+
+  const targets = parentReport.misconceptions.slice(0, MAX_TARGETS).map((finding) => finding.id);
+  if (!targets.length) {
+    return {
+      sessionId: parent.sessionId,
+      token: "",
+      mode: "retest",
+      total: 0,
+      domains: [],
+      items: [],
+      targets: [],
+      repeatItemIds: [],
+      parentSessionId: parent.sessionId,
+    };
+  }
+
+  const { items: selected, repeatItemIds } = selectRetestItems({
+    parentItems,
+    targetIds: targets,
+    allItems: ALL_TIANSHI_ITEMS,
+    size: RETEST_SIZE,
+  });
+
+  const sessionId = randomUUID();
+  const token = randomBytes(32).toString("hex");
+  // 种子必须与 getSessionView 的恢复口径一致（都用 sessionId），否则复测卷刷新后会重排。
+  const items = selected.map((item) => publicItemForSeed(item, sessionId));
+
+  await TianshiSessionModel.create({
+    sessionId,
+    mode: "retest",
+    domain: null,
+    parentSessionId: parent.sessionId,
+    targets,
+    tokenHash: hashToken(token),
+    ownerKey: input.ownerKey || parent.ownerKey,
+    itemIds: items.map((item) => item.id),
+    answers: [],
+    submittedAt: null,
+    createdAt: new Date(),
+    expiresAt: new Date(Date.now() + TIANSHI_SESSION_TTL_MS),
+  });
+
+  return {
+    sessionId,
+    token,
+    mode: "retest",
+    total: items.length,
+    domains: DOMAIN_ORDER.map((domainKey) => ({
+      domain: domainKey,
+      label: DOMAIN_LABELS[domainKey],
+      total: items.filter((item) => item.domain === domainKey).length,
+    })).filter((entry) => entry.total > 0),
+    items,
+    targets,
+    repeatItemIds,
+    parentSessionId: parent.sessionId,
   };
 }
 
@@ -114,10 +235,13 @@ export async function getSessionView(sessionId: string, token: string): Promise<
 
   return {
     sessionId: session.sessionId,
+    mode: (session.mode as TianshiMode | "retest") || "standard",
     total: items.length,
     answered: session.answers.length,
     submitted: Boolean(session.submittedAt),
     items,
+    targets: Array.isArray(session.targets) ? session.targets : [],
+    parentSessionId: session.parentSessionId || null,
   };
 }
 

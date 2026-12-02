@@ -8,7 +8,7 @@
  * 用户刷新页面不会看到题目重排，答题记录也不会对不上。
  */
 import type { PublicTianshiItem, TianshiDomain, TianshiItem } from "../bank/types";
-import { TIANSHI_ITEMS } from "../bank/items";
+import { ALL_TIANSHI_ITEMS, TIANSHI_ITEMS } from "../bank/items";
 import { DOMAIN_ORDER } from "../bank/types";
 
 export interface BuildSessionOptions {
@@ -16,7 +16,14 @@ export interface BuildSessionOptions {
   /** 会话种子，通常是 sessionId；同一会话必须复用同一个种子。 */
   seed: string;
   items?: TianshiItem[];
+  /** 只在这些域里组卷（主题闯关用）；缺省 = 全部域。 */
+  domains?: TianshiDomain[];
 }
+
+/** 测评模式：快测 10 题 / 标准 50 题 / 主题闯关（单域 10 题）。 */
+export const TIANSHI_MODES = ["quick", "standard", "domain"] as const;
+export type TianshiMode = (typeof TIANSHI_MODES)[number];
+export const TIANSHI_MODE_SIZES: Record<TianshiMode, number> = { quick: 10, standard: 50, domain: 10 };
 
 export function hashSeed(seed: string): number {
   let hash = 2166136261;
@@ -101,7 +108,10 @@ export function publicItemsForItemIds(itemIds: string[], seed: string, items: Ti
 
 /** 选出本题库要用的题目，并给出每题的打乱后选项。 */
 export function buildSessionItems(options: BuildSessionOptions): PublicTianshiItem[] {
-  const pool = options.items || TIANSHI_ITEMS;
+  const basePool = options.items || TIANSHI_ITEMS;
+  const pool = options.domains?.length
+    ? basePool.filter((item) => options.domains?.includes(item.domain))
+    : basePool;
   const random = mulberry32(hashSeed(options.seed));
 
   const byDomain = new Map<TianshiDomain, TianshiItem[]>();
@@ -129,6 +139,64 @@ export function buildSessionItems(options: BuildSessionOptions): PublicTianshiIt
   const ordered = shuffle(selected, random);
 
   return ordered.map((item) => publicItemFor(item, options.seed));
+}
+
+/**
+ * 变式复测的选题（纯函数，便于单测；服务层只负责落库）。
+ *
+ * 优先级：
+ * 1. 原卷没用过、且探测同一误概念的新题/变式题；
+ * 2. 不够时用命中域里没用过的题补齐（扩大验证面）；
+ * 3. 仍不够才重复原题，并单独返回 `repeatItemIds` —— 重复题必须被显式标注，
+ *    不能伪装成新题去抬高「复测有效」的结论。
+ */
+export function selectRetestItems(input: {
+  parentItems: TianshiItem[];
+  targetIds: string[];
+  allItems?: TianshiItem[];
+  size?: number;
+}): { items: TianshiItem[]; repeatItemIds: string[] } {
+  const all = input.allItems || ALL_TIANSHI_ITEMS;
+  const size = Math.max(1, input.size || 10);
+  const targetSet = new Set(input.targetIds);
+  const used = new Set(input.parentItems.map((item) => item.id));
+  const parentDomains = new Set(input.parentItems.map((item) => item.domain));
+
+  const probeCount = (item: TianshiItem): number =>
+    item.options.filter((option) => option.misconceptionId && targetSet.has(option.misconceptionId)).length;
+
+  // 同分时变式题优先：它是专门为复测写的，题面与原卷差异最大。
+  const variantRank = (item: TianshiItem): number => (item.source === "variant" ? 0 : 1);
+  const fresh = all
+    .filter((item) => !used.has(item.id) && probeCount(item) > 0)
+    .sort(
+      (left, right) =>
+        probeCount(right) - probeCount(left) ||
+        variantRank(left) - variantRank(right) ||
+        left.difficulty - right.difficulty,
+    );
+
+  const selected: TianshiItem[] = fresh.slice(0, size);
+  const repeatItemIds: string[] = [];
+
+  if (selected.length < size) {
+    const selectedIds = new Set(selected.map((item) => item.id));
+    const filler = all
+      .filter((item) => !used.has(item.id) && !selectedIds.has(item.id) && parentDomains.has(item.domain))
+      .sort((left, right) => left.difficulty - right.difficulty);
+    selected.push(...filler.slice(0, size - selected.length));
+  }
+
+  if (selected.length < size) {
+    const selectedIds = new Set(selected.map((item) => item.id));
+    const repeats = input.parentItems
+      .filter((item) => probeCount(item) > 0 && !selectedIds.has(item.id))
+      .slice(0, size - selected.length);
+    selected.push(...repeats);
+    repeatItemIds.push(...repeats.map((item) => item.id));
+  }
+
+  return { items: selected, repeatItemIds };
 }
 
 export { shuffle };

@@ -14,9 +14,27 @@ export interface TianshiReportViewProps {
   mastery: Record<string, { confirmed: number; suspected: number }> | null;
   onRemedy: (cardId: string, misconceptionId?: string) => void;
   onRestart: () => void;
+  /** 变式复测：按命中的误概念重新组卷。 */
+  onRetest?: () => void;
+  retestBusy?: boolean;
+  /** 当前报告是不是复测卷的结果。 */
+  isRetest?: boolean;
+  /** 复测卷里因为无变式可用而沿用的原题（报告里要显式标注，不能冒充新题）。 */
+  repeatItemIds?: string[];
 }
 
-export function TianshiReportView({ report, almanac, mastery, onRemedy, onRestart }: TianshiReportViewProps) {
+export function TianshiReportView({
+  report,
+  almanac,
+  mastery,
+  onRemedy,
+  onRestart,
+  onRetest,
+  retestBusy = false,
+  isRetest = false,
+  repeatItemIds = [],
+}: TianshiReportViewProps) {
+  const repeatSet = new Set(repeatItemIds);
   const shareRef = useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -163,7 +181,14 @@ export function TianshiReportView({ report, almanac, mastery, onRemedy, onRestar
               ) : (
                 <FaTimesCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-rose-600" />
               )}
-              <span className="min-w-0 break-words">{result.stem}</span>
+              <span className="min-w-0 break-words">
+                {result.stem}
+                {repeatSet.has(result.itemId) && (
+                  <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                    原题重复
+                  </span>
+                )}
+              </span>
             </summary>
             <p className="mt-3 break-words text-xs leading-6 text-slate-600">{result.explain}</p>
             <p className="mt-2 break-words text-[11px] text-slate-400">出处：{result.sources.join('；')}</p>
@@ -181,9 +206,20 @@ export function TianshiReportView({ report, almanac, mastery, onRemedy, onRestar
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={studioPrimaryButtonClassName} onClick={onRestart}>
+        {onRetest && !isRetest && (
+          <button
+            type="button"
+            className={studioPrimaryButtonClassName}
+            onClick={onRetest}
+            disabled={retestBusy || report.misconceptions.length === 0}
+          >
+            <FaCompass className="h-3.5 w-3.5" />
+            {retestBusy ? '正在组卷…' : '针对这些误解做 10 题复测'}
+          </button>
+        )}
+        <button type="button" className={isRetest ? studioPrimaryButtonClassName : studioSecondaryButtonClassName} onClick={onRestart}>
           <FaRedo className="h-3.5 w-3.5" />
-          再测一次
+          {isRetest ? '完成复测，重新开始' : '再测一次'}
         </button>
         <button type="button" className={studioSecondaryButtonClassName} onClick={() => setShowShare((v) => !v)}>
           <FaCompass className="h-3.5 w-3.5" />
