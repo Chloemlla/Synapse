@@ -67,7 +67,7 @@ const PolicyDataInventoryPanel: React.FC<{
       <InfoSectionTitle
         eyebrow="Data Inventory"
         title="数据清单（逐项）"
-        description={`共 ${entries.length} 项，按类别分组。列出每一类信息的收集内容、用途、保存期限与删除方式；本表由后端隐私数据地图生成${updatedAt ? `（依据更新于 ${updatedAt}）` : ''}。`}
+        description={`共 ${entries.length} 项，按类别分组。列出每一类信息的收集内容、用途、保存期限与删除方式；本表随隐私说明一并更新${updatedAt ? `（依据更新于 ${updatedAt}）` : ''}。`}
         icon={FaTable}
       />
 

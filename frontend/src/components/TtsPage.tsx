@@ -383,7 +383,7 @@ export const TtsPage: React.FC = () => {
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-600">
-                        {result.audioStorage === "mongo" ? "MongoDB 音频" : "文件缓存"}
+                        {result.audioStorage === "mongo" ? "已存档音频" : "临时文件"}
                       </span>
                       <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-600">
                         {result.audioMimeType || getAudioMimeType(result.outputFormat)}

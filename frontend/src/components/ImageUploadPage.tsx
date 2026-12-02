@@ -531,7 +531,7 @@ const ImageUploadPage: React.FC = () => {
 
       setShowBatchList(true);
       setNotification({
-        message: `已添加 ${validFiles.length} 个文件到批量上传队列`,
+        message: `已添加 ${validFiles.length} 个文件到待上传列表`,
         type: 'success'
       });
     }
@@ -581,7 +581,7 @@ const ImageUploadPage: React.FC = () => {
     setBatchFiles([]);
     setBatchProgress({});
     setShowBatchList(false);
-    setNotification({ message: '已清空批量上传队列', type: 'success' });
+    setNotification({ message: '已清空待上传列表', type: 'success' });
   };
 
   // F5-04：取消进行中的批量上传（中止在途请求，并结束可能正在等待的人机验证）
@@ -928,7 +928,7 @@ const ImageUploadPage: React.FC = () => {
           return next;
         });
         setNotification({
-          message: `已取消上传：已完成 ${results.length}/${batchFiles.length} 个，其余保留在队列中`,
+          message: `已取消上传：已完成 ${results.length}/${batchFiles.length} 个，其余保留在待上传列表`,
           type: 'warning'
         });
         return;
@@ -1376,7 +1376,7 @@ const ImageUploadPage: React.FC = () => {
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="text-sm font-semibold text-slate-800">
-                    批量上传队列 ({batchFiles.length})
+                    待上传 ({batchFiles.length})
                   </h4>
                   <motion.button
                     type="button"
@@ -1384,7 +1384,7 @@ const ImageUploadPage: React.FC = () => {
                     onClick={clearBatchFiles}
                     whileTap={{ scale: 0.96 }}
                   >
-                    清空队列
+                    清空待上传
                   </motion.button>
                 </div>
 
@@ -1447,7 +1447,7 @@ const ImageUploadPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => removeBatchFile(file.name)}
-                              aria-label={`从队列移除 ${displayFileName}`}
+                              aria-label={`从待上传列表移除 ${displayFileName}`}
                               className="text-rose-500 transition hover:text-rose-700"
                             >
                               <FaTrash className="h-4 w-4" />
@@ -1457,7 +1457,7 @@ const ImageUploadPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => removeBatchFile(file.name)}
-                              aria-label={`从队列移除 ${displayFileName}`}
+                              aria-label={`从待上传列表移除 ${displayFileName}`}
                               className="text-slate-400 transition hover:text-rose-600"
                             >
                               <FaTrash className="h-4 w-4" />
@@ -1476,7 +1476,7 @@ const ImageUploadPage: React.FC = () => {
                 )}
                 {!batchUploading && failedBatchCount > 0 && (
                   <div className="mt-3 text-center text-xs text-rose-700" role="status">
-                    上次有 {failedBatchCount} 个文件上传失败，已保留在队列中（含失败原因），点下方按钮可只重传它们。
+                    上次有 {failedBatchCount} 个文件上传失败，已保留在待上传列表（含失败原因），点下方按钮可只重传它们。
                   </div>
                 )}
                 <motion.button

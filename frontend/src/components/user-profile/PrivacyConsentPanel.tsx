@@ -35,10 +35,10 @@ const REVOKE_WARNING =
   '撤回后本设备上依赖政策同意的功能（如语音生成）将立即停止，需要重新逐项勾选条款才能继续使用。';
 
 const PURGE_WARNING =
-  '删除会从服务端彻底移除本设备的全部同意记录（不可恢复），同时清除本设备的同意凭据。之后在本设备使用依赖同意的功能时，会被要求重新逐项勾选。审计与安全类记录（如操作审计日志）按各自期限单独保留。';
+  '删除会从本平台彻底移除本设备的全部同意记录（不可恢复），同时清除本设备的同意凭据。之后在本设备使用依赖同意的功能时，会被要求重新逐项勾选。审计与安全类记录（如操作审计日志）按各自期限单独保留。';
 
 const REVOKED_NOTICE = `已撤回本设备对政策条款的同意。${REVOKE_WARNING}`;
-const PURGED_NOTICE = '已删除本设备在服务端的全部同意记录，并清除本设备的同意凭据。';
+const PURGED_NOTICE = '已删除本设备在本平台的全部同意记录，并清除本设备的同意凭据。';
 
 const SOURCE_LABELS: Record<string, string> = {
   login: '登录时同意',
@@ -369,7 +369,7 @@ const PrivacyConsentPanel: React.FC = () => {
 
           {status.recordedAt ? (
             <div className="mt-3 border-t border-slate-200/80 pt-3">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">条文指纹（sha256）</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">条文摘要</div>
               <div className="mt-1.5 space-y-1">
                 {status.documentHash ? (
                   <PolicyDocumentFingerprint label="当前条文" value={status.documentHash} />
@@ -382,12 +382,12 @@ const PrivacyConsentPanel: React.FC = () => {
                   />
                 ) : (
                   <p className="text-[11px] leading-5 text-slate-500">
-                    这条早期记录没有保存条文指纹，无法逐字核对；下次同意时会写入。
+                    这条早期记录没有保存条文摘要，无法逐字核对；下次同意时会写入。
                   </p>
                 )}
                 {staleDocument ? (
                   <p className="text-[11px] leading-5 text-amber-700">
-                    两串指纹不同，说明记录对应的是另一份条文；同意仍然有效。
+                    两串摘要不同，说明记录对应的是另一份条文；同意仍然有效。
                   </p>
                 ) : null}
               </div>
@@ -507,7 +507,7 @@ const PrivacyConsentPanel: React.FC = () => {
                   disabled={busy}
                   className={cn(studioSecondaryButtonClassName, 'px-3 py-2 text-xs disabled:opacity-50')}
                   aria-label="删除本设备的政策同意记录"
-                  title="删除本设备在服务端的全部同意记录（不可恢复）"
+                  title="删除本设备在本平台的全部同意记录（不可恢复）"
                 >
                   <FaTrashAlt aria-hidden />
                   删除本设备记录
@@ -550,7 +550,7 @@ const PrivacyConsentPanel: React.FC = () => {
                     {entry.consentDocumentHash ? (
                       <>
                         <PolicyDocumentFingerprint
-                          label="条文指纹"
+                          label="条文摘要"
                           value={entry.consentDocumentHash}
                           variant="compact"
                           tone={entry.documentHashMatchesCurrent ? 'default' : 'mismatch'}
@@ -560,7 +560,7 @@ const PrivacyConsentPanel: React.FC = () => {
                         </span>
                       </>
                     ) : (
-                      <span className="text-slate-500">条文指纹：早期记录未保存</span>
+                      <span className="text-slate-500">条文摘要：早期记录未保存</span>
                     )}
                     {entry.revokedAt && (
                       <>
@@ -574,7 +574,7 @@ const PrivacyConsentPanel: React.FC = () => {
             })}
           </ol>
           <p className="mt-2 text-[10px] leading-4 text-slate-400">
-            {historyLoading ? '正在刷新轨迹…' : '轨迹由服务端按设备指纹记录，最多展示最近 10 条。'}
+            {historyLoading ? '正在刷新轨迹…' : '轨迹按本设备的识别信息记录，最多展示最近 10 条。'}
           </p>
         </details>
       )}

@@ -115,7 +115,7 @@ export default function PixelCardPanel({
             绑卡相关服务当前被关闭，只能使用「仅提取链接」；已选择的服务会自动回退。
           </p>
         )}
-        <p className="mt-2 text-xs text-slate-500">这里显示的是预估额度，实际扣额以服务端与上游返回为准。</p>
+        <p className="mt-2 text-xs text-slate-500">这里显示的是预估额度，实际扣额以最终结算结果为准。</p>
       </div>
     </section>
   );

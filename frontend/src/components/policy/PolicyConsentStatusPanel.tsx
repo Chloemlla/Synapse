@@ -52,7 +52,7 @@ const describeStatus = (status: PolicyConsentStatus, documentHash: string): Stat
       label: '本设备已同意',
       tone: stale ? 'amber' : 'emerald',
       hint: stale
-        ? '本设备的同意记录对应的是另一份条文（条文措辞更新过）：下方两串指纹不同。同意仍然有效，但建议重新阅读后按当前条文重新同意。'
+        ? '本设备的同意记录对应的是另一份条文（条文措辞更新过）：下方两串摘要不同。同意仍然有效，但建议重新阅读后按当前条文重新同意。'
         : '本设备可以继续使用依赖该同意的功能。',
     };
   }
@@ -215,12 +215,12 @@ const PolicyConsentStatusPanel: React.FC<{ documentVersion: string; documentHash
           {status?.consentDocumentHash ? (
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <PolicyDocumentFingerprint
-                label="本设备记录条文指纹"
+                label="本设备记录的条文摘要"
                 value={status.consentDocumentHash}
                 variant="compact"
                 tone={staleDocument ? 'mismatch' : 'default'}
               />
-              <PolicyDocumentFingerprint label="当前条文指纹" value={documentHash} variant="compact" />
+              <PolicyDocumentFingerprint label="当前条文摘要" value={documentHash} variant="compact" />
             </div>
           ) : null}
         </div>

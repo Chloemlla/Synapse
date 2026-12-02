@@ -350,7 +350,7 @@ const PolicyPage: React.FC = () => {
                 className={studioSecondaryButtonClassName}
                 onClick={() => void handleDownloadArchive()}
                 disabled={archiving}
-                title="下载当前条文的 Markdown 存档副本（含版本与条文指纹，可与同意记录对账）"
+                title="下载当前条文的 Markdown 存档副本（含版本与条文摘要，可与同意记录核对）"
               >
                 <span className="inline-flex items-center gap-2">
                   <FaDownload className={cn('text-[12px]', archiving && 'animate-pulse')} />

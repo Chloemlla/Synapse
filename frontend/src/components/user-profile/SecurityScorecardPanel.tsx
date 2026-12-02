@@ -75,7 +75,7 @@ const ACTION_LABEL: Record<SecurityCheckActionTarget, string> = {
   enable_passkey: '去配置 Passkey',
   regenerate_backup_codes: '去重新生成恢复码',
   verify_email: '去绑定邮箱',
-  report_fingerprint: '去上报设备指纹',
+  report_fingerprint: '去补充设备信息',
   review_devices: '去查看登录设备',
 };
 
@@ -222,7 +222,7 @@ const SecurityScorecardPanel: React.FC<SecurityScorecardPanelProps> = ({ onActio
             <span id="security-scorecard-title">账号安全中心</span>
           </div>
           <p className="mt-2 text-[13px] leading-6 text-slate-600 sm:text-sm">
-            这里汇总当前账号的双因素、恢复码、登录设备与设备指纹状态，并给出下一步要处理的事项。
+            这里汇总当前账号的双因素、恢复码、登录设备与设备识别信息，并给出下一步要处理的事项。
           </p>
         </div>
         <button
@@ -310,7 +310,7 @@ const SecurityScorecardPanel: React.FC<SecurityScorecardPanelProps> = ({ onActio
                 </div>
                 <div className="flex items-center gap-2">
                   <FaFingerprint className="shrink-0 text-slate-400" aria-hidden />
-                  <span>设备指纹：{overview.fingerprintCount} 条</span>
+                  <span>设备识别信息：{overview.fingerprintCount} 条</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <FaCheckCircle className="shrink-0 text-slate-400" aria-hidden />

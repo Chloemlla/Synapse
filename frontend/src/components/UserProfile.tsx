@@ -472,10 +472,10 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
         case 'report_fingerprint':
           void reportFingerprintOnce(true)
             .then(() => {
-              setNotification({ message: '已提交本设备的指纹信息', type: 'success' });
+              setNotification({ message: '已提交本设备的识别信息', type: 'success' });
             })
             .catch(() => {
-              setNotification({ message: '指纹上报失败，请稍后重试', type: 'error' });
+              setNotification({ message: '设备信息提交失败，请稍后重试', type: 'error' });
             });
           return;
         case 'review_devices':
@@ -998,7 +998,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
   const handleOpenMergePreview = useCallback(async (account: LinkedAccount) => {
     const token = account.mergeToken || mergeToken;
     if (!token) {
-      setNotification({ message: '缺少合并预览令牌', type: 'error' });
+      setNotification({ message: '合并预览已失效，请重新打开。', type: 'error' });
       return;
     }
 
@@ -1873,7 +1873,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
                   onChange={(event) => setIncludeApiKeysInMerge(event.target.checked)}
                   className="mt-0.5"
                 />
-                <span>迁移 API Key 和计费事件</span>
+                <span>迁移 API Key 和计费记录</span>
               </label>
               <label className="flex items-start gap-2">
                 <input
@@ -1882,7 +1882,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
                   onChange={(event) => setIncludeOAuthClientsInMerge(event.target.checked)}
                   className="mt-0.5"
                 />
-                <span>迁移 OAuth 应用；OAuth 授权和 Token 将撤销</span>
+                <span>迁移第三方应用；已发放的授权会随之失效，用户需要重新授权</span>
               </label>
               {mergePreview.requiresRiskAcknowledgement && (
                 <label className="flex items-start gap-2">

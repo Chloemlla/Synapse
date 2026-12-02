@@ -210,7 +210,7 @@ export function MoonPhasePanel({
           })}
         </div>
         <p className="mt-2 text-[11px] leading-5 text-slate-400">
-          条带上的相位由内核按每一天 20:00 现算；拖动只改日期，数值以服务端返回为准。
+          条带上的相位按每一天 20:00 现算；拖动只改日期，数值以最终结果为准。
         </p>
       </div>
     </div>

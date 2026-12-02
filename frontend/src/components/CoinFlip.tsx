@@ -290,7 +290,7 @@ const CoinFlip: React.FC = () => {
       const localResult = value < 0.5 ? 'heads' : 'tails';
       setLastRandomData({
         source: 'crypto',
-        method: '浏览器加密安全随机数 (Web Crypto API)',
+        method: '浏览器生成的加密安全随机数',
         finalResult: value,
         result: localResult
       });
@@ -301,7 +301,7 @@ const CoinFlip: React.FC = () => {
     const localResult = value < 0.5 ? 'heads' : 'tails';
     setLastRandomData({
       source: 'fallback',
-      method: '降级伪随机数 (Math.random，非加密安全)',
+      method: '普通伪随机数（不具备加密安全性）',
       finalResult: value,
       result: localResult
     });
@@ -314,7 +314,7 @@ const CoinFlip: React.FC = () => {
       const record = await coinFlipApi.flip();
       setLastRandomData({
         source: 'server',
-        method: '服务端加密安全随机数 (Node crypto.randomInt)',
+        method: '平台生成的加密安全随机数',
         finalResult: null,
         result: record.result,
         resultId: record.resultId
@@ -426,7 +426,7 @@ const CoinFlip: React.FC = () => {
         applyStats(importedStats);
       } catch (error) {
         console.error('导入统计数据失败:', error);
-        setImportError('文件不是有效的 JSON，导入已取消。');
+        setImportError('文件格式不正确，导入已取消。');
       }
     };
     reader.readAsText(file);
@@ -682,7 +682,7 @@ const CoinFlip: React.FC = () => {
                     <div className="flex justify-between gap-3">
                       <span className="text-slate-600">结果来源:</span>
                       <span className="font-mono text-right text-emerald-800">
-                        {lastRandomData.source === 'server' ? '服务端生成并已入库' : '浏览器本地生成（服务端不可用）'}
+                        {lastRandomData.source === 'server' ? '由平台生成并已记录' : '由浏览器生成（暂未连上平台）'}
                       </span>
                     </div>
                     {lastRandomData.finalResult === null ? (
@@ -712,7 +712,7 @@ const CoinFlip: React.FC = () => {
                     </div>
                     {lastRandomData.source === 'fallback' && (
                       <p className="rounded-2xl border border-amber-100 bg-amber-50/80 p-3 text-xs text-amber-800">
-                        当前浏览器不支持 Web Crypto API，本次结果由 Math.random() 兜底生成，不具备加密安全性。
+                        当前浏览器不支持加密安全随机数，本次结果由普通随机数代替生成，不具备加密安全性。
                       </p>
                     )}
                   </div>
@@ -726,15 +726,15 @@ const CoinFlip: React.FC = () => {
                   </h4>
                   <div className="space-y-3">
                     <div>
-                      <h5 className="mb-2 font-medium text-sky-800">服务端算法（默认路径）:</h5>
+                      <h5 className="mb-2 font-medium text-sky-800">默认路径（由平台生成）:</h5>
                       <pre className="overflow-x-auto rounded-2xl border border-sky-100 bg-sky-50/80 p-3 font-mono text-xs text-sky-900">
-                        {`// Node.js crypto，结果与唯一 ID 都在服务端生成后入库
+                        {`// 结果与唯一编号由平台生成后记录
 const result = crypto.randomInt(0, 2) === 0 ? 'heads' : 'tails';
 const resultId = \`flip-\${crypto.randomBytes(8).toString('hex')}\`;`}
                       </pre>
                     </div>
                     <div>
-                      <h5 className="mb-2 font-medium text-sky-800">前端兜底算法（服务端不可用时）:</h5>
+                      <h5 className="mb-2 font-medium text-sky-800">备用路径（由浏览器生成）:</h5>
                       <pre className="overflow-x-auto rounded-2xl border border-sky-100 bg-sky-50/80 p-3 font-mono text-xs text-sky-900">
                         {`// 浏览器加密安全随机数
 if (window.crypto?.getRandomValues) {
@@ -766,11 +766,11 @@ return Math.random() < 0.5 ? 'heads' : 'tails';`}
                       <ul className="list-disc list-inside space-y-1 text-xs">
                         <li className="flex items-center gap-1">
                           <FaCog className="text-sky-500" />
-                          服务端 crypto.randomInt(0, 2) 直接取整数，无取模偏差
+                          直接取 0 或 1 两个整数，正反概率严格相等
                         </li>
                         <li className="flex items-center gap-1">
                           <FaShieldAlt className="text-sky-500" />
-                          前端兜底走 Web Crypto API，同为密码学安全随机源
+                          浏览器侧同样使用密码学安全的随机源
                         </li>
                         <li className="flex items-center gap-1">
                           <FaRandom className="text-sky-500" />
@@ -778,19 +778,19 @@ return Math.random() < 0.5 ? 'heads' : 'tails';`}
                         </li>
                         <li className="flex items-center gap-1">
                           <FaCheckCircle className="text-sky-500" />
-                          每次结果连同唯一 ID 一起落库，可事后核对
+                          每次结果连同唯一编号一起记录，可事后核对
                         </li>
                       </ul>
                     </div>
                     <div>
                       <h5 className="font-medium mb-1 flex items-center gap-2">
                         <FaRandom className="text-slate-600" />
-                        兜底与降级:
+                        备用路径:
                       </h5>
                       <ul className="list-disc list-inside space-y-1 text-xs">
                         <li className="flex items-center gap-1">
                           <FaCog className="text-slate-500" />
-                          服务端不可达时，结果改由浏览器生成，不会入库
+                          暂时连不上平台时，结果改由浏览器生成，不会留下记录
                         </li>
                         <li className="flex items-center gap-1">
                           <FaClock className="text-slate-500" />
@@ -798,11 +798,11 @@ return Math.random() < 0.5 ? 'heads' : 'tails';`}
                         </li>
                         <li className="flex items-center gap-1">
                           <FaInfoCircle className="text-slate-500" />
-                          仅当浏览器缺少 Web Crypto API 时才退回 Math.random()
+                          仅当浏览器缺少加密安全随机数时才退回普通随机数
                         </li>
                         <li className="flex items-center gap-1">
                           <FaRandom className="text-slate-500" />
-                          发生降级时，上方"随机算法详情"会标注真实来源
+                          走到备用路径时，上方「随机算法详情」会标注真实来源
                         </li>
                       </ul>
                     </div>
@@ -814,11 +814,11 @@ return Math.random() < 0.5 ? 'heads' : 'tails';`}
                       <ul className="list-disc list-inside space-y-1 text-xs">
                         <li className="flex items-center gap-1">
                           <FaCog className="text-emerald-500" />
-                          服务端按 0 / 1 等概率取值
+                          平台按正反各一半的概率取值
                         </li>
                         <li className="flex items-center gap-1">
                           <FaBullseye className="text-emerald-500" />
-                          前端兜底以 0.5 为界：小于 0.5 判正面
+                          浏览器侧以 0.5 为界：小于 0.5 判正面
                         </li>
                         <li className="flex items-center gap-1">
                           <FaChartBar className="text-emerald-500" />
@@ -836,7 +836,7 @@ return Math.random() < 0.5 ? 'heads' : 'tails';`}
                 <div className={`${coinTileClass} p-4`}>
                   <div className="flex items-start gap-2 text-xs text-slate-600">
                     <FaInfoCircle className="text-sky-500 mt-0.5 flex-shrink-0" />
-                    <p><strong>注意:</strong> 上方展示的就是本次结果的真实来源。前端兜底路径可在浏览器开发者工具中复核；服务端路径可用结果 ID 在记录中核对。</p>
+                    <p><strong>注意:</strong> 上方展示的就是本次结果的真实来源。浏览器生成的路径可在浏览器开发者工具中复核；平台生成的路径可用结果编号在记录中核对。</p>
                   </div>
                 </div>
               </motion.div>

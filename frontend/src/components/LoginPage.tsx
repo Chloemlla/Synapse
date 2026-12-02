@@ -598,7 +598,7 @@ export const LoginPage: React.FC = () => {
                                             <FaShieldAlt className="mt-0.5 shrink-0" />
                                             <div className="min-w-0">
                                                 <p className="text-xs font-semibold">本次二次验证已过期</p>
-                                                <p className="mt-1 text-[11px] leading-5">验证令牌有效期为 5 分钟，已自动失效。请重新输入密码登录。</p>
+                                                <p className="mt-1 text-[11px] leading-5">本次验证有效期为 5 分钟，已自动失效。请重新输入密码登录。</p>
                                             </div>
                                         </div>
                                         <button type="button" onClick={abandonTwoFactorVerification} className={cn(authSecondaryButtonClassName, 'w-full shrink-0 sm:w-auto')}>

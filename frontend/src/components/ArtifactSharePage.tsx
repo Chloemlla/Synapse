@@ -403,7 +403,7 @@ const ArtifactSharePage: React.FC = () => {
         return (
           <div className="space-y-2">
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-              此内容由第三方提交，已在受限沙箱中展示：脚本无法访问本站 Cookie 或存储，且不允许弹窗与外部导航。
+              此内容由第三方提交，已在受限沙箱中展示：脚本无法读取本站的登录状态或本地数据，且不允许弹窗与外部导航。
             </div>
             <iframe
               title={`${artifact.title} 预览`}

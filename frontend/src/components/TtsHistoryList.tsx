@@ -390,7 +390,7 @@ const TtsHistoryListInner: React.FC<TtsHistoryListProps> = ({
                         {formatHistoryTime(record.createdAt)} · {record.speed}x · {record.provider}
                       </div>
                       <div className="mt-1 break-words text-xs text-slate-500">
-                        {record.audioStorage === "mongo" ? "MongoDB 音频" : "文件缓存"} ·{" "}
+                        {record.audioStorage === "mongo" ? "已存档音频" : "临时文件"} ·{" "}
                         {record.audioMimeType || getAudioMimeType(record.outputFormat)} ·{" "}
                         {formatAudioSize(record.audioSize)}
                         {record.audioFileId ? ` · ${record.audioFileId}` : ""}

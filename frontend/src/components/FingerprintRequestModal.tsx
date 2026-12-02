@@ -145,7 +145,7 @@ const FingerprintRequestModal: React.FC<FingerprintRequestModalProps> = ({
                 <StudioSuccessNote className="px-5 py-8 text-center">
                     <FaCheck className="mx-auto mb-3 h-8 w-8" />
                     <div className="text-base font-semibold">指纹上报成功</div>
-                    <div className="mt-2 text-sm">您的浏览器指纹已成功上报，感谢您的配合！</div>
+                    <div className="mt-2 text-sm">您的设备识别信息已成功提交，感谢您的配合！</div>
                 </StudioSuccessNote>
             ) : (
                 <>
@@ -154,7 +154,7 @@ const FingerprintRequestModal: React.FC<FingerprintRequestModalProps> = ({
                         titleId="fingerprint-request-title"
                         description={hasDismissedOnce
                             ? '您已经关闭过一次指纹请求，这是最后的机会。请立即上报以继续使用；如需稍后处理，可以收起此窗口，我们会再次提醒。'
-                            : '管理员请求上报您的浏览器指纹，用于安全验证和用户识别。此过程不会收集任何个人信息。'}
+                            : '管理员请求补充您的设备识别信息，用于安全验证和用户识别。此过程不会收集任何个人信息。'}
                         icon={<FaFingerprint className="h-6 w-6" />}
                         iconClassName="bg-slate-100 text-slate-600"
                         onClose={handleClose}

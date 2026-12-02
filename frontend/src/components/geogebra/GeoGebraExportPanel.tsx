@@ -101,7 +101,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       setNotice("已提交打包，完成后可在下方下载。");
     } catch (caught) {
       const status = (caught as { response?: { status?: number } })?.response?.status;
-      setError(status === 409 ? "该格式不在服务端能力范围内，请用画布自身导出。" : "暂时无法提交导出，请稍后重试。");
+      setError(status === 409 ? "暂不支持导出该格式，请用画布自身导出。" : "暂时无法提交导出，请稍后重试。");
     } finally {
       setBusy(false);
     }
@@ -128,12 +128,12 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       <div className="mb-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Export</p>
         <h2 id="geogebra-export-heading" className="mt-1 text-lg font-semibold text-slate-900">导出</h2>
-        <p className="mt-1 text-sm text-slate-500">画布上的 PNG / SVG / GGB / 脚本文本可直接导出；需要打包归档时用下面的后台任务。</p>
+        <p className="mt-1 text-sm text-slate-500">画布上的 PNG / SVG / GGB / 脚本文本可直接导出；需要打包归档时用下面的在线打包。</p>
       </div>
 
       <div className={studioSubPanelClassName}>
         <h3 className="text-sm font-semibold text-slate-900">画布直接导出</h3>
-        <p className="mt-1 text-xs text-slate-500">不经过后台任务，下载的就是当前画布与脚本。</p>
+        <p className="mt-1 text-xs text-slate-500">立即下载当前画布与脚本，无需等待。</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <button type="button" onClick={onExportPng} disabled={!onExportPng} className={studioGhostButtonClassName}><FaDownload /> PNG 图片</button>
           <button type="button" onClick={onExportSvg} disabled={!onExportSvg} className={studioGhostButtonClassName}><FaDownload /> SVG 矢量图</button>
@@ -150,7 +150,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       ) : (
         <div className="space-y-3">
           <div className={studioSubPanelClassName}>
-            <h3 className="text-sm font-semibold text-slate-900">服务端打包</h3>
+            <h3 className="text-sm font-semibold text-slate-900">在线打包</h3>
             {serverSideFormats.length ? (
               <div className="mt-2 flex flex-wrap items-end gap-2">
                 <label className="text-xs font-semibold text-slate-600">
@@ -168,7 +168,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
                 </button>
               </div>
             ) : (
-              <StudioEmptyState className="mt-2 px-4 py-8" message="服务端暂不提供打包格式，可用画布上的 PNG / GGB / 脚本文本直接导出。" />
+              <StudioEmptyState className="mt-2 px-4 py-8" message="暂时没有可用的打包格式，可用画布上的 PNG / GGB / 脚本文本直接导出。" />
             )}
             {serverSideFormats[0] && <p className="mt-2 text-xs text-slate-500">{serverSideFormats.find((item) => item.format === format)?.note}</p>}
           </div>

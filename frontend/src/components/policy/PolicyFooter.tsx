@@ -81,12 +81,12 @@ const PolicyFooter: React.FC<{
         本页条文版本 v{policy.version}，生效日期 {policy.effectiveDate}，最近修订 {policy.lastUpdated}。
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <span>条文指纹（sha256，可在同意记录中核对）：</span>
+        <span>条文摘要（用于核对是否为同一份文本）：</span>
         <code className="break-all font-mono text-[11px] text-slate-500">{policy.documentHash}</code>
         <button
           type="button"
           onClick={onCopyHash}
-          aria-label="复制条文指纹"
+          aria-label="复制条文摘要"
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition print:hidden',
             copiedKey === 'document-hash'
@@ -95,7 +95,7 @@ const PolicyFooter: React.FC<{
           )}
         >
           {copiedKey === 'document-hash' ? <FaCheckCircle className="text-[10px]" /> : <FaCopy className="text-[10px]" />}
-          {copiedKey === 'document-hash' ? '已复制' : '复制指纹'}
+          {copiedKey === 'document-hash' ? '已复制' : '复制摘要'}
         </button>
       </div>
     </div>

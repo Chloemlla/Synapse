@@ -802,7 +802,7 @@ export const FirstVisitVerification: React.FC<FirstVisitVerificationProps> = ({
           </p>
 
           <div className="mt-4 space-y-3">
-            <MetaRow Icon={FaFingerprint} label="浏览器指纹">
+            <MetaRow Icon={FaFingerprint} label="设备识别信息">
               <p className="truncate font-mono text-xs text-slate-700">{fingerprintPreview}</p>
             </MetaRow>
 
@@ -832,7 +832,7 @@ export const FirstVisitVerification: React.FC<FirstVisitVerificationProps> = ({
               </p>
             </MetaRow>
 
-            <MetaRow Icon={FaClock} label="令牌策略">
+            <MetaRow Icon={FaClock} label="有效期">
               <p className="text-xs leading-5 text-slate-600">
                 通过检查后即可照常浏览。本次检查在您的整个会话内有效，刷新页面不会再次出现。
               </p>

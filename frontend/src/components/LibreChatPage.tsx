@@ -399,13 +399,13 @@ const LibreChatPage: React.FC = () => {
       const res = await fetch(`${apiBase}/api/librechat/lc`, { credentials: 'include' });
       if (!res.ok) {
         setLatest(null);
-        setLatestError('最新镜像信息加载失败，请稍后重试。');
+        setLatestError('版本信息加载失败，请稍后重试。');
         return;
       }
       setLatest((await res.json()) as LatestRecord);
     } catch {
       setLatest(null);
-      setLatestError('最新镜像信息加载失败，请检查网络后重试。');
+      setLatestError('版本信息加载失败，请检查网络后重试。');
     } finally {
       setLoadingLatest(false);
     }
@@ -1425,11 +1425,11 @@ const LibreChatPage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <InfoSectionTitle title="LibreChat 最新镜像" icon={FaDownload} tone="sky" />
+          <InfoSectionTitle title="对话服务版本" icon={FaDownload} tone="sky" />
           {loadingLatest ? (
             <UnifiedLoadingSpinner
               size="md"
-              text="正在获取最新镜像信息..."
+              text="正在获取最新版本信息..."
               className="py-8"
             />
           ) : latestError ? (
@@ -1450,12 +1450,12 @@ const LibreChatPage: React.FC = () => {
               {latest.image_url && (
                 <div className={`${libreTileClass} flex items-center gap-2 p-3 text-sm`}>
                   <FaDownload className="text-slate-500" />
-                  <span className="break-all">最新镜像：{latest.image_url}</span>
+                  <span className="break-all">版本标识：{latest.image_url.split("/").pop()}</span>
                 </div>
               )}
             </div>
           ) : (
-            <StudioEmptyState message="暂无最新镜像信息，稍后刷新即可看到更新。" />
+            <StudioEmptyState message="暂无版本信息，稍后刷新即可看到更新。" />
           )}
         </motion.div>
 

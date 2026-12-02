@@ -214,7 +214,7 @@ const DeviceSessionsPanel: React.FC<DeviceSessionsPanelProps> = ({
       {hasOtherSessions && (
         <div className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-100 bg-amber-50 px-3.5 py-3 text-[12px] leading-5 text-amber-700">
           <FaSignOutAlt className="mt-0.5 shrink-0" aria-hidden />
-          <span className="min-w-0">每个设备的退出操作会撤销该设备或客户端的全部关联会话；当前 Profile 设备不会提供退出按钮。</span>
+          <span className="min-w-0">每个设备的退出操作会撤销该设备或客户端的全部登录状态；当前设备不提供退出按钮。</span>
         </div>
       )}
       </InfoPanel>
