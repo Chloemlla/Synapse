@@ -36,13 +36,20 @@ describe("心理测量指标", () => {
     expect(computePsychometrics(["Q1", "Q2"], Array(8).fill([1, 1])).kr20).toBeNull();
   });
 
-  it("KR-20 在完全一致的作答上接近满分", () => {
-    // 8 人、4 题：所有人的作答模式一致 → 内部一致性极高
-    const pattern = [1, 1, 1, 0];
-    const matrix = Array.from({ length: 10 }, () => [...pattern]);
+  it("KR-20 在 Gutman 式阶梯作答上给出高信度", () => {
+    // 10 人 × 4 题，能力越高答对越靠后的题：典型的单维量表结构
+    const matrix = [
+      [1, 1, 1, 0], [1, 1, 1, 0], [1, 1, 0, 0], [1, 0, 0, 0], [1, 1, 0, 0],
+      [0, 0, 0, 0], [1, 1, 1, 0], [1, 0, 0, 0], [0, 0, 0, 0], [1, 1, 0, 0],
+    ];
     const report = computePsychometrics(["A", "B", "C", "D"], matrix);
     expect(report.kr20).not.toBeNull();
     expect(report.kr20 as number).toBeGreaterThan(0.6);
+  });
+
+  it("所有人作答完全一致时 KR-20 无定义（总分方差为 0）", () => {
+    const matrix = Array.from({ length: 10 }, () => [1, 1, 1, 0]);
+    expect(computePsychometrics(["A", "B", "C", "D"], matrix).kr20).toBeNull();
   });
 
   it("难度区间与区分度占比只统计该统计的题", () => {
