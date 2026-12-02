@@ -66,7 +66,7 @@ The scheduled workflow always runs the credential-free external probes. Strict I
 | `TS_SIZE_BASE_REF` / `GITHUB_BASE_SHA` | TypeScript size guard | Diff base for growth detection |
 | `FRONTEND_ENTRY_MAX_GZIP_KB` | Bundle budget | Default `220` |
 | `FRONTEND_CHUNK_MAX_GZIP_KB` | Bundle budget | Default `1800` |
-| `FRONTEND_TOTAL_MAX_GZIP_KB` | Bundle budget | Default `4700`; measured after deterministic production obfuscation |
+| `FRONTEND_TOTAL_MAX_GZIP_KB` | Bundle budget | Default `4850`; measured after deterministic production obfuscation |
 
 ## Adding an authentic test
 
