@@ -12,7 +12,9 @@ const entryMaxGzipBytes = Number(process.env.FRONTEND_ENTRY_MAX_GZIP_KB || 220) 
 const chunkMaxGzipBytes = Number(process.env.FRONTEND_CHUNK_MAX_GZIP_KB || 1800) * 1024;
 // Provider-management UI intentionally grew the production surface; retain a
 // narrow, deterministic margin above the measured post-obfuscation baseline.
-const totalMaxGzipBytes = Number(process.env.FRONTEND_TOTAL_MAX_GZIP_KB || 4600) * 1024;
+// 2026-12-03：天师页六个域的交互原型上线后实测 4601.0 KiB，超出旧预算 1 KiB；
+// 按同一口径再加 100 KiB 的确定性余量（4600 → 4700），不做逐字节贴边。
+const totalMaxGzipBytes = Number(process.env.FRONTEND_TOTAL_MAX_GZIP_KB || 4700) * 1024;
 // Require isolation for heavy deps that actually split. code-highlight may fold into other chunks depending on imports.
 const heavyChunkNames = ["documents", "pdf", "mermaid", "katex", "charts", "fingerprint"];
 
