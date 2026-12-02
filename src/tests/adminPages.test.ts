@@ -72,7 +72,8 @@ describe("adminPages 登记表", () => {
     };
     for (const [key, prefix] of Object.entries(expected)) {
       const page = getAdminPage(key);
-      expect(page, `${key} 未登记`).toBeDefined();
+      // Jest 30 的 expect() 只接受一个参数，诊断信息改为直接抛出。
+      if (!page) throw new Error(`${key} 未登记`);
       expect(page!.apiPrefixes).toContain(prefix);
       // 前缀必须能命中自己的真实端点，同时不误伤同前缀兄弟路径。
       expect(isAdminPageApiPath(key, `${prefix}/overview`)).toBe(true);
@@ -99,7 +100,8 @@ describe("adminPages 登记表", () => {
   });
 
   it("未登记 API 范围的页面能被识别出来（配置界面据此提示授权暂时无效）", () => {
-    expect(pagesWithoutApiScope(["env", "users"])).toEqual(["env"]);
+    // env 页现在登记了 /api/admin/cdict-upstream；拿仍无前缀的 system 页做例子。
+    expect(pagesWithoutApiScope(["system", "users"])).toEqual(["system"]);
     expect(pagesWithoutApiScope(["users", "oauth"])).toEqual([]);
   });
 

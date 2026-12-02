@@ -166,12 +166,13 @@ export function buildQuotaLadderView(
   return {
     dailyLimit: config.dailyLimit,
     // 跨日的数据在读数时就算成 0：归零由下一次消费落库，但状态展示不该等到那时候。
-    used,
+    // 豁免角色不计数，历史遗留的用量也不该展示（否则会出现 used=99 / remaining=整额）。
+    used: exempt ? 0 : used,
     // 豁免角色不受日额度限制，剩余按整额展示（不写用量）。
     remaining: exempt ? config.dailyLimit : Math.max(0, config.dailyLimit - used),
     banned: bannedUntil !== null,
     bannedUntil: bannedUntil ? bannedUntil.toISOString() : null,
-    warnings,
+    warnings: exempt ? 0 : warnings,
     maxWarnings: config.maxWarnings,
   };
 }

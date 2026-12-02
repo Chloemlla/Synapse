@@ -26,7 +26,8 @@ describe('IP verification cancellation', () => {
     const controller = new AbortController();
     let resolveBody!: (body: unknown) => void;
     const json = vi.fn(() => new Promise((resolve) => { resolveBody = resolve; }));
-    h.fetch.mockResolvedValueOnce({ ok: true, json });
+    // 真 Response 一定有 headers（completeIpVerification 会读 x-request-id）。
+    h.fetch.mockResolvedValueOnce({ ok: true, headers: { get: () => null }, json });
     const pending = completeIpVerification('old-fp', 'old-challenge', 'turnstile', controller.signal);
     await Promise.resolve();
     expect(json).toHaveBeenCalled();

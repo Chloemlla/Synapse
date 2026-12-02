@@ -40,10 +40,26 @@ interface FakeStore extends DocJobStore {
   patches: Array<Partial<DocJobRecord>>;
 }
 
+/**
+ * jest 的 vm 环境里 `structuredClone` 造出来的 Date 属于外层 realm：
+ * `expect(value).toBeInstanceOf(Date)` 会得到「constructor 都是 Date 却不相等」的怪结果。
+ * 这里按值深拷贝，Date 用当前 realm 的构造函数重建。
+ */
+function cloneValue<T>(value: T): T {
+  if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
+  if (Array.isArray(value)) return value.map((item) => cloneValue(item)) as unknown as T;
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) out[key] = cloneValue(nested);
+    return out as T;
+  }
+  return value;
+}
+
 function createFakeStore(): FakeStore {
   const records = new Map<string, DocJobRecord>();
   const patches: Array<Partial<DocJobRecord>> = [];
-  const clone = (record: DocJobRecord): DocJobRecord => structuredClone(record);
+  const clone = (record: DocJobRecord): DocJobRecord => cloneValue(record);
   return {
     records,
     patches,
@@ -58,7 +74,7 @@ function createFakeStore(): FakeStore {
       records.set(record.id, clone(record));
     },
     async patch(id: string, partial: Partial<DocJobRecord>): Promise<void> {
-      const copy = structuredClone(partial);
+      const copy = cloneValue(partial);
       patches.push(copy);
       const current = records.get(id);
       if (current) records.set(id, { ...current, ...copy });

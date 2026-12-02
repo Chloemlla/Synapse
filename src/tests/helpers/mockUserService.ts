@@ -194,6 +194,14 @@ const mockUserService = {
     mockUsers.set(id, updated);
     return mockCloneUser(updated);
   }),
+  // RC-01 起 mongoUserStorageProvider 调的是 softDeleteUser；只给 deleteUser 会让
+  // 「先删后建」的套件（passkey-token-validation / totp-authentication-fix）在建号时撞查重。
+  softDeleteUser: jest.fn(async (id: string) => {
+    const existing = mockUsers.get(id);
+    if (existing) {
+      mockUsers.set(id, { ...existing, deletedAt: Date.now(), accountStatus: "suspended" });
+    }
+  }),
   deleteUser: jest.fn(async (id: string) => {
     // RC-01: 与生产语义对齐 —— 软删除只打标记，替身也保留记录并标记。
     const existing = mockUsers.get(id);

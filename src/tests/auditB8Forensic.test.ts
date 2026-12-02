@@ -169,12 +169,12 @@ describe("双人确认与下载权限", () => {
 
   it("未批准的申请不能下载", () => {
     expect(() => assertDownloadable(request({ status: "pending" }), { id: "admin-a", username: "a", role: "superadmin" }))
-      .toThrowError(/双人确认/);
+      .toThrow(/双人确认/);
   });
 
   it("非发起人/批准人不能下载", () => {
     expect(() => assertDownloadable(request(), { id: "admin-c", username: "c", role: "superadmin" }))
-      .toThrowError(/发起人或批准人/);
+      .toThrow(/发起人或批准人/);
   });
 
   it("过期申请不能下载", () => {
@@ -184,7 +184,7 @@ describe("双人确认与下载权限", () => {
         username: "a",
         role: "superadmin",
       }),
-    ).toThrowError(/过期/);
+    ).toThrow(/过期/);
   });
 
   it("发起人或批准人可以下载", () => {

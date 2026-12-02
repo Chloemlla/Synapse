@@ -487,7 +487,9 @@ export const ticketApi = {
     onProgress?: (percent: number) => void,
   ): Promise<{ attachment: ITicketAttachment; attachmentCount: number }> {
     const form = new FormData();
-    form.append("file", file, file.name);
+    // 不传第三个参数：同名 filename 只会让 FormData 复制出一个新 File（规范如此），
+    // 上传到线上的文件名仍取自 file.name，行为不变。
+    form.append("file", file);
     const response = await api.post(`/api/tickets/${ticketId}/attachments`, form, {
       onUploadProgress: (event) => {
         if (!onProgress || !event.total) return;

@@ -192,8 +192,11 @@ describe("重加密迁移器", () => {
   });
 
   it("退役上一代密钥的判据：还有待重加密或解不开的就不许退", async () => {
-    setMaster(NEW_MASTER, OLD_MASTER);
+    // 必须先在旧主密钥下加密，再切到新主密钥；先切后加密得到的其实是新密钥密文，
+    // 判定当然会说「已经迁完」——那样这条用例什么都没钉住。
+    setMaster(OLD_MASTER);
     const oldCipher = encryptPixelSecret(SECRET);
+    setMaster(NEW_MASTER, OLD_MASTER);
     (PixelCdkMappingModel.find as jest.Mock).mockReturnValue(leanList([{
       mappingId: "pcm_1", upstreamCdkCiphertext: oldCipher.ciphertext, upstreamCdkIv: oldCipher.iv,
       upstreamCdkTag: oldCipher.tag, upstreamCdkCryptoVersion: oldCipher.cryptoVersion,

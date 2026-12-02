@@ -67,7 +67,12 @@ jest.mock("../middleware/auth", () => ({
 }));
 
 jest.mock("../pixel/cardService", () => ({ pixelCardService: {} }));
-jest.mock("../pixel/taskService", () => ({ pixelTaskService: {} }));
+// 这里既要替掉真实单例（避免它拖进上游客户端），又要用真的工厂函数构造带替身依赖的服务：
+// 整个模块替换成 { pixelTaskService: {} } 会把 createPixelTaskService 一并抹成 undefined。
+jest.mock("../pixel/taskService", () => ({
+  ...jest.requireActual("../pixel/taskService"),
+  pixelTaskService: {},
+}));
 
 const SENTINEL_EMAIL = "sentinel-9f3a@example.test";
 const SENTINEL_PASSWORD = "SENTINEL-PASSWORD-9f3a";

@@ -28,18 +28,28 @@ function response() {
 describe("controller authentication contracts", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("does not distinguish unknown users from invalid passkey credentials", async () => {
+  it("keeps the same error text for unknown users and unknown passkey credentials", async () => {
     const req: any = { body: { identifier: "someone", response: {} } };
     (NexaiUserModel.findOne as jest.Mock).mockReturnValue({ lean: jest.fn().mockResolvedValue(null) });
     const missing = response();
     await NexaiAuthController.verifyPasskeyAuthentication(req, missing);
+
     (NexaiUserModel.findOne as jest.Mock).mockReturnValue({ lean: jest.fn().mockResolvedValue({ id: "someone" }) });
-    (NexaiAuthService.verifyPasskeyAuthentication as jest.Mock).mockRejectedValue(Object.assign(new Error("挑战不存在，请重试"), { statusCode: 400 }));
+    // 2883a7f6 的产品决定：未知凭据保留服务层的 400 + unknown_credential，
+    // 前端靠这个稳定 code 走「去注册通行密钥」分支；用户不存在仍是 401 且不带 code。
+    // 两条路径的**文案**必须一致，差别只在状态码与稳定 code 上。
+    (NexaiAuthService.verifyPasskeyAuthentication as jest.Mock).mockRejectedValue(
+      Object.assign(new Error("挑战不存在，请重试"), { statusCode: 400, code: "unknown_credential" }),
+    );
     const invalid = response();
     await NexaiAuthController.verifyPasskeyAuthentication(req, invalid);
+
     expect(missing.status).toHaveBeenCalledWith(401);
-    expect(invalid.status).toHaveBeenCalledWith(401);
-    expect(missing.json.mock.calls).toEqual(invalid.json.mock.calls);
+    expect(invalid.status).toHaveBeenCalledWith(400);
+    expect(missing.json).toHaveBeenCalledWith({ success: false, error: "Passkey 登录失败" });
+    expect(invalid.json).toHaveBeenCalledWith({ success: false, error: "Passkey 登录失败", code: "unknown_credential" });
+    expect((missing.json.mock.calls[0][0] as { error: string }).error)
+      .toBe((invalid.json.mock.calls[0][0] as { error: string }).error);
   });
 
   it("requires a configured production issuer independent of the Host header", () => {

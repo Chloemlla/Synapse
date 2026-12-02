@@ -23,6 +23,9 @@ function deferred<T>() {
 function response(siteKey: string) {
   return {
     ok: true,
+    // 真 Response 一定有 headers：钩子要从 x-request-id 取追踪码，替身缺这一层会在
+    // `response.headers.get(...)` 抛 TypeError，被 catch 成「服务不可用」。
+    headers: { get: () => null },
     json: async () => ({
       success: true,
       captchaType: CaptchaType.TURNSTILE,
@@ -76,7 +79,7 @@ describe('useSecureCaptchaSelection request ownership', () => {
 
   it('ignores a superseded response whose JSON body finishes after the replacement', async () => {
     const json = deferred<unknown>();
-    mocks.fetch.mockResolvedValueOnce({ ok: true, json: () => json.promise });
+    mocks.fetch.mockResolvedValueOnce({ ok: true, headers: { get: () => null }, json: () => json.promise });
     const { result } = renderHook(() => useSecureCaptchaSelection({ fingerprint: 'fp' }));
     await flush();
     mocks.fetch.mockResolvedValueOnce(response('fresh'));

@@ -57,8 +57,7 @@ describe("toTicketView 内部备注过滤", () => {
         {
           senderId: "u1",
           senderRole: "user",
-          content: "line1
-line2",
+          content: "line1\nline2",
           format: "plain",
           createdAt: new Date("2026-01-01T00:06:00Z"),
         },

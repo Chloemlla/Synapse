@@ -111,11 +111,13 @@ export async function getAccessibleGeoGebraProject(
   if (project.ownerUserId === userId) return project as unknown as IGeoGebraProject;
 
   const role = await workspaceRole(project.workspaceId, userId);
+  // 角色矩阵（GEO-G6 / 用户手册「团队与评论」）：viewer 只读；editor 可写但不可评论；
+  // 评论需要 reviewer 及以上（admin/reviewer）。不要把 editor 顺带放进评论白名单。
   const allowed = permission === "read"
     ? role !== null
     : permission === "write"
       ? role === "admin" || role === "editor"
-      : role === "admin" || role === "editor" || role === "reviewer";
+      : role === "admin" || role === "reviewer";
   if (!allowed) throw new GeoGebraDomainError("项目不存在。", 404, "GEOGEBRA_PROJECT_NOT_FOUND");
   return project as unknown as IGeoGebraProject;
 }

@@ -131,6 +131,8 @@ describe('LibreChat 提供者的识图能力位', () => {
     fireEvent.click(editButtonOf(VISION_ROW.baseUrl));
     await waitFor(() => expect(baseUrlField()).toHaveValue(VISION_ROW.baseUrl));
     expect(visionCheckbox()).toBeChecked();
+    // 编辑回填刻意不带 apiKey；后端 POST /admin/providers 更新同样要求 apiKey 非空。
+    fireEvent.change(apiKeyField(), { target: { value: 'sk-abcdef123456' } });
     fireEvent.click(screen.getByRole('button', { name: '更新' }));
     await waitFor(() => expect(lastPostPayload()).toHaveProperty('id', VISION_ID));
     expect(lastPostPayload()).toMatchObject({ vision: true, model: VISION_ROW.model });

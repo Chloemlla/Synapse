@@ -97,6 +97,15 @@ jest.mock("../models/ipqsLookupLogModel", () => ({
   },
 }));
 
+// turnstile/trace 静态导入 turnstile/models，后者在 import 期就 `new mongoose.Schema(...)`；
+// 本套件的 mongoService 替身只有 connection，没有 Schema 构造器 ⇒ 整组死在加载阶段。
+// 溯源关联不在「TTL 内复用会话令牌」的射程里，替身直通即可。
+jest.mock("../services/turnstile/trace", () => ({
+  attachRequestTraceId: jest.fn(async () => undefined),
+  persistTurnstileTrace: jest.fn(async () => undefined),
+  generateUniqueTraceId: jest.fn(() => "trace-id"),
+}));
+
 jest.mock("../services/turnstileService", () => ({
   TurnstileService: {
     verifyTokenDetailed: jest.fn(),

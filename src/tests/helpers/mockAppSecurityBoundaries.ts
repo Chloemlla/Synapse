@@ -86,7 +86,7 @@ jest.mock("../../middleware/routeLimiters", () =>
         if (Reflect.has(target, property)) {
           return Reflect.get(target, property, receiver);
         }
-        return typeof property === "string" && property.endsWith("Limiter")
+        return typeof property === "string" && (property.endsWith("Limiter") || property.endsWith("Guard"))
           ? mockLimiterStub(property)
           : undefined;
       },
@@ -106,7 +106,7 @@ jest.mock("../../middleware/rateLimiter", () =>
         if (Reflect.has(target, property)) {
           return Reflect.get(target, property, receiver);
         }
-        return typeof property === "string" && property.endsWith("Limiter")
+        return typeof property === "string" && (property.endsWith("Limiter") || property.endsWith("Guard"))
           ? mockLimiterStub(property)
           : undefined;
       },

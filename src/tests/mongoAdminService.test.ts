@@ -45,7 +45,8 @@ describe("parseMongoAdminFilter", () => {
       '{"$or":[{"$where":"1"}]}',
     ]) {
       const result = parseMongoAdminFilter(raw);
-      expect(result.ok, raw).toBe(false);
+      // Jest 30 的 expect() 只接受一个参数，把原始输入带进失败信息里。
+      if (result.ok) throw new Error(`未拒绝：${raw}`);
     }
   });
 });

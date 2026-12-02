@@ -282,14 +282,18 @@ describe("website CDict delegation and validation", () => {
     [], { code: 0, data: { en: "English" } },
     { success: true, code: 20000, data: null, msg: "参数非法", requestId: null, serviceRegion: "asia" },
     { retcode: 10000, code: 0, data: { langs: ["en"] } },
-  ].map((payload) => ({ payload }))) ("never reports success for invalid or failed language results %j", async ({ payload }) => {
+  ].map((payload) => ({ payload }))) ("falls back to the built-in catalog for invalid or failed language results %j", async ({ payload }) => {
+    // 2026-11-11 起 vivo 的语言列表接口对第三方整体不可用（GET 405 / POST 200+code:10000），
+    // 业务失败与空列表一律降级为内置集合，但必须把降级事实显式标出来，不能冒充上游成功。
     jest.mocked(upstream.fetchLanguageList).mockResolvedValue(payload);
     const res = await request(appForWeb()).get(prefix + "/languages").set("Cookie", cookie());
-    expect(res.status).toBe(502);
-    expect(res.body.success).toBe(false);
-    expect(res.body.code).toBe(502);
-    expect(res.body.languages).toBeUndefined();
-    expect(res.headers["cache-control"]).toBe("private, no-store");
+    expect(res.status).toBe(200);
+    expect(res.body.upstreamDegraded).toBe(true);
+    expect(Array.isArray(res.body.languages)).toBe(true);
+    expect(res.body.languages.length).toBeGreaterThan(0);
+    expect(res.body.languages).toContain("en");
+    expect(res.headers["x-cdict-languages"]).toBe("fallback");
+    expect(res.headers["cache-control"]).toBe("no-store");
   });
   it.each(["/translate", "/languages", "/tts?text=hello"])("returns nonzero upstream errors for %s", async (path) => {
     jest.mocked(upstream.translateText).mockRejectedValue(new Error("upstream unavailable"));
@@ -297,6 +301,13 @@ describe("website CDict delegation and validation", () => {
     jest.mocked(upstream.synthesizeSpeech).mockRejectedValue(new Error("upstream unavailable"));
     const method = path === "/translate" ? "post" : "get";
     const res = await hit(appForWeb(), method, path, { text: "hello", to: "en" }).set("Cookie", cookie());
+    if (path === "/languages") {
+      // 语言集合是稳定事实：传输失败也只降级到内置集合，并标出降级（不是静默成功）。
+      expect(res.status).toBe(200);
+      expect(res.body.upstreamDegraded).toBe(true);
+      expect(res.headers["x-cdict-languages"]).toBe("fallback");
+      return;
+    }
     expect(res.status).toBe(502);
     expect(res.body.success).toBe(false);
     expect(res.body.code).toBe(502);

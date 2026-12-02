@@ -76,6 +76,8 @@ describe('P11 Pixel 操作提示弹窗（FD-037：走 StudioModal）', () => {
     const confirm = screen.getByRole('button', { name: '开始使用' });
 
     // 从最后一个可聚焦元素按 Tab，焦点应回到弹窗内第一个元素（不逃到页面背景）。
+    // 「开始使用」在勾选确认前是 disabled，不可聚焦；先勾上，它才是最后一个可聚焦元素。
+    fireEvent.click(checkboxes[0]);
     confirm.focus();
     fireEvent.keyDown(confirm, { key: 'Tab' });
     expect(document.activeElement).toBe(checkboxes[0]);

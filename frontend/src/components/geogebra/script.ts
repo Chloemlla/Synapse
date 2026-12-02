@@ -399,6 +399,7 @@ export function analyzeGeoGebraVariables(source: string): GeoGebraVariableReport
   });
 
   const definedNames = new Set(rawDefinitions.map((item) => item.name));
+  const definitionsWithUndefinedReferences = new Set<string>();
   const references = new Map<string, number[]>();
   for (const entry of parsed) {
     const seen = new Set<string>();
@@ -410,6 +411,7 @@ export function analyzeGeoGebraVariables(source: string): GeoGebraVariableReport
       const trailing = entry.body.slice((match.index ?? 0) + name.length);
       // 后面紧跟左括号且不是本地定义的名字 ⇒ 内建指令或未知函数调用，不计为用户变量引用。
       if (/^\s*\(/.test(trailing) && !definedNames.has(name)) continue;
+      if (!definedNames.has(name) && entry.definition) definitionsWithUndefinedReferences.add(entry.definition.name);
       seen.add(name);
       references.set(name, [...(references.get(name) ?? []), entry.lineNumber]);
     }
@@ -429,7 +431,10 @@ export function analyzeGeoGebraVariables(source: string): GeoGebraVariableReport
   for (const item of rawDefinitions) {
     definitionLines.set(item.name, new Set([...(definitionLines.get(item.name) ?? []), item.lineNumber]));
   }
+  // 定义本身引用了未定义名字的，缺陷已经在 undefinedNames 里报过一次；
+  // 再把它算成“未使用”等于让同一个问题占两行报告，用户反而更难对齐。
   const unusedNames = [...definedNames].filter((name) =>
+    !definitionsWithUndefinedReferences.has(name) &&
     (references.get(name) ?? []).every((lineNumber) => definitionLines.get(name)?.has(lineNumber) === true));
   const referenceCount = [...references.values()].reduce((total, list) => total + list.length, 0);
 
@@ -460,7 +465,8 @@ export function describeGeoGebraPointChanges(
     const assignment = extractTopLevelAssignment(cleaned);
     if (!assignment) return;
     const target = parseAssignmentTarget(assignment.left);
-    if (target && target.params.length === 0) definitions.set(target.name, cleaned);
+    // 判读用去掉注释的 cleaned，展示用原始行（含行尾注释）：用户要对比的是脚本原文。
+    if (target && target.params.length === 0) definitions.set(target.name, line.trim());
   });
   return points.filter((point) => IDENTIFIER.test(point.name)).map((point) => ({
     name: point.name,

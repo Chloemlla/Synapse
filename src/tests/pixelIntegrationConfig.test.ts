@@ -12,11 +12,21 @@ import {
   savePixelIntegrationConfig,
 } from "../pixel/integrationConfigService";
 
+// 服务的模型在模块加载时创建（mongoose.models.X）。真实模型上的 findOne/updateOne/deleteOne
+// 是普通函数而不是 jest 替身，直接 `model.findOne.mockReturnValue(...)` 会抛
+// 「mockReturnValue is not a function」——必须把这三个静态方法换成替身才能截住服务的调用。
+// 服务侧持有的是同一个模型对象引用，因此就地替换即可生效。
 const model = mongoose.models.PixelIntegrationConfig as unknown as {
   findOne: jest.Mock;
   updateOne: jest.Mock;
   deleteOne: jest.Mock;
 };
+
+function installModelMocks() {
+  model.findOne = jest.fn() as unknown as jest.Mock;
+  model.updateOne = jest.fn(async () => ({})) as unknown as jest.Mock;
+  model.deleteOne = jest.fn(async () => ({})) as unknown as jest.Mock;
+}
 
 const ENV_KEYS = [
   "PIXEL_UPSTREAM_BASE_URL",
@@ -47,9 +57,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   invalidatePixelIntegrationConfigCache();
   for (const key of ENV_KEYS) delete process.env[key];
+  installModelMocks();
   mockFindOne(null);
-  model.updateOne.mockResolvedValue({} as never);
-  model.deleteOne.mockResolvedValue({} as never);
 });
 
 describe("Pixel 集成配置来源（PIX-13）", () => {

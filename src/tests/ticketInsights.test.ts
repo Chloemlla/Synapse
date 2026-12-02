@@ -28,8 +28,31 @@ jest.mock("../models/ticketModel", () => ({
 
 import { computeTicketInsights } from "../services/ticketInsightsService";
 
+/**
+ * Mongoose 的 Aggregate 既是 thenable（服务里直接 `await TicketModel.aggregate(...)`），
+ * 也提供 .exec()（分位聚合走的是 `.exec()`）。替身只给 { exec } 时，直接 await 拿到的是
+ * 对象本身，下游 rows.map / rows[0] 会整块炸掉。
+ */
 function aggregateChain(result: unknown) {
-  return { exec: jest.fn().mockResolvedValue(result) };
+  const resolved = Promise.resolve(result);
+  return {
+    exec: jest.fn().mockResolvedValue(result),
+    then: resolved.then.bind(resolved),
+    catch: resolved.catch.bind(resolved),
+    finally: resolved.finally.bind(resolved),
+  };
+}
+
+function aggregateRejected(error: Error) {
+  const rejected = Promise.reject(error);
+  // 这里故意不 await，避免 Node 把「稍后才被 catch 的拒绝」当成未处理拒绝打印。
+  rejected.catch(() => undefined);
+  return {
+    exec: jest.fn().mockRejectedValue(error),
+    then: rejected.then.bind(rejected),
+    catch: rejected.catch.bind(rejected),
+    finally: rejected.finally.bind(rejected),
+  };
 }
 
 beforeEach(() => {
@@ -85,7 +108,7 @@ describe("computeTicketInsights", () => {
       if (serialized.includes("$percentile")) {
         percentileAttempted = true;
         // 模拟老服务端：pipeline 解析失败。
-        return { exec: jest.fn().mockRejectedValue(new Error("Unrecognized expression '$percentile'")) };
+        return aggregateRejected(new Error("Unrecognized expression '$percentile'"));
       }
       if (serialized.includes('"values"')) {
         return aggregateChain([{ samples: 4, values: [1, 2, 3, 4] }]);

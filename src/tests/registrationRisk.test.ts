@@ -69,7 +69,8 @@ describe("evaluateRegistrationRisk", () => {
     // 计数只看成功注册，且限定窗口
     const firstQuery = mockCount.mock.calls[0][0] as Record<string, unknown>;
     expect(firstQuery.outcome).toBe("succeeded");
-    expect(firstQuery.ipAddress).toBe("203.0.113.10");
+    // 服务侧显式写 $eq（等值过滤，不是把用户输入拼进操作符），断言跟随其形状。
+    expect(firstQuery.ipAddress).toEqual({ $eq: "203.0.113.10" });
     expect(firstQuery.createdAt).toBeTruthy();
   });
 

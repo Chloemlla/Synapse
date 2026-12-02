@@ -70,7 +70,8 @@ beforeEach(() => {
 
 describe("DocToolAdminService.listJobs", () => {
   it("limit 钳到 200，只投影元数据字段", async () => {
-    mockCount.mockResolvedValue(1);
+    // 服务侧是 `DocToolJobModel.countDocuments(...).exec()`，替身必须给出 .exec()。
+    mockCount.mockReturnValue({ exec: jest.fn().mockResolvedValue(1) });
     mockFind.mockReturnValue(
       chain([
         {

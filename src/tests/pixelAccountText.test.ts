@@ -94,7 +94,9 @@ describe("pixel 账号文本解析", () => {
   });
 
   it("错误信息里从不出现账号内容（重复行与格式错误都只看行号）", () => {
-    const secret = "victim@example.com----P@ssw0rd----recovery@example.com----TOTPKEY";
+    // 行内上限是 LIMITS.maxAccountLineChars（64），夹具必须落在这条上限内，
+    // 否则会在重复行判定之前先被「行格式」拒掉。
+    const secret = "victim@example.com----P@ssw0rd----rec@x.io----TOTPKEY";
     const duplicate = codeOf(() => parsePixelAccountsText(`${secret}\n${secret}`, LIMITS));
     expect(duplicate.code).toBe("PIXEL_ACCOUNT_DUPLICATE");
     const serialized = JSON.stringify(duplicate);

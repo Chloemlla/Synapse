@@ -111,7 +111,16 @@ class ShortUrlHotQueryService {
         this.misses += 1;
         return null;
       }
-      const entry = JSON.parse(raw) as Partial<HotEntry>;
+      let entry: Partial<HotEntry>;
+      try {
+        entry = JSON.parse(raw) as Partial<HotEntry>;
+      } catch {
+        // 无法解析的值与「结构不对」一样是脏值：不清掉就会每次访问都解析失败一次。
+        // 必须 await，理由同下面的形状校验分支（清理与回源重写存在竞态）。
+        this.misses += 1;
+        await this.invalidate(trimmed).catch(() => undefined);
+        return null;
+      }
       if (!entry || typeof entry.target !== "string" || entry.target.length === 0) {
         // 值损坏：当成未命中，顺手清掉，避免每次访问都要解析失败一次。
         // 必须 await：调用方拿到 null 后往往会立刻回源重写热点，若清脏值还在飞，

@@ -64,7 +64,7 @@ describe('audit feature state boundaries', () => {
   });
 
   it('reloads an empty running result after the job reaches completion', async () => {
-    const job = { id: 'job-1', status: 'running', stage: 'run', progress: 1, createdAt: new Date().toISOString(), input: { values: ['x.wav'] } };
+    const job = { id: 'job-1', status: 'running', stage: 'run', progress: 1, createdAt: new Date().toISOString(), input: { values: ['x.wav'] }, logs: [], cancelRequested: false };
     h.jobs.mockResolvedValueOnce([job]).mockResolvedValue([{ ...job, status: 'succeeded' }]);
     h.detail.mockResolvedValueOnce({ transcripts: [] }).mockResolvedValue({ transcripts: [{ index: 0, text: 'Completed transcript', files: {} }] });
     render(<SpeechToTextPage />);

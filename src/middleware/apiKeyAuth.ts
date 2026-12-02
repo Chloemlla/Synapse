@@ -127,10 +127,15 @@ export function apiKeyAuth(requiredPermission: string, opts: { required?: boolea
       // RC-19：三态分派。先判 suspended（带稳定 code，否则前端/客户端只能靠文案猜），
       // 再看 throttled（额度打到 10% 并带 Retry-After）——处罚归因一并回传，便于用户申诉与排查。
       const keyStatus = doc.status ?? "active";
-      const penaltyExpired =
+      // 到期判定的口径按状态分开：
+      // - suspended：没有结束时间（null）表示**永久暂停**，只有显式给了过去的结束时间才算解除；
+      //   把 null 当成「已过期」会让永久封禁的 Key 直接放行。
+      // - throttled：null 视作没有处罚时长（历史数据），按正常额度放行。
+      const suspendedExpired = doc.penaltyUntil instanceof Date && doc.penaltyUntil.getTime() <= Date.now();
+      const throttleExpired =
         doc.penaltyUntil instanceof Date ? doc.penaltyUntil.getTime() <= Date.now() : doc.penaltyUntil == null;
 
-      if (keyStatus === "suspended" && !penaltyExpired) {
+      if (keyStatus === "suspended" && !suspendedExpired) {
         const retryAfterSeconds = doc.penaltyUntil
           ? Math.max(1, Math.ceil((doc.penaltyUntil.getTime() - Date.now()) / 1000))
           : undefined;
@@ -144,7 +149,7 @@ export function apiKeyAuth(requiredPermission: string, opts: { required?: boolea
       }
 
       // 过期的处罚自动失效（不写库，避免每次请求都产生一次写）：按正常状态继续。
-      const throttled = keyStatus === "throttled" && !penaltyExpired;
+      const throttled = keyStatus === "throttled" && !throttleExpired;
       const baseLimit = Math.max(1, Number(doc.rateLimit) || 60);
       const effectiveLimit = throttled
         ? Math.max(1, Math.floor(Number(doc.effectiveRateLimit) || baseLimit * 0.1))

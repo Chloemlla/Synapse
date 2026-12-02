@@ -169,7 +169,9 @@ describe("pixel 用户态路由", () => {
   });
 
   it("领域错误的 details 只带定位信息（行号/计数）", async () => {
-    cardError = new PixelDomainError("第 2 行格式不正确。", 400, "PIXEL_ACCOUNT_LINE_INVALID", { lineNumber: 2 });
+    // 卡密校验已下沉到 taskService（submit-task 不再先调 cards.verifyCard），
+    // 领域错误要从 tasks 一侧抛出，这里验的才是路由的错误映射。
+    taskError = new PixelDomainError("第 2 行格式不正确。", 400, "PIXEL_ACCOUNT_LINE_INVALID", { lineNumber: 2 });
     const response = await request(app)
       .post("/api/pixel/submit-task")
       .set("x-test-user", "u1")
