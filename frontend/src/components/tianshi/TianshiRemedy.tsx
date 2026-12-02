@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
 import { FaArrowRight, FaLightbulb, FaMoon, FaPaperPlane, FaSun, FaSyncAlt } from 'react-icons/fa';
@@ -29,6 +29,7 @@ export interface TianshiRemedyProps {
  * 这样「动画是算出来的」这件事可以在答辩现场用改日期验证。
  */
 export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: TianshiRemedyProps) {
+  const [localDate, setLocalDate] = useState(date);
   const [remedy, setRemedy] = useState<TianshiRemedy | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
     setLoading(true);
     setError(null);
     try {
-      const payload = await tianshiApi.getRemedy(cardId, { date, misconception: misconceptionId });
+      const payload = await tianshiApi.getRemedy(cardId, { date: localDate, misconception: misconceptionId });
       setRemedy(payload);
       setAnswer(null);
       setAskError(null);
@@ -60,11 +61,25 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
     } finally {
       setLoading(false);
     }
-  }, [cardId, date, misconceptionId]);
+  }, [cardId, localDate, misconceptionId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 知识卡面板里的动画也能拖：节流后再取一次，避免拖动时连续打接口。
+  const scrubTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrubDate = useCallback((nextDate: string) => {
+    if (scrubTimer.current) clearTimeout(scrubTimer.current);
+    scrubTimer.current = setTimeout(() => setLocalDate(nextDate), 110);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (scrubTimer.current) clearTimeout(scrubTimer.current);
+    },
+    [],
+  );
 
   const submitQuestion = useCallback(async () => {
     if (!remedy || !question.trim()) return;
@@ -74,7 +89,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
       const result = await tianshiApi.ask({
         cardId: remedy.card.id,
         question: question.trim(),
-        date,
+        date: localDate,
         misconception: misconceptionId,
       });
       setAnswer(result.answer);
@@ -84,7 +99,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
     } finally {
       setAsking(false);
     }
-  }, [remedy, question, date, misconceptionId]);
+  }, [remedy, question, localDate, misconceptionId]);
 
   const submitExplanation = useCallback(async () => {
     if (!remedy || explainText.trim().length < 8) return;
@@ -148,6 +163,8 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     dateString={remedy.stage.dateString}
                     lunarMonth={remedy.stage.lunarMonth}
                     withHalo={false}
+                    onScrubDate={scrubDate}
+                    onScrubEnd={() => void load()}
                   />
                 )}
                 {remedy.animation.kind === 'tides' && (
@@ -157,6 +174,9 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     springNeap={remedy.stage.tides.springNeap}
                     springNeapLabel={remedy.stage.tides.springNeapLabel}
                     amplitude={remedy.stage.tides.amplitude}
+                    dateString={remedy.stage.dateString}
+                    onScrubDate={scrubDate}
+                    onScrubEnd={() => void load()}
                   />
                 )}
                 {remedy.animation.kind === 'solar-ring' && (
@@ -166,6 +186,9 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     nextTermName={remedy.stage.solarTerms.find((term) => term.isNext)?.name}
                     nextTermDate={remedy.stage.solarTerms.find((term) => term.isNext)?.dateString}
                     terms={remedy.stage.solarTerms}
+                    dateString={remedy.stage.dateString}
+                    onScrubDate={scrubDate}
+                    onScrubEnd={() => void load()}
                     size={280}
                   />
                 )}
@@ -176,6 +199,9 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     items={remedy.stage.shichen.items}
                     watches={remedy.stage.shichen.watches}
                     dayGanzhi={remedy.stage.shichen.dayGanzhi}
+                    dateString={remedy.stage.dateString}
+                    onScrubDate={scrubDate}
+                    onScrubEnd={() => void load()}
                     size={280}
                   />
                 )}
@@ -186,6 +212,9 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     yearGanzhi={remedy.almanac.lunar.yearGanzhi}
                     zodiac={remedy.almanac.lunar.zodiac}
                     isLeapYear={remedy.stage.lunarYear.isLeapYear}
+                    dateString={remedy.stage.dateString}
+                    onScrubDate={scrubDate}
+                    onScrubEnd={() => void load()}
                   />
                 )}
                 {remedy.animation.kind === 'gnomon' && (
@@ -194,6 +223,14 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     winterSolsticeDate={remedy.stage.gnomon.winterSolsticeDate}
                     summerSolsticeDate={remedy.stage.gnomon.summerSolsticeDate}
                     solarLongitude={remedy.stage.solarLongitude}
+                    dateString={remedy.stage.dateString}
+                    onScrubDayRatio={(ratio) => {
+                      const year = Number(remedy.stage.dateString.slice(0, 4));
+                      const day = Math.min(365, Math.max(1, Math.round(ratio * 365 + 1)));
+                      const date = new Date(Date.UTC(year, 0, day));
+                      scrubDate(date.toISOString().slice(0, 10));
+                    }}
+                    onScrubEnd={() => void load()}
                     size={250}
                   />
                 )}
@@ -202,6 +239,14 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     seasonAngle={remedy.stage.dipper.seasonAngle}
                     seasonLabel={remedy.stage.dipper.seasonLabel}
                     season={remedy.stage.dipper.season}
+                    dateString={remedy.stage.dateString}
+                    onScrubAngle={(angle) => {
+                      const year = Number(remedy.stage.dateString.slice(0, 4));
+                      const day = Math.min(365, Math.max(1, Math.round((angle / 360) * 365 + 79)));
+                      const date = new Date(Date.UTC(year, 0, day));
+                      scrubDate(date.toISOString().slice(0, 10));
+                    }}
+                    onScrubEnd={() => void load()}
                     size={250}
                   />
                 )}

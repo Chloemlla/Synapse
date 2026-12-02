@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { MoonDisc } from './MoonDisc';
+import { ScrubHint, clampDateString, scrubSurfaceClassName, useDragSurface } from './scrub';
 
 /**
  * 历法之基：农历月盘面。
@@ -23,6 +24,9 @@ export interface LunarCalendarPanelProps {
   yearGanzhi: string;
   zodiac: string;
   isLeapYear: boolean;
+  dateString?: string;
+  onScrubDate?: (dateString: string) => void;
+  onScrubEnd?: () => void;
 }
 
 export function LunarCalendarPanel({
@@ -31,8 +35,36 @@ export function LunarCalendarPanel({
   yearGanzhi,
   zodiac,
   isLeapYear,
+  dateString,
+  onScrubDate,
+  onScrubEnd,
 }: LunarCalendarPanelProps) {
   const days = lunarMonth.days;
+  const columns = 10;
+  const rows = Math.max(1, Math.ceil(days.length / columns));
+
+  const pickFromPoint = useCallback(
+    (ratioX: number, ratioY: number) => {
+      if (!onScrubDate) return;
+      const column = Math.min(columns - 1, Math.floor(ratioX * columns));
+      const row = Math.min(rows - 1, Math.floor(ratioY * rows));
+      const day = days[Math.min(days.length - 1, row * columns + column)];
+      if (day) onScrubDate(clampDateString(day.dateString));
+    },
+    [days, onScrubDate],
+  );
+
+  const scrub = useDragSurface({
+    onPoint: ({ x, y }) => pickFromPoint(x, y),
+    onEnd: () => onScrubEnd?.(),
+    onStep: (delta) => {
+      if (!dateString || !onScrubDate) return;
+      const index = days.findIndex((day) => day.dateString === dateString);
+      const next = days[Math.min(days.length - 1, Math.max(0, (index >= 0 ? index : 0) + delta))];
+      if (next) onScrubDate(clampDateString(next.dateString));
+      onScrubEnd?.();
+    },
+  });
   const monthLength = days.length;
   const lunarYearDays = isLeapYear ? 384 : 354;
   const ratio = Math.min(1, lunarYearDays / 365);
@@ -58,11 +90,26 @@ export function LunarCalendarPanel({
         </span>
       </div>
 
-      {/* 农历月网格：初一在左上，按月相排列 */}
+      {/* 农历月网格：初一在左上，按月相排列；可拖动选日 */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">初一 → 月末</p>
-        <div className="grid grid-cols-10 gap-1.5">
-          {days.map((day) => (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">初一 → 月末</p>
+          <ScrubHint label="拖动网格 = 选日期" />
+        </div>
+        <div
+          ref={scrub.ref}
+          {...scrub.handlers}
+          role="slider"
+          tabIndex={0}
+          aria-label="拖动农历网格选择日期"
+          aria-valuemin={1}
+          aria-valuemax={days.length}
+          aria-valuenow={Math.max(1, days.findIndex((day) => day.dateString === dateString) + 1)}
+          className={`grid grid-cols-10 gap-1.5 rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubSurfaceClassName}`}
+        >
+          {days.map((day) => {
+            const isCurrent = day.dateString === dateString;
+            return (
             <motion.div
               key={day.dateString}
               initial={{ opacity: 0, scale: 0.9 }}
@@ -70,17 +117,18 @@ export function LunarCalendarPanel({
               transition={{ delay: Math.min(day.day * 0.01, 0.35) }}
               title={`${day.dateString} · 农历${day.day}日 · 照亮 ${Math.round(day.illumination * 100)}%`}
               className={
-                day.isToday
+                isCurrent
                   ? 'flex flex-col items-center gap-0.5 rounded-2xl border border-slate-900 bg-slate-900 py-1.5'
                   : 'flex flex-col items-center gap-0.5 rounded-2xl border border-slate-200 bg-white py-1.5'
               }
             >
               <MoonDisc phaseAngle={day.phaseAngle} size={22} halo={false} showCraters={false} />
-              <span className={day.isToday ? 'text-[9px] font-semibold text-white' : 'text-[9px] text-slate-500'}>
+              <span className={isCurrent ? 'text-[9px] font-semibold text-white' : 'text-[9px] text-slate-500'}>
                 {day.day}
               </span>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
           月长只能是 29 天（小月）或 30 天（大月）—— 因为一个朔望月平均 29.53 天，必须取整。

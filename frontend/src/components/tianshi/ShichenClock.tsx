@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { ScrubHint, addDays, radialAngle, scrubRingClassName, useDragSurface } from './scrub';
 
 /**
  * 十二时辰盘 + 五更带。
@@ -15,6 +16,10 @@ export interface ShichenClockProps {
   dayGanzhi: string;
   size?: number;
   className?: string;
+  /** 当前日期：拖过午夜时用来推算 +1 / -1 天。 */
+  dateString?: string;
+  onScrubDate?: (dateString: string) => void;
+  onScrubEnd?: () => void;
 }
 
 const RADIUS = 92;
@@ -45,12 +50,61 @@ export function ShichenClock({
   dayGanzhi,
   size = 260,
   className = '',
+  dateString,
+  onScrubDate,
+  onScrubEnd,
 }: ShichenClockProps) {
   const pointerAngle = hourAngle(hour + 0.5);
 
+  // 连续小时：记录跨过午夜累计的偏移，才能把「23:59 → 00:01」识别成 +1 天而不是 -1 天。
+  const anchor = useRef<{ continuousHour: number; lastHour: number } | null>(null);
+
+  const applyAngle = useCallback(
+    (angle: number) => {
+      if (!dateString || !onScrubDate) return;
+      const targetHour = (angle / 360) * 24;
+      if (!anchor.current) {
+        anchor.current = { continuousHour: hour, lastHour: targetHour };
+        return;
+      }
+      let delta = targetHour - anchor.current.lastHour;
+      if (delta > 12) delta -= 24;
+      if (delta < -12) delta += 24;
+      anchor.current.continuousHour += delta;
+      anchor.current.lastHour = targetHour;
+      const dayOffset = Math.floor(anchor.current.continuousHour / 24);
+      onScrubDate(addDays(dateString, dayOffset));
+    },
+    [dateString, onScrubDate, hour],
+  );
+
+  const scrub = useDragSurface({
+    onPoint: ({ clientX, clientY, element }) => applyAngle(radialAngle(element, clientX, clientY)),
+    onEnd: () => {
+      anchor.current = null;
+      onScrubEnd?.();
+    },
+    onStep: (delta) => {
+      if (!dateString || !onScrubDate) return;
+      onScrubDate(addDays(dateString, delta));
+      onScrubEnd?.();
+    },
+  });
+
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
-      <div className="relative" style={{ width: size, height: size }}>
+      <div
+        ref={scrub.ref}
+        {...scrub.handlers}
+        role="slider"
+        tabIndex={0}
+        aria-label="拖动时辰盘改变时辰与日期"
+        aria-valuemin={0}
+        aria-valuemax={23}
+        aria-valuenow={hour}
+        className={`relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
+        style={{ width: size, height: size }}
+      >
         <svg viewBox="-120 -120 240 240" width={size} height={size} role="img" aria-label="十二时辰盘">
           {/* 外圈：五更 */}
           {watches.map((watch, index) => {
@@ -156,6 +210,7 @@ export function ShichenClock({
           {dayGanzhi}日
         </span>
       </div>
+      <ScrubHint className="justify-center" label="拖动表盘 = 改时辰与日期" hint="转过午夜会进到下一天" dateString={dateString} />
     </div>
   );
 }

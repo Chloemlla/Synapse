@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   FaCalendarAlt,
@@ -38,6 +38,7 @@ import {
 } from '../api/tianshi';
 import { useAuth } from '../hooks/useAuth';
 import { TianshiStagePanel } from './tianshi/TianshiStagePanel';
+import { clampDateString } from './tianshi/scrub';
 import { TianshiReportView } from './tianshi/TianshiReportView';
 import { TianshiRemedy } from './tianshi/TianshiRemedy';
 
@@ -121,20 +122,70 @@ export const TianshiPage: React.FC = () => {
   // —— 补救 ——
   const [remedyTarget, setRemedyTarget] = useState<{ cardId: string; date: string; misconceptionId?: string } | null>(null);
 
-  const loadAlmanac = useCallback(async (date?: string) => {
-    setAlmanacLoading(true);
+  const loadAlmanac = useCallback(async (date?: string, options?: { syncInput?: boolean; silent?: boolean }) => {
+    if (!options?.silent) setAlmanacLoading(true);
     setAlmanacError(null);
     try {
       const result = await tianshiApi.getStage(date);
       setAlmanac(result.almanac);
       setStage(result.stage);
-      setAlmanacDate(result.almanac.dateString);
+      // 拖动过程中不要回写输入框：响应可能晚于用户的下一次拖动，会看到日期来回跳。
+      if (options?.syncInput !== false) setAlmanacDate(result.almanac.dateString);
     } catch (error) {
-      setAlmanacError(getBackendErrorMessage(error, '无法读取这一天的天象'));
+      if (!options?.silent) setAlmanacError(getBackendErrorMessage(error, '无法读取这一天的天象'));
     } finally {
-      setAlmanacLoading(false);
+      if (!options?.silent) setAlmanacLoading(false);
     }
   }, []);
+
+  /**
+   * 拖动擦洗：日期先即时更新（输入框立刻跟着走），数据请求按 ~110ms 节流并保留尾调用。
+   * 松手时再取一次权威值，保证最终显示的一定是服务端内核的结果。
+   */
+  const scrubRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; pending: string | null; lastAt: number }>({
+    timer: null,
+    pending: null,
+    lastAt: 0,
+  });
+
+  const scrubTo = useCallback(
+    (dateString: string) => {
+      const clamped = clampDateString(dateString);
+      setAlmanacDate(clamped);
+      scrubRef.current.pending = clamped;
+      const now = Date.now();
+      const flush = () => {
+        scrubRef.current.timer = null;
+        scrubRef.current.lastAt = Date.now();
+        const pending = scrubRef.current.pending;
+        if (pending) void loadAlmanac(pending, { syncInput: false, silent: true });
+      };
+      if (now - scrubRef.current.lastAt > 110) {
+        if (scrubRef.current.timer) clearTimeout(scrubRef.current.timer);
+        flush();
+      } else {
+        if (scrubRef.current.timer) clearTimeout(scrubRef.current.timer);
+        scrubRef.current.timer = setTimeout(flush, 110);
+      }
+    },
+    [loadAlmanac],
+  );
+
+  const scrubEnd = useCallback(() => {
+    const pending = scrubRef.current.pending;
+    if (scrubRef.current.timer) {
+      clearTimeout(scrubRef.current.timer);
+      scrubRef.current.timer = null;
+    }
+    if (pending) void loadAlmanac(pending, { syncInput: false, silent: true });
+  }, [loadAlmanac]);
+
+  useEffect(
+    () => () => {
+      if (scrubRef.current.timer) clearTimeout(scrubRef.current.timer);
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadAlmanac();
@@ -364,7 +415,7 @@ export const TianshiPage: React.FC = () => {
       <InfoQueryHero
         eyebrow="天时 · 中国传统时间认知"
         title="你以为你懂二十四节气？"
-        description="50 道题不是打分，是诊断：每答错一题，系统会定位到脑子里哪一条误解被命中，并给出一条能看动画、能追问的补救路径。所有天象都由天文历法内核现算，不查表、不预录。"
+        description="月相、潮汐、节气、时辰、历法、观象综合。"
         icon={FaMoon}
         tone="sky"
         meta={
@@ -394,7 +445,7 @@ export const TianshiPage: React.FC = () => {
         <InfoPanel>
           <InfoSectionTitle
             title="任意一天的天象"
-            description="六个知识域各一套动画：月相、潮汐、节气、时辰、历法、观象。换一个日期，全部参数重算——可以试试你的生日，或者苏轼写《赤壁赋》的那一年。"
+            description="换一个日期，全部参数重算——可以试试你的生日，或者苏轼写《赤壁赋》的那一年。"
             icon={FaCalendarAlt}
             tone="sky"
           />
@@ -414,10 +465,18 @@ export const TianshiPage: React.FC = () => {
             <button
               type="button"
               className={studioPrimaryButtonClassName}
-              onClick={() => void loadAlmanac(almanacDate || undefined)}
+              onClick={() => void loadAlmanac(almanacDate || undefined, { syncInput: true })}
               disabled={almanacLoading}
             >
               查看这天
+            </button>
+            <button
+              type="button"
+              className={studioSecondaryButtonClassName}
+              onClick={() => void loadAlmanac(undefined, { syncInput: true })}
+              disabled={almanacLoading}
+            >
+              回到今天
             </button>
           </div>
 
@@ -430,7 +489,12 @@ export const TianshiPage: React.FC = () => {
 
           {almanac && stage && (
             <div className="mt-6">
-              <TianshiStagePanel almanac={almanac} stage={stage} />
+              <TianshiStagePanel
+                almanac={almanac}
+                stage={stage}
+                onScrubDate={scrubTo}
+                onScrubEnd={scrubEnd}
+              />
             </div>
           )}
         </InfoPanel>
@@ -470,7 +534,7 @@ export const TianshiPage: React.FC = () => {
               >
                 <div className={cn(studioTileClassName, 'p-5')}>
                   <p className="text-sm leading-7 text-slate-700">
-                    每个干扰项都绑定一条真实存在的误解。报告会告诉你「错在哪一条」，而不是只给一个分数。
+                    每个干扰项都绑定一条真实存在的误解。报告会告诉你「错在哪一条」。
                     先选一种进入方式：
                   </p>
                 </div>

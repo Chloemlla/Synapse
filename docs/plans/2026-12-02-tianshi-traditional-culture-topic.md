@@ -576,6 +576,8 @@ interface TianshiMastery {
 | 报告页 | 已实现 | 五维雷达 + 分域明细 + 误概念画像 + 逐题回顾 + 已提交报告可重放（`GET /api/tianshi/report/:sessionId`）。 |
 | 分享卡 | 已实现 | `ShareCard.tsx`：html2canvas 动态引入导出 PNG，qrcode.react 出二维码，不含任何身份信息。 |
 | 六域动画 | 已实现 | 月相（八相全景 + 当月逐日）、潮汐（大小潮包络）、节气（24 名全环）、时辰（十二时辰盘 + 五更）、历法（农历月网格 + 年长对比）、观象（北斗 + 圭表年影曲线）。全部参数由 `GET /api/tianshi/stage` 现算。 |
+
+| 动画拖动擦洗 | 已实现 | 六套动画全部可拖，日期随拖动实时更新：拖月亮盘（一圈 = 一个农历月）或拖逐日条带；潮汐左右拖 ±15 天看大小潮切换；节气围环绕一年、按太阳黄经换算日期；时辰盘拖过午夜进到下一天；农历网格拖选任意一天；北斗绕极拖或拖全年影长曲线。拖动期间约 110ms 节流请求，松手再取一次权威值；日期换算用前端纯函数（`tianshi/scrub.tsx`），数值仍以内核返回为准。 |
 | AI 追问（B 档） | 已实现 | `services/askService.ts` → `chatOnce()`；知识卡与内核事实注入系统提示，模型禁止自行推算；输入过内容过滤；失败返回可读说明不编答案。 |
 | 理解回填（C 档） | 已实现 | `POST /api/tianshi/explain` → `extractStructured()`：模型只判定 `understood/partial/misconception` 与缺失环节，不做讲解；判定失败抛错，不返回伪通过。 |
 | LibreChat 衔接（A 档） | 已实现 | 知识卡面板提供「转到 LibreChat 继续问」，`/librechat?ask=` 只预填输入框、不自动发送，并把参数从地址栏清掉。 |

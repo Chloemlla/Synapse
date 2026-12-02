@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ScrubHint, radialAngle, scrubRingClassName, useDragSurface } from './scrub';
 
 /**
  * 北斗绕极：七星绕北天极周日旋转，斗柄朝向随季节改变。
@@ -15,6 +16,10 @@ export interface DipperProps {
   season?: 'spring' | 'summer' | 'autumn' | 'winter';
   className?: string;
   size?: number;
+  /** 拖动时报告目标太阳黄经；由父组件换算成日期。 */
+  onScrubAngle?: (angle: number) => void;
+  onScrubEnd?: () => void;
+  dateString?: string;
 }
 
 const STARS: Array<{ name: string; polarAngle: number; azimuth: number; size: number }> = [
@@ -42,14 +47,50 @@ function polarToXY(polarAngle: number, azimuth: number, radius = RADIUS): { x: n
   return { x: Math.cos(a) * r, y: Math.sin(a) * r };
 }
 
-export function Dipper({ seasonAngle, seasonLabel, season, className = '', size = 260 }: DipperProps) {
+export function Dipper({
+  seasonAngle,
+  seasonLabel,
+  season,
+  className = '',
+  size = 260,
+  onScrubAngle,
+  onScrubEnd,
+  dateString,
+}: DipperProps) {
   const reduced = useReducedMotion();
   const normalized = ((seasonAngle % 360) + 360) % 360;
+
+  const applyAngle = useCallback(
+    (angle: number) => {
+      onScrubAngle?.(((angle % 360) + 360) % 360);
+    },
+    [onScrubAngle],
+  );
+
+  const scrub = useDragSurface({
+    onPoint: ({ clientX, clientY, element }) => applyAngle(radialAngle(element, clientX, clientY)),
+    onEnd: () => onScrubEnd?.(),
+    onStep: (delta) => {
+      applyAngle(normalized + delta * 10);
+      onScrubEnd?.();
+    },
+  });
   const activeSeason = season || (normalized < 90 ? 'spring' : normalized < 180 ? 'summer' : normalized < 270 ? 'autumn' : 'winter');
 
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
-      <div className="relative" style={{ width: size, height: size }}>
+      <div
+        ref={scrub.ref}
+        {...scrub.handlers}
+        role="slider"
+        tabIndex={0}
+        aria-label="拖动北斗改变日期"
+        aria-valuemin={0}
+        aria-valuemax={359}
+        aria-valuenow={Math.round(normalized)}
+        className={`relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
+        style={{ width: size, height: size }}
+      >
         <svg viewBox="-130 -130 260 260" width={size} height={size} role="img" aria-label="北斗绕极示意">
           <circle cx="0" cy="0" r="118" fill="#0f172a" />
 
@@ -176,6 +217,7 @@ export function Dipper({ seasonAngle, seasonLabel, season, className = '', size 
         <p className="mt-1 text-[11px] text-slate-400">
           「斗柄东指，天下皆春；南指，天下皆夏；西指，天下皆秋；北指，天下皆冬。」—— 《鹖冠子·环流》
         </p>
+        <ScrubHint className="mt-2 justify-center" label="拖动星空 = 改日期" hint="转一圈约一年" dateString={dateString} />
       </div>
     </div>
   );

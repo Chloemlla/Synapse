@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { MoonDisc } from './MoonDisc';
+import { ScrubHint, addDays, clampDateString, scrubSurfaceClassName, useDragSurface } from './scrub';
 
 /**
- * 潮汐：半日潮曲线 + 大小潮包络。
+ * 潮汐：半日潮曲线 + 大小潮包络，横向拖动改变日期（±15 天）。
  *
- * 振幅包络由相位角决定（朔望最大、上下弦最小），曲线本身是 12.42 小时周期的余弦。
- * 这是一个**教学示意模型**，用于讲「为什么望日潮大」，不是实际潮汐预报。
+ * 拖动区间取 ±15 天，正好覆盖「朔 → 望 → 朔」半个朔望周期：
+ * 用户拖过去能看到振幅先涨后落，大潮/小潮的切换是拖出来的，不是文字说出来的。
+ *
+ * 潮汐模型是教学示意（振幅包络 = 0.5 + 0.5·|cos 相位角|，半日潮周期 12.42 小时），
+ * 不用于实际潮汐预报。
  */
 export interface TidePanelProps {
   phaseAngle: number;
@@ -15,20 +19,36 @@ export interface TidePanelProps {
   springNeap: 'spring' | 'neap' | 'normal';
   springNeapLabel: string;
   amplitude: number;
+  dateString?: string;
+  onScrubDate?: (dateString: string) => void;
+  onScrubEnd?: () => void;
 }
 
 const WIDTH = 320;
 const HEIGHT = 150;
 const PADDING = 22;
+const SCRUB_SPAN_DAYS = 15;
 
-export function TidePanel({ phaseAngle, points, springNeap, springNeapLabel, amplitude }: TidePanelProps) {
+export function TidePanel({
+  phaseAngle,
+  points,
+  springNeap,
+  springNeapLabel,
+  amplitude,
+  dateString = '',
+  onScrubDate,
+  onScrubEnd,
+}: TidePanelProps) {
   const reduced = useReducedMotion();
+  const [scrubRatio, setScrubRatio] = useState<number | null>(null);
 
   const maxLevel = Math.max(0.15, ...points.map((point) => Math.abs(point.level)));
   const toX = (hour: number) => PADDING + (hour / 23) * (WIDTH - PADDING * 2);
   const toY = (level: number) => HEIGHT / 2 - (level / maxLevel) * (HEIGHT / 2 - PADDING);
 
-  const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${toX(point.hour).toFixed(2)} ${toY(point.level).toFixed(2)}`).join(' ');
+  const line = points
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${toX(point.hour).toFixed(2)} ${toY(point.level).toFixed(2)}`)
+    .join(' ');
   const area = `${line} L ${toX(points[points.length - 1].hour).toFixed(2)} ${HEIGHT / 2} L ${toX(0).toFixed(2)} ${HEIGHT / 2} Z`;
 
   const accent =
@@ -37,6 +57,29 @@ export function TidePanel({ phaseAngle, points, springNeap, springNeapLabel, amp
       : springNeap === 'neap'
         ? { text: 'text-slate-700', chip: 'border-slate-200 bg-slate-100 text-slate-700', stroke: '#64748b' }
         : { text: 'text-slate-700', chip: 'border-slate-200 bg-white text-slate-600', stroke: '#475569' };
+
+  const applyRatio = useCallback(
+    (ratio: number) => {
+      if (!dateString || !onScrubDate) return;
+      const offset = Math.round((ratio - 0.5) * 2 * SCRUB_SPAN_DAYS);
+      setScrubRatio(ratio);
+      onScrubDate(clampDateString(addDays(dateString, offset)));
+    },
+    [dateString, onScrubDate],
+  );
+
+  const scrub = useDragSurface({
+    onPoint: ({ x }) => applyRatio(x),
+    onEnd: () => {
+      setScrubRatio(null);
+      onScrubEnd?.();
+    },
+    onStep: (delta) => {
+      if (!dateString || !onScrubDate) return;
+      onScrubDate(clampDateString(addDays(dateString, delta)));
+      onScrubEnd?.();
+    },
+  });
 
   return (
     <div className="space-y-4">
@@ -50,23 +93,33 @@ export function TidePanel({ phaseAngle, points, springNeap, springNeapLabel, amp
             潮差示意 {(amplitude * 100).toFixed(0)}%（以望日为 100%）
           </p>
         </div>
+        <ScrubHint label="左右拖动 = ±15 天" hint="看大潮小潮怎么切换" />
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" role="img" aria-label="潮汐曲线">
-          {/* 基准线 */}
-          <line x1={PADDING} y1={HEIGHT / 2} x2={WIDTH - PADDING} y2={HEIGHT / 2} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 3" />
-
-          {/* 面积 */}
-          <motion.path
-            d={area}
-            fill={accent.stroke}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.12 }}
-            transition={{ duration: 0.8 }}
+      <div
+        ref={scrub.ref}
+        {...scrub.handlers}
+        role="slider"
+        tabIndex={0}
+        aria-label="拖动潮汐曲线改变日期"
+        aria-valuemin={-SCRUB_SPAN_DAYS}
+        aria-valuemax={SCRUB_SPAN_DAYS}
+        aria-valuenow={scrubRatio === null ? 0 : Math.round((scrubRatio - 0.5) * 2 * SCRUB_SPAN_DAYS)}
+        className={`rounded-2xl border border-slate-200 bg-slate-50/60 p-3 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubSurfaceClassName}`}
+      >
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="pointer-events-none h-auto w-full" role="img" aria-label="潮汐曲线">
+          <line
+            x1={PADDING}
+            y1={HEIGHT / 2}
+            x2={WIDTH - PADDING}
+            y2={HEIGHT / 2}
+            stroke="#cbd5e1"
+            strokeWidth="1"
+            strokeDasharray="3 3"
           />
 
-          {/* 曲线 */}
+          <motion.path d={area} fill={accent.stroke} initial={{ opacity: 0 }} animate={{ opacity: 0.12 }} transition={{ duration: 0.6 }} />
+
           <motion.path
             d={line}
             fill="none"
@@ -75,10 +128,9 @@ export function TidePanel({ phaseAngle, points, springNeap, springNeapLabel, amp
             strokeLinecap="round"
             initial={{ pathLength: reduced ? 1 : 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: reduced ? 0 : 1.1, ease: 'easeInOut' }}
+            transition={{ duration: reduced ? 0 : 0.9, ease: 'easeInOut' }}
           />
 
-          {/* 高潮点标注 */}
           {points
             .filter((point, index) => {
               const previous = points[index - 1]?.level ?? point.level;
@@ -94,12 +146,23 @@ export function TidePanel({ phaseAngle, points, springNeap, springNeapLabel, amp
               </g>
             ))}
 
-          {/* 时间刻度 */}
           {[0, 6, 12, 18, 23].map((hour) => (
             <text key={hour} x={toX(hour)} y={HEIGHT - 4} textAnchor="middle" className="fill-slate-400 text-[8px]">
               {hour}:00
             </text>
           ))}
+
+          {scrubRatio !== null && (
+            <line
+              x1={PADDING + scrubRatio * (WIDTH - PADDING * 2)}
+              y1={PADDING / 2}
+              x2={PADDING + scrubRatio * (WIDTH - PADDING * 2)}
+              y2={HEIGHT - PADDING / 2}
+              stroke="#0f172a"
+              strokeWidth="1"
+              strokeDasharray="4 3"
+            />
+          )}
         </svg>
       </div>
 
@@ -110,7 +173,13 @@ export function TidePanel({ phaseAngle, points, springNeap, springNeapLabel, amp
       </div>
 
       <p className={`text-xs leading-5 ${accent.text}`}>
-        当前相位 {phaseAngle.toFixed(1)}°——{springNeap === 'spring' ? '正是朔或望附近，潮差最大。' : springNeap === 'neap' ? '上下弦附近，潮差最小。' : '介于大小潮之间。'}
+        当前相位 {phaseAngle.toFixed(1)}°——
+        {springNeap === 'spring'
+          ? '正是朔或望附近，潮差最大。'
+          : springNeap === 'neap'
+            ? '上下弦附近，潮差最小。'
+            : '介于大小潮之间。'}
+        {dateString && <span className="ml-1 font-mono text-slate-400">{dateString}</span>}
       </p>
     </div>
   );

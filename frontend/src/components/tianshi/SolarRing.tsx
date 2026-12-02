@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { ScrubHint, dateFromSolarLongitude, radialAngle, scrubRingClassName, useDragSurface } from './scrub';
 
 /**
  * 二十四节气环：24 个名字全部标出，当前节气高亮、下一个节气描边提示。
@@ -15,6 +16,10 @@ export interface SolarRingProps {
   terms?: Array<{ name: string; angle: number; isMajor: boolean; dateString: string; isCurrent: boolean; isNext: boolean }>;
   nextTermName?: string;
   nextTermDate?: string;
+  /** 当前日期：拖动时用于确定「哪一年」的节气序列。 */
+  dateString?: string;
+  onScrubDate?: (dateString: string) => void;
+  onScrubEnd?: () => void;
 }
 
 export function SolarRing({
@@ -25,6 +30,9 @@ export function SolarRing({
   terms,
   nextTermName,
   nextTermDate,
+  dateString,
+  onScrubDate,
+  onScrubEnd,
 }: SolarRingProps) {
   const normalized = ((solarLongitude % 360) + 360) % 360;
   const radius = 96;
@@ -32,9 +40,41 @@ export function SolarRing({
 
   const ringTerms = terms && terms.length ? terms : [];
 
+  const referenceYear = dateString ? Number(dateString.slice(0, 4)) : new Date().getUTCFullYear();
+
+  const applyAngle = useCallback(
+    (angle: number) => {
+      if (!onScrubDate || !ringTerms.length) return;
+      onScrubDate(dateFromSolarLongitude(ringTerms, angle, referenceYear));
+    },
+    [onScrubDate, ringTerms, referenceYear],
+  );
+
+  const scrub = useDragSurface({
+    onPoint: ({ clientX, clientY, element }) => applyAngle(radialAngle(element, clientX, clientY)),
+    onEnd: () => onScrubEnd?.(),
+    onStep: (delta) => {
+      if (!onScrubDate || !ringTerms.length) return;
+      // 键盘步进按 15°（一个节气）走。
+      applyAngle(normalized + delta * 15);
+      onScrubEnd?.();
+    },
+  });
+
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
-      <div className="relative" style={{ width: size, height: size }}>
+      <div
+        ref={scrub.ref}
+        {...scrub.handlers}
+        role="slider"
+        tabIndex={0}
+        aria-label="拖动节气环改变日期"
+        aria-valuemin={0}
+        aria-valuemax={359}
+        aria-valuenow={Math.round(normalized)}
+        className={`relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
+        style={{ width: size, height: size }}
+      >
         <svg viewBox="-130 -130 260 260" width={size} height={size} role="img" aria-label="二十四节气黄道环">
           <defs>
             <linearGradient id="solar-ring-track" x1="0" y1="0" x2="1" y2="1">
@@ -159,6 +199,7 @@ export function SolarRing({
           )}
         </p>
         <p className="mt-1 text-[11px] text-slate-400">实心刻点是中气（30° 整数倍），空心是节气</p>
+        <ScrubHint className="mt-2 justify-center" label="拖动圆环 = 改日期" hint="一圈 = 一年" dateString={dateString} />
       </div>
     </div>
   );

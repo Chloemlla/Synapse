@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ScrubHint, scrubSurfaceClassName, useDragSurface } from './scrub';
 
 /**
  * 圭表：正午日影 + 全年影长曲线。
@@ -18,6 +19,10 @@ export interface GnomonProps {
   solarLongitude?: number;
   className?: string;
   size?: number;
+  /** 在当前年的第几天上拖动（0–1）；由父组件换算成日期。 */
+  onScrubDayRatio?: (ratio: number) => void;
+  onScrubEnd?: () => void;
+  dateString?: string;
 }
 
 const CURVE_WIDTH = 300;
@@ -53,6 +58,9 @@ export function Gnomon({
   solarLongitude = 0,
   className = '',
   size = 260,
+  onScrubDayRatio,
+  onScrubEnd,
+  dateString,
 }: GnomonProps) {
   const reduced = useReducedMotion();
   const poleHeight = 70;
@@ -60,6 +68,22 @@ export function Gnomon({
   const ratio = Math.min(Math.max(noonShadowRatio, 0.05), 3.2);
   const shadowLength = Math.max(18, Math.min(150, ratio * poleHeight));
   const curve = shadowCurve(((solarLongitude % 360) + 360) % 360);
+
+  const applyRatio = useCallback(
+    (ratio: number) => {
+      onScrubDayRatio?.(Math.min(1, Math.max(0, ratio)));
+    },
+    [onScrubDayRatio],
+  );
+
+  const scrub = useDragSurface({
+    onPoint: ({ x }) => applyRatio(x),
+    onEnd: () => onScrubEnd?.(),
+    onStep: (delta) => {
+      applyRatio((curve.marker.x - CURVE_PADDING) / (CURVE_WIDTH - CURVE_PADDING * 2) + delta * 0.01);
+      onScrubEnd?.();
+    },
+  });
 
   return (
     <div className={`flex flex-col items-center gap-4 ${className}`}>
@@ -119,10 +143,28 @@ export function Gnomon({
         </text>
       </svg>
 
-      {/* 全年影长曲线 */}
-      <div className="w-full rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">一年中的正午影长</p>
-        <svg viewBox={`0 0 ${CURVE_WIDTH} ${CURVE_HEIGHT}`} className="h-auto w-full" role="img" aria-label="全年正午影长曲线">
+      {/* 全年影长曲线：横向拖动 = 在一年里选日期 */}
+      <div
+        ref={scrub.ref}
+        {...scrub.handlers}
+        role="slider"
+        tabIndex={0}
+        aria-label="拖动全年影长曲线改变日期"
+        aria-valuemin={0}
+        aria-valuemax={365}
+        aria-valuenow={Math.round(curve.marker.x)}
+        className={`w-full rounded-2xl border border-slate-200 bg-slate-50/60 p-3 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubSurfaceClassName}`}
+      >
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">一年中的正午影长</p>
+          <ScrubHint label="左右拖动 = 改日期" />
+        </div>
+        <svg
+          viewBox={`0 0 ${CURVE_WIDTH} ${CURVE_HEIGHT}`}
+          className="pointer-events-none h-auto w-full"
+          role="img"
+          aria-label="全年正午影长曲线"
+        >
           <motion.path
             d={curve.path}
             fill="none"

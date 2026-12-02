@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaLightbulb } from 'react-icons/fa';
 import { InfoBadge } from '../studioTheme';
@@ -11,30 +11,60 @@ import { ShichenClock } from './ShichenClock';
 import { LunarCalendarPanel } from './LunarCalendarPanel';
 import { Dipper } from './Dipper';
 import { Gnomon } from './Gnomon';
+import { dateFromDayOfYear, dateFromSolarLongitude, daysInYear, yearOf } from './scrub';
 
 /**
  * 六个知识域的动画剧场。
  *
  * 每套动画都直接消费 `stage` 里的内核参数：换日期 → 全部动画一起变。
- * 页签下方始终保留一行「这个动画在讲什么」，避免动画变成装饰。
+ * 而且**六套动画都能拖**：
+ * - 月相：拖月亮盘（一圈 = 一个农历月）或拖逐日条带；
+ * - 潮汐：左右拖 = ±15 天，看大小潮切换；
+ * - 节气：绕环拖 = 一年，按太阳黄经换算日期；
+ * - 时辰：拖表盘 = 改时辰，转过午夜进到下一天；
+ * - 历法：拖农历网格 = 选日；
+ * - 观象：拖北斗（绕极旋转）或拖全年影长曲线。
+ *
+ * 页签下方始终保留一行「这个动画在讲什么」，避免动画变成纯装饰。
  */
 export interface TianshiStagePanelProps {
   almanac: TianshiAlmanac;
   stage: TianshiStage;
   initialTab?: StageTabId;
+  /** 拖动时回调新日期（父组件负责节流请求）。 */
+  onScrubDate?: (dateString: string) => void;
+  /** 松手时回调：父组件可立即取一次权威数据。 */
+  onScrubEnd?: () => void;
 }
 
 const TAB_HINT: Record<StageTabId, string> = {
-  moon: '月相不是地球的影子，而是「被太阳照亮的那一半」朝向地球的角度在变。',
-  tide: '潮差在朔望最大、上下弦最小——引潮力是日月叠加的结果。',
-  solar: '节气是太阳黄经的刻度：春分 0°、夏至 90°、秋分 180°、冬至 270°。',
-  shichen: '十二时辰各 2 小时，五更各约 2 小时；两套刻度并行，不是一回事。',
-  lunar: '农历的月按朔望、年按回归年，用闰月把两者拉齐——这就是「阴阳合历」。',
-  sky: '北斗的斗柄朝向随季节改变；圭表把太阳的高度变成一段可量的影子。',
+  moon: '月相不是地球的影子，而是「被太阳照亮的那一半」朝向地球的角度在变。拖月亮盘绕一圈，就是一个农历月。',
+  tide: '潮差在朔望最大、上下弦最小——引潮力是日月叠加的结果。左右拖动看它怎么切换。',
+  solar: '节气是太阳黄经的刻度：春分 0°、夏至 90°、秋分 180°、冬至 270°。绕环拖一圈就是一年。',
+  shichen: '十二时辰各 2 小时，五更各约 2 小时；两套刻度并行，不是一回事。拖表盘转过午夜会进到下一天。',
+  lunar: '农历的月按朔望、年按回归年，用闰月把两者拉齐——这就是「阴阳合历」。拖网格选任意一天。',
+  sky: '北斗的斗柄朝向随季节改变；圭表把太阳的高度变成一段可量的影子。拖星空或拖影长曲线都能换日期。',
 };
 
-export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: TianshiStagePanelProps) {
+export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrubDate, onScrubEnd }: TianshiStagePanelProps) {
   const [tab, setTab] = useState<StageTabId>(initialTab);
+  const referenceYear = yearOf(stage.dateString);
+
+  const scrubBySolarAngle = useCallback(
+    (angle: number) => {
+      if (!onScrubDate) return;
+      onScrubDate(dateFromSolarLongitude(stage.solarTerms, angle, referenceYear));
+    },
+    [onScrubDate, stage.solarTerms, referenceYear],
+  );
+
+  const scrubByDayRatio = useCallback(
+    (ratio: number) => {
+      if (!onScrubDate) return;
+      onScrubDate(dateFromDayOfYear(referenceYear, ratio * daysInYear(referenceYear) + 1));
+    },
+    [onScrubDate, referenceYear],
+  );
 
   const counts: Partial<Record<StageTabId, string>> = {
     moon: `${stage.lunarMonth.days.length}天`,
@@ -64,6 +94,8 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: Tians
             phaseName={stage.moon.phaseName}
             dateString={stage.dateString}
             lunarMonth={stage.lunarMonth}
+            onScrubDate={onScrubDate}
+            onScrubEnd={onScrubEnd}
           />
         )}
 
@@ -74,6 +106,9 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: Tians
             springNeap={stage.tides.springNeap}
             springNeapLabel={stage.tides.springNeapLabel}
             amplitude={stage.tides.amplitude}
+            dateString={stage.dateString}
+            onScrubDate={onScrubDate}
+            onScrubEnd={onScrubEnd}
           />
         )}
 
@@ -86,6 +121,9 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: Tians
                 nextTermName={stage.solarTerms.find((term) => term.isNext)?.name}
                 nextTermDate={stage.solarTerms.find((term) => term.isNext)?.dateString}
                 terms={stage.solarTerms}
+                dateString={stage.dateString}
+                onScrubDate={onScrubDate}
+                onScrubEnd={onScrubEnd}
                 size={300}
               />
             </div>
@@ -116,6 +154,9 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: Tians
             items={stage.shichen.items}
             watches={stage.shichen.watches}
             dayGanzhi={stage.shichen.dayGanzhi}
+            dateString={stage.dateString}
+            onScrubDate={onScrubDate}
+            onScrubEnd={onScrubEnd}
             size={300}
           />
         )}
@@ -127,13 +168,24 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: Tians
             yearGanzhi={almanac.lunar.yearGanzhi}
             zodiac={almanac.lunar.zodiac}
             isLeapYear={stage.lunarYear.isLeapYear}
+            dateString={stage.dateString}
+            onScrubDate={onScrubDate}
+            onScrubEnd={onScrubEnd}
           />
         )}
 
         {tab === 'sky' && (
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-              <Dipper seasonAngle={stage.dipper.seasonAngle} seasonLabel={stage.dipper.seasonLabel} season={stage.dipper.season} size={240} />
+              <Dipper
+                seasonAngle={stage.dipper.seasonAngle}
+                seasonLabel={stage.dipper.seasonLabel}
+                season={stage.dipper.season}
+                dateString={stage.dateString}
+                onScrubAngle={scrubBySolarAngle}
+                onScrubEnd={onScrubEnd}
+                size={240}
+              />
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
               <Gnomon
@@ -141,6 +193,9 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon' }: Tians
                 winterSolsticeDate={stage.gnomon.winterSolsticeDate}
                 summerSolsticeDate={stage.gnomon.summerSolsticeDate}
                 solarLongitude={stage.solarLongitude}
+                dateString={stage.dateString}
+                onScrubDayRatio={scrubByDayRatio}
+                onScrubEnd={onScrubEnd}
                 size={240}
               />
             </div>
