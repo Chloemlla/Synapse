@@ -166,7 +166,7 @@ export function getRootNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             icon: FaBirthdayCake as IconType,
           },
           {
-            title: '天时测评',
+            title: '天时',
             url: '/tianshi',
             icon: FaMoon as IconType,
           },

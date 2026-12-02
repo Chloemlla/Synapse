@@ -626,7 +626,7 @@ export const PRIVACY_DATASETS: readonly PrivacyDataMapDataset[] = [
   },
   {
     id: "tianshi-sessions",
-    label: "天时测评会话",
+    label: "天时会话",
     category: "服务与业务",
     what: "会话标识、会话凭证的哈希值、抽到的题目编号与你的作答选项。不记录 IP、浏览器信息或设备指纹。",
     why: "题目与答案不能下发到浏览器（否则等于泄题），所以判分需要服务端保留这份卷子；凭证只存哈希，用来确认「这是同一份卷子」。",

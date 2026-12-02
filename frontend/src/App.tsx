@@ -757,7 +757,7 @@ const App: React.FC = () => {
         <Route path="/case-converter" element={renderAnimatedRoute(<CaseConverter />)} />
         <Route path="/word-count" element={renderAnimatedRoute(<WordCountPageSimple />)} />
         <Route path="/age-calculator" element={renderAnimatedRoute(<AgeCalculatorPage />)} />
-        {/* 天时测评：免登录可玩，后端 /api/tianshi 全是无状态计算 */}
+        {/* 天时：免登录可玩，后端 /api/tianshi 全是无状态计算 */}
         <Route path="/tianshi" element={renderAnimatedRoute(<TianshiPage />)} />
         <Route path="/vt-ratios" element={renderAdminRoute(<VtRatioExplorer />)} />
         <Route path="/email-sender" element={renderAdminRoute(<SuperAdminGuard><EmailSender /></SuperAdminGuard>)} />
@@ -1867,4 +1867,4 @@ const AppWithRouter: React.FC = () => (
   </ErrorBoundary>
 );
 
-export default AppWithRouter; 
+export default AppWithRouter;
