@@ -421,7 +421,7 @@ export const TianshiPage: React.FC = () => {
         meta={
           <>
             <InfoBadge tone="sky">50 题 · 约 8 分钟</InfoBadge>
-            <InfoBadge tone="slate">免登录可玩</InfoBadge>
+            <InfoBadge tone="slate">可免登录使用</InfoBadge>
             <InfoBadge tone="emerald">内核实时计算</InfoBadge>
           </>
         }
