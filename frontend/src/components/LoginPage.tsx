@@ -391,7 +391,10 @@ export const LoginPage: React.FC = () => {
                                 </div>
                             </div>
 
-                            <div className="mb-5 grid grid-cols-2 rounded-2xl border border-slate-200 bg-slate-50 p-1">
+                            {/* 内外圆角要同源：轨道与选中块都是 pill（rounded-full）。
+                                轨道若用 rounded-2xl，p-1 的 4px 内缩会让 16px 外弧与
+                                子项的 pill 曲率对不上，选中态在四个角上露出一条楔形灰底。 */}
+                            <div className="mb-5 grid grid-cols-2 rounded-full border border-slate-200 bg-slate-50 p-1">
                                 <button
                                     type="button"
                                     onClick={() => navigate('/login', { replace: true })}
