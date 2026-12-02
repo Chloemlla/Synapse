@@ -1496,7 +1496,7 @@ const App: React.FC = () => {
         <LazyMotion features={domAnimation}>
           <AppLoadingScreen
             title="正在进行访问校验"
-            detail="首次访问检测与前端安全配置仍在同步中，完成后会自动进入对应页面。"
+            detail="访问校验正在进行中，完成后会自动进入对应页面。"
           />
         </LazyMotion>
       </NotificationProvider>
