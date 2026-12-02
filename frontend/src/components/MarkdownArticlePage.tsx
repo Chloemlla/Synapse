@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { getReadingScrollContainer } from './policy/readingScrollContainer';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Clock, Copy, FileText, Image as ImageIcon, Menu, Share2, X } from 'lucide-react';
@@ -51,6 +52,9 @@ const MarkdownArticlePage: React.FC = () => {
   const [activeHeading, setActiveHeading] = useState('');
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
   const [isTocOpen, setIsTocOpen] = useState(false);
+  // 目录面板的滚动容器：跟随正文高亮把当前条目滚进可视区，见下方 effect。
+  const tocNavRef = useRef<HTMLElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const [selectionPopover, setSelectionPopover] = useState<{
     text: string;
     top: number;
@@ -138,6 +142,29 @@ const MarkdownArticlePage: React.FC = () => {
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [article, headings, slug]);
+
+  // 正文往下滚时，目录里的当前条目可能已经滑出面板可视区；把它滚回来，
+  // 目录才算"跟着页面滚动"。只在条目真的出界时才动，避免每次高亮切换都抖一下。
+  useEffect(() => {
+    const nav = tocNavRef.current;
+    if (!nav || !activeHeading) return;
+    const link = Array.from(nav.querySelectorAll<HTMLElement>('[data-toc-anchor]'))
+      .find((item) => item.dataset.tocAnchor === activeHeading);
+    if (!link) return;
+    const navRect = nav.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    const overflowTop = linkRect.top - (navRect.top + 8);
+    const overflowBottom = linkRect.bottom - (navRect.bottom - 8);
+    const delta = overflowTop < 0 ? overflowTop : overflowBottom > 0 ? overflowBottom : 0;
+    if (delta === 0) return;
+    const top = Math.max(0, nav.scrollTop + delta);
+    // jsdom 等环境没有 scrollTo：退回直接赋值，行为一致（只是没有平滑）。
+    if (typeof nav.scrollTo === 'function') {
+      nav.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    } else {
+      nav.scrollTop = top;
+    }
+  }, [activeHeading, prefersReducedMotion]);
 
   // F5-39：复制结果必须有可见反馈，否则用户不知道是否成功、会反复点击
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -368,13 +395,23 @@ const MarkdownArticlePage: React.FC = () => {
         </section>
         {headings.length > 0 && (
           <aside className="hidden lg:block">
-            <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white/86 p-4 shadow-sm">
-              <div className={cn(studioEyebrowClassName, "text-xs text-slate-400")}>目录</div>
-              <nav className="mt-3 space-y-2">
+            {/* 长目录必须自己滚：面板限高 + nav 内部滚动，否则底部的条目永远落在视口外。
+                sticky 的 top 跟页内头是否收起联动（收起时上移，多让出一截阅读高度）。 */}
+            <div
+              className={cn(
+                'sticky flex max-h-[calc(100dvh-10rem)] flex-col rounded-2xl border border-slate-200 bg-white/86 p-4 shadow-sm',
+                'transition-[top] duration-200 motion-reduce:transition-none',
+                isHeaderHidden ? 'top-4' : 'top-24',
+              )}
+            >
+              <div className={cn(studioEyebrowClassName, "shrink-0 text-xs text-slate-400")}>目录</div>
+              <nav ref={tocNavRef} aria-label="文章目录" className="hover-scrollbar mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
                 {headings.map((heading, index) => (
                   <a
                     key={`${heading.anchor}-${index}`}
                     href={`#${heading.anchor}`}
+                    data-toc-anchor={heading.anchor}
+                    aria-current={activeHeading === heading.anchor ? 'location' : undefined}
                     onClick={(event) => scrollToHeading(event, heading.anchor)}
                     className="group flex items-start gap-3 py-0.5 pr-2 transition"
                   >
