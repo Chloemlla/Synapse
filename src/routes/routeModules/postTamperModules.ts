@@ -55,6 +55,7 @@ import openapiJsonRoutes from "../openapiJsonRoutes";
 import passkeyRoutes from "../passkeyRoutes";
 import resourceRoutes from "../resourceRoutes";
 import socialRoutes from "../socialRoutes";
+import tianshiRoutes from "../tianshiRoutes";
 import transcribeRoutes from "../transcribeRoutes";
 import webhookEventRoutes from "../webhookEventRoutes";
 import { assetLinksRoutes, faviconRoutes } from "../siteMetadataRoutes";
@@ -809,6 +810,19 @@ export const postTamperRouteModules: RouteModule[] = [
       mode: "route",
       limiters: ["openapiLimiter"],
       note: "OpenAPI JSON endpoints apply the dedicated route-level OpenAPI limiter.",
+    },
+  },
+  {
+    name: "tianshi-routes",
+    path: "/api/tianshi",
+    router: tianshiRoutes,
+    requiresAuth: false,
+    rateLimited: true,
+    isPublic: true,
+    rateLimitPolicy: {
+      mode: "route",
+      limiters: ["tianshiLimiter", "tianshiAnswerLimiter"],
+      note: "组卷/黄历/知识卡共用 tianshiLimiter；提交作答走更紧的 tianshiAnswerLimiter。匿名请求按 IP + 指纹双桶计。",
     },
   },
   {

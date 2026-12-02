@@ -29,6 +29,7 @@ import {
   FaLink,
   FaList,
   FaMicrophone,
+  FaMoon,
   FaPaperPlane,
   FaProjectDiagram,
   FaSearch,
@@ -163,6 +164,11 @@ export function getRootNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             title: '年龄计算',
             url: '/age-calculator',
             icon: FaBirthdayCake as IconType,
+          },
+          {
+            title: '天时测评',
+            url: '/tianshi',
+            icon: FaMoon as IconType,
           },
           {
             title: 'v-t 图比例',

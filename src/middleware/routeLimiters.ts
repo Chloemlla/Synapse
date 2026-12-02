@@ -825,6 +825,19 @@ const LIMITER_DEFINITIONS = {
     category: "public-api",
     message: "安踏防伪查询请求过于频繁，请稍后再试",
   },
+  tianshi: {
+    profile: "relaxed",
+    category: "public-api",
+    // 匿名可玩的测评：IP + 指纹双桶，登录用户不参与指纹桶（见 createLimiter 注释）。
+    keyGenerator: userIpDualKey,
+    message: "天时请求过于频繁，请稍后再试",
+  },
+  tianshiAnswer: {
+    profile: "sensitive",
+    category: "public-api",
+    keyGenerator: userIpDualKey,
+    message: "提交过于频繁，请稍后再试",
+  },
   status: {
     profile: "relaxed",
     category: "status",
@@ -1116,6 +1129,8 @@ export const jobsLimiter = limiterFromDefinition("ttsJobs");
 export const transcribeLimiter = limiterFromDefinition("transcribe");
 export const docToolLimiter = limiterFromDefinition("docTool");
 export const geogebraLimiter = limiterFromDefinition("geogebra");
+export const tianshiLimiter = limiterFromDefinition("tianshi");
+export const tianshiAnswerLimiter = limiterFromDefinition("tianshiAnswer");
 export const pixelVerifyLimiter = limiterFromDefinition("pixelVerify");
 export const pixelSubmitLimiter = limiterFromDefinition("pixelSubmit");
 export const pixelReadLimiter = limiterFromDefinition("pixelRead");

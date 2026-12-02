@@ -98,6 +98,9 @@ const WordCountPageSimple = React.lazy(() => import('./components/WordCountPageS
 // 年龄计算器页面懒加载
 const AgeCalculatorPage = React.lazy(() => import('./components/AgeCalculatorPage'));
 
+// 「天时」中国时间文化测评（免登录）
+const TianshiPage = React.lazy(() => import('./components/TianshiPage'));
+
 // v-t 图六个比例（匀变速直线运动）交互演示
 const VtRatioExplorer = React.lazy(() => import('./components/VtRatioExplorer'));
 
@@ -754,6 +757,8 @@ const App: React.FC = () => {
         <Route path="/case-converter" element={renderAnimatedRoute(<CaseConverter />)} />
         <Route path="/word-count" element={renderAnimatedRoute(<WordCountPageSimple />)} />
         <Route path="/age-calculator" element={renderAnimatedRoute(<AgeCalculatorPage />)} />
+        {/* 天时测评：免登录可玩，后端 /api/tianshi 全是无状态计算 */}
+        <Route path="/tianshi" element={renderAnimatedRoute(<TianshiPage />)} />
         <Route path="/vt-ratios" element={renderAdminRoute(<VtRatioExplorer />)} />
         <Route path="/email-sender" element={renderAdminRoute(<SuperAdminGuard><EmailSender /></SuperAdminGuard>)} />
         <Route path="/profile" element={renderProtectedRoute(<UserProfile onOpenSecuritySettings={openTOTPManager} />)} />
@@ -845,6 +850,7 @@ const App: React.FC = () => {
       '/case-converter': 'Synapse - 大小写转换',
       '/word-count': 'Synapse - 字数统计',
       '/age-calculator': 'Synapse - 年龄计算器',
+      '/tianshi': 'Synapse - 天时',
       '/geogebra': 'Synapse - GeoGebra 工作台',
       '/geogebra/share': 'Synapse - GeoGebra 分享',
       '/pixel': 'Synapse - Pixel 自助折扣链接',
@@ -891,6 +897,7 @@ const App: React.FC = () => {
       '/lottery': '参与Synapse抽奖活动，赢取丰厚奖励',
       '/word-count': '精确统计文本字数、字符数、段落数等信息',
       '/age-calculator': '精确计算年龄，支持多种日期格式和时区',
+      '/tianshi': '20 题诊断你对中国传统时间文化的真实理解，并按错处给出动画补救',
       '/geogebra': '编写数学脚本、运行交互画布并管理项目',
       '/geogebra/share': '查看 GeoGebra 公开分享的画布',
       '/pixel': '用卡密提交账号，自助获取折扣链接与绑卡结果',
