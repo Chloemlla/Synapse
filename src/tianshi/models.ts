@@ -5,7 +5,7 @@
  * - 匿名测评只存题目与作答，**不存 IP、UA、设备指纹**，7 天 TTL 自动清除；
  * - 登录用户额外按派生键（`user:<sha256>`）累计误概念掌握度，不存原始 userId。
  */
-import mongoose, { type Document, Schema } from "mongoose";
+import mongoose, { type Document, type Model, Schema } from "mongoose";
 
 export const TIANSHI_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
@@ -57,8 +57,10 @@ TianshiSessionSchema.index({ sessionId: 1 }, { unique: true });
 TianshiSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 TianshiSessionSchema.index({ ownerKey: 1, createdAt: -1 });
 
-export const TianshiSessionModel =
-  mongoose.models.TianshiSession ||
+// 显式标注 Model<ITianshiSession>：`mongoose.models.X` 的类型是 Model<any>，
+// 与它做 `||` 联合后整个模型会退化成 any，itemIds/answers 的类型全部丢失。
+export const TianshiSessionModel: Model<ITianshiSession> =
+  (mongoose.models.TianshiSession as Model<ITianshiSession> | undefined) ||
   mongoose.model<ITianshiSession>("TianshiSession", TianshiSessionSchema);
 
 export interface TianshiMasteryEntry {
@@ -90,6 +92,6 @@ const TianshiMasterySchema: Schema<ITianshiMastery> = new Schema<ITianshiMastery
 
 TianshiMasterySchema.index({ ownerKey: 1 }, { unique: true });
 
-export const TianshiMasteryModel =
-  mongoose.models.TianshiMastery ||
+export const TianshiMasteryModel: Model<ITianshiMastery> =
+  (mongoose.models.TianshiMastery as Model<ITianshiMastery> | undefined) ||
   mongoose.model<ITianshiMastery>("TianshiMastery", TianshiMasterySchema);

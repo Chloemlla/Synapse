@@ -120,7 +120,7 @@ export function Dipper({ seasonAngle, seasonLabel, season, className = '', size 
           {/* 斗柄指向 */}
           <motion.g
             initial={false}
-            animate={{ rotate: -SEASONS.find((item) => item.key === activeSeason)?.angle || 0 }}
+            animate={{ rotate: -(SEASONS.find((item) => item.key === activeSeason)?.angle ?? 0) }}
             transition={{ type: 'spring', stiffness: 38, damping: 15 }}
             style={{ transformOrigin: '0px 0px' }}
           >
