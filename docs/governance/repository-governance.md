@@ -52,11 +52,23 @@ Heavy runtime libraries must stay route/feature-isolated:
 - code highlight: `react-syntax-highlighter` / `prismjs`
 - fingerprint: `@fingerprintjs/fingerprintjs` (dynamic import)
 
-Budget defaults (gzip):
+Hard gates (gzip) — these fail CI:
 
 - entry JS ≤ `FRONTEND_ENTRY_MAX_GZIP_KB` (default 220)
 - any single JS chunk ≤ `FRONTEND_CHUNK_MAX_GZIP_KB` (default 1800)
-- total JS/CSS ≤ `FRONTEND_TOTAL_MAX_GZIP_KB` (default 4850)
+- first-screen static closure ≤ `FRONTEND_FIRST_SCREEN_MAX_GZIP_KB` (default 800), i.e. the transitive
+  static import closure of the entry — what a first-time visitor must download before anything renders
+- the named heavy chunks must be emitted in isolation, and must not leak into the first-screen closure
+
+Advisory (does **not** fail CI): total JS/CSS is printed every run with its delta against
+`scripts/governance/frontend-bundle-baseline.json`. Growth beyond
+`FRONTEND_TOTAL_ADVISORY_GROWTH` (default 10%) prints a reminder instead of turning red.
+
+> Why the total is advisory: it tracks dependency upgrades more than our own code — one
+> `chore: upgrade all npm dependencies` moved it +137 KiB while the first-screen closure moved
+> +0.4 KiB. Gating on it meant raising the constant on every bump, and a raised constant hides
+> real regressions. Intentional growth updates the baseline in the same commit
+> (`node scripts/governance/check-frontend-bundle.js --write-baseline`), so it shows up in review.
 
 The checker also requires the named heavy chunks above to be present in `frontend/dist`.
 Production obfuscation uses a fixed non-zero seed so equivalent builds have reproducible hashes and gzip measurements.

@@ -10,13 +10,20 @@ const manifestPath = path.join(distDir, ".vite", "manifest.json");
 const entryMaxGzipBytes = Number(process.env.FRONTEND_ENTRY_MAX_GZIP_KB || 220) * 1024;
 // diagrams/mermaid can exceed 1.5MB gzip even when isolated; keep it separate and budget it.
 const chunkMaxGzipBytes = Number(process.env.FRONTEND_CHUNK_MAX_GZIP_KB || 1800) * 1024;
-// Provider-management UI intentionally grew the production surface; retain a
-// narrow, deterministic margin above the measured post-obfuscation baseline.
-// 2026-12-03：天时页六个域的交互原型上线后实测 4601.0 KiB，超出旧预算 1 KiB；
-// 按同一口径再加 100 KiB 的确定性余量（4600 → 4700），不做逐字节贴边。
-// 同日依赖整体升级（#1042）后实测 4740.6 KiB，再次顶破；继续沿用「实测 + 约 100 KiB
-// 确定性余量」这一口径（4700 → 4850）。首屏闭包未受影响（374.5 KiB，预算 800）。
-const totalMaxGzipBytes = Number(process.env.FRONTEND_TOTAL_MAX_GZIP_KB || 4850) * 1024;
+// 整包总量**不是闸门**，只做趋势提示。
+//
+// 2026-12-03 的教训：这个数字对依赖升级极度敏感 —— 一次 `chore: upgrade all npm
+// dependencies` 就让整包 +137 KiB（4603.5 → 4740.6），而首屏闭包几乎没动
+// （374.1 → 374.5）。把总量当闸门的结果是「每升一次依赖抬一次预算」，
+// 预算数字越抬越没用，真正的回归反而被噪声盖住。
+//
+// 真正该守的两条留在下面：首屏静态闭包（用户实际要先下载的）与单个分块上限
+// （单个懒加载分块大到离谱才是问题）。总量超过参考线只打印提示并给出相对
+// frontend-bundle-baseline.json 的变化量，不改退出码；确属有意的增长，
+// 在同一次提交里用 `--write-baseline` 更新基线即可，天然进入 review。
+const totalReferenceGzipBytes = Number(process.env.FRONTEND_TOTAL_MAX_GZIP_KB || 4850) * 1024;
+const totalAdvisoryGrowthRatio = Number(process.env.FRONTEND_TOTAL_ADVISORY_GROWTH || 0.10);
+const totalBaselinePath = path.join(__dirname, "frontend-bundle-baseline.json");
 // Require isolation for heavy deps that actually split. code-highlight may fold into other chunks depending on imports.
 const heavyChunkNames = ["documents", "pdf", "mermaid", "katex", "charts", "fingerprint"];
 
@@ -129,9 +136,6 @@ for (const item of measured.filter((entry) => entry.relative.endsWith(".js"))) {
 }
 
 const totalGzipBytes = measured.reduce((sum, item) => sum + item.gzipBytes, 0);
-if (totalGzipBytes > totalMaxGzipBytes) {
-  failures.push(`total JS/CSS is ${(totalGzipBytes / 1024).toFixed(1)} KiB gzip (budget ${totalMaxGzipBytes / 1024} KiB)`);
-}
 
 const emittedNames = measured.map((item) => path.basename(item.relative));
 for (const chunkName of heavyChunkNames) {
@@ -175,7 +179,35 @@ measured
   .sort((a, b) => b.gzipBytes - a.gzipBytes)
   .slice(0, 15)
   .forEach((item) => console.log(`${item.relative}: ${(item.gzipBytes / 1024).toFixed(1)} KiB gzip`));
-console.log(`Total JS/CSS: ${(totalGzipBytes / 1024).toFixed(1)} KiB gzip`);
+
+// 总量：趋势提示（不参与判定）。相对基线的涨幅超过阈值时给出醒目提示，
+// 提示里直接说明「确认无误就更新基线」，避免下一个人再靠抬常量绕过。
+const totalAdvisory = [];
+totalAdvisory.push(`Total JS/CSS: ${(totalGzipBytes / 1024).toFixed(1)} KiB gzip (advisory, reference ${(totalReferenceGzipBytes / 1024).toFixed(0)} KiB)`);
+let baselineTotalBytes = null;
+try {
+  const parsed = JSON.parse(fs.readFileSync(totalBaselinePath, "utf8"));
+  if (parsed && Number.isFinite(parsed.totalGzipBytes)) baselineTotalBytes = parsed.totalGzipBytes;
+} catch (error) {
+  if (error && error.code !== "ENOENT") {
+    console.warn(`  [advisory] 基线文件无法解析，已忽略：${path.relative(root, totalBaselinePath)}`);
+  }
+}
+if (baselineTotalBytes !== null) {
+  const deltaKiB = (totalGzipBytes - baselineTotalBytes) / 1024;
+  const ratio = baselineTotalBytes > 0 ? totalGzipBytes / baselineTotalBytes - 1 : 0;
+  totalAdvisory.push(
+    `  vs baseline ${(baselineTotalBytes / 1024).toFixed(1)} KiB: ${deltaKiB >= 0 ? "+" : ""}${deltaKiB.toFixed(1)} KiB (${(ratio * 100).toFixed(1)}%)`,
+  );
+  if (ratio > totalAdvisoryGrowthRatio) {
+    totalAdvisory.push(
+      `  [注意] 整包比基线涨了 ${(ratio * 100).toFixed(1)}%（阈值 ${(totalAdvisoryGrowthRatio * 100).toFixed(0)}%）。` +
+        "若这次增长是有意的，请在同一次提交里运行 `node scripts/governance/check-frontend-bundle.js --write-baseline` 更新基线；" +
+        "否则先看首屏闭包与最大分块，确认没有把重包带进首屏。",
+    );
+  }
+}
+totalAdvisory.forEach((line) => console.log(line));
 console.log(
   `First-screen static closure: ${(firstScreenGzipBytes / 1024).toFixed(1)} KiB gzip across ${firstScreen.files.size} JS + ${firstScreen.css.size} CSS asset(s)`,
 );
@@ -187,6 +219,12 @@ if (allowedLeaks.length > 0) {
 console.log(`  ${[...firstScreen.files].sort().join("\n  ")}`);
 if (firstScreen.css.size > 0) {
   console.log(`  css:\n  ${[...firstScreen.css].sort().join("\n  ")}`);
+}
+
+if (process.argv.includes("--write-baseline")) {
+  const baselineBody = JSON.stringify({ measuredAt: new Date().toISOString(), totalGzipBytes }, null, 2);
+  fs.writeFileSync(totalBaselinePath, `${baselineBody}\n`, "utf8");
+  console.log(`已更新整包基线：${path.relative(root, totalBaselinePath)}（${(totalGzipBytes / 1024).toFixed(1)} KiB gzip）`);
 }
 
 if (failures.length > 0) {

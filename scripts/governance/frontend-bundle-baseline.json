@@ -1,0 +1,5 @@
+{
+  "measuredAt": "2026-12-03T00:52:00Z",
+  "totalGzipBytes": 4854374,
+  "note": "整包 gzip 总量的参考基线（非闸门）。有意增长时用 --write-baseline 更新。"
+}
