@@ -2,93 +2,163 @@ import React from 'react';
 import { motion } from 'framer-motion';
 
 /**
- * 黄道节气环：24 个刻度 = 太阳黄经每 15°，指针指向当前黄经。
- * 指针角度来自内核现算的 `solarLongitude`，不是写死的示意图。
+ * 二十四节气环：24 个名字全部标出，当前节气高亮、下一个节气描边提示。
+ *
+ * 角度约定：春分 0° 在正右，逆时针增加（夏至 90° 在上方），与黄经一致。
+ * 中气（黄经 30° 整数倍）用实心刻点，节气用空心刻点——闰月规则只认中气。
  */
 export interface SolarRingProps {
   solarLongitude: number;
   currentTermName?: string;
   size?: number;
   className?: string;
+  terms?: Array<{ name: string; angle: number; isMajor: boolean; dateString: string; isCurrent: boolean; isNext: boolean }>;
+  nextTermName?: string;
+  nextTermDate?: string;
 }
 
-const TERM_ANGLES = [
-  { angle: 0, name: '春分' },
-  { angle: 90, name: '夏至' },
-  { angle: 180, name: '秋分' },
-  { angle: 270, name: '冬至' },
-];
-
-export function SolarRing({ solarLongitude, currentTermName, size = 220, className = '' }: SolarRingProps) {
+export function SolarRing({
+  solarLongitude,
+  currentTermName,
+  size = 260,
+  className = '',
+  terms,
+  nextTermName,
+  nextTermDate,
+}: SolarRingProps) {
   const normalized = ((solarLongitude % 360) + 360) % 360;
-  const radius = 88;
+  const radius = 96;
+  const labelRadius = radius + 20;
+
+  const ringTerms = terms && terms.length ? terms : [];
 
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
-      <svg viewBox="-110 -110 220 220" width={size} height={size} role="img" aria-label="节气黄道环">
-        <circle cx="0" cy="0" r={radius} className="fill-none stroke-slate-200" strokeWidth="8" />
-        <circle cx="0" cy="0" r="34" className="fill-slate-100" />
-        <circle cx="0" cy="0" r="34" className="fill-none stroke-slate-200" />
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg viewBox="-130 -130 260 260" width={size} height={size} role="img" aria-label="二十四节气黄道环">
+          <defs>
+            <linearGradient id="solar-ring-track" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e2e8f0" />
+              <stop offset="100%" stopColor="#bae6fd" />
+            </linearGradient>
+          </defs>
 
-        {Array.from({ length: 24 }, (_, index) => {
-          const angle = index * 15;
-          const isMajor = index % 2 === 0;
-          const outer = radius + 7;
-          const inner = radius - (isMajor ? 13 : 7);
-          const radians = (angle * Math.PI) / 180;
-          return (
-            <line
-              key={angle}
-              x1={Math.cos(radians) * inner}
-              y1={-Math.sin(radians) * inner}
-              x2={Math.cos(radians) * outer}
-              y2={-Math.sin(radians) * outer}
-              className={isMajor ? 'stroke-slate-400' : 'stroke-slate-300'}
-              strokeWidth={isMajor ? 2 : 1}
-            />
-          );
-        })}
+          <circle cx="0" cy="0" r={radius} fill="none" stroke="url(#solar-ring-track)" strokeWidth="10" />
 
-        {TERM_ANGLES.map(({ angle, name }) => {
-          const radians = (angle * Math.PI) / 180;
-          const x = Math.cos(radians) * (radius + 22);
-          const y = -Math.sin(radians) * (radius + 22);
-          return (
-            <text
-              key={name}
-              x={x}
-              y={y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              className="fill-slate-500 text-[10px] font-semibold"
-            >
-              {name}
-            </text>
-          );
-        })}
+          {/* 24 个刻度 */}
+          {Array.from({ length: 24 }, (_, index) => {
+            const angle = index * 15;
+            const isMajor = index % 2 === 0;
+            const outer = radius + 7;
+            const inner = radius - (isMajor ? 11 : 6);
+            const radians = (angle * Math.PI) / 180;
+            return (
+              <line
+                key={angle}
+                x1={Math.cos(radians) * inner}
+                y1={-Math.sin(radians) * inner}
+                x2={Math.cos(radians) * outer}
+                y2={-Math.sin(radians) * outer}
+                stroke={isMajor ? '#94a3b8' : '#cbd5e1'}
+                strokeWidth={isMajor ? 1.8 : 1}
+              />
+            );
+          })}
 
-        <motion.g
-          initial={false}
-          animate={{ rotate: -normalized }}
-          style={{ transformOrigin: '0px 0px' }}
-          transition={{ type: 'spring', stiffness: 60, damping: 16 }}
-        >
-          <line
-            x1="0"
-            y1="0"
-            x2={radius - 18}
-            y2="0"
-            className="stroke-slate-900"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <circle cx={radius - 18} cy="0" r="4" className="fill-slate-900" />
-        </motion.g>
-        <circle cx="0" cy="0" r="5" className="fill-slate-900" />
-      </svg>
+          {/* 24 个节气名 */}
+          {ringTerms.map((term) => {
+            const radians = (term.angle * Math.PI) / 180;
+            const x = Math.cos(radians) * labelRadius;
+            const y = -Math.sin(radians) * labelRadius;
+            const anchor = Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end';
+            return (
+              <g key={term.name}>
+                {term.isCurrent && (
+                  <circle cx={Math.cos(radians) * radius} cy={-Math.sin(radians) * radius} r="7" fill="#0f172a" />
+                )}
+                {term.isNext && (
+                  <circle
+                    cx={Math.cos(radians) * radius}
+                    cy={-Math.sin(radians) * radius}
+                    r="5.5"
+                    fill="none"
+                    stroke="#0284c7"
+                    strokeWidth="2"
+                  />
+                )}
+                <text
+                  x={x}
+                  y={y}
+                  textAnchor={anchor}
+                  dominantBaseline="middle"
+                  className={
+                    term.isCurrent
+                      ? 'fill-slate-900 text-[9.5px] font-bold'
+                      : term.isNext
+                        ? 'fill-sky-700 text-[9px] font-semibold'
+                        : 'fill-slate-500 text-[8.5px]'
+                  }
+                >
+                  {term.name}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* 四季四象限标注 */}
+          {[
+            { label: '春', angle: 45 },
+            { label: '夏', angle: 135 },
+            { label: '秋', angle: 225 },
+            { label: '冬', angle: 315 },
+          ].map(({ label, angle }) => {
+            const radians = (angle * Math.PI) / 180;
+            return (
+              <text
+                key={label}
+                x={Math.cos(radians) * 52}
+                y={-Math.sin(radians) * 52}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="fill-slate-300 text-[13px] font-semibold"
+              >
+                {label}
+              </text>
+            );
+          })}
+
+          {/* 指针 */}
+          <motion.g
+            initial={false}
+            animate={{ rotate: -normalized }}
+            transition={{ type: 'spring', stiffness: 55, damping: 15 }}
+            style={{ transformOrigin: '0px 0px' }}
+          >
+            <line x1="0" y1="0" x2={radius - 14} y2="0" stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
+            <circle cx={radius - 14} cy="0" r="4.5" fill="#0f172a" />
+          </motion.g>
+
+          <circle cx="0" cy="0" r="34" fill="#f8fafc" stroke="#e2e8f0" />
+          <text x="0" y="-4" textAnchor="middle" className="fill-slate-900 text-[12px] font-semibold">
+            {normalized.toFixed(1)}°
+          </text>
+          <text x="0" y="11" textAnchor="middle" className="fill-slate-400 text-[8px]">
+            太阳黄经
+          </text>
+        </svg>
+      </div>
+
       <div className="text-center">
-        <p className="text-sm font-semibold text-slate-900">{currentTermName || '节气环'}</p>
-        <p className="text-xs text-slate-500">太阳黄经 {normalized.toFixed(1)}°</p>
+        <p className="text-sm font-semibold text-slate-900">
+          {currentTermName ? `当前：${currentTermName}` : '二十四节气'}
+          {nextTermName && (
+            <span className="ml-2 text-xs font-normal text-slate-500">
+              下一个：{nextTermName}
+              {nextTermDate ? ` · ${nextTermDate}` : ''}
+            </span>
+          )}
+        </p>
+        <p className="mt-1 text-[11px] text-slate-400">实心刻点是中气（30° 整数倍），空心是节气</p>
       </div>
     </div>
   );

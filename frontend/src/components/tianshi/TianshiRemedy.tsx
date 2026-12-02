@@ -1,0 +1,291 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import type { IconType } from 'react-icons';
+import { FaArrowRight, FaLightbulb, FaMoon, FaPaperPlane, FaSun, FaSyncAlt } from 'react-icons/fa';
+import { cn } from '../../utils/cn';
+import { getBackendErrorMessage } from '../../utils/backendError';
+import { InfoBadge, InfoPanel, InfoSectionTitle, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
+import { StudioErrorNote, StudioLoadingState } from '../studioFeedback';
+import { tianshiApi, type TianshiRemedy } from '../../api/tianshi';
+import { MoonPhasePanel } from './MoonPhasePanel';
+import { TidePanel } from './TidePanel';
+import { SolarRing } from './SolarRing';
+import { ShichenClock } from './ShichenClock';
+import { LunarCalendarPanel } from './LunarCalendarPanel';
+import { Gnomon } from './Gnomon';
+import { Dipper } from './Dipper';
+
+export interface TianshiRemedyProps {
+  cardId: string;
+  date: string;
+  misconceptionId?: string;
+  onClose: () => void;
+}
+
+/**
+ * 补救面板：知识卡 + 参数化动画 + 追问入口。
+ *
+ * 动画只读后端给的参数（`animation.params`），前端不做任何天文计算——
+ * 这样「动画是算出来的」这件事可以在答辩现场用改日期验证。
+ */
+export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: TianshiRemedyProps) {
+  const [remedy, setRemedy] = useState<TianshiRemedy | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [question, setQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [askError, setAskError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const payload = await tianshiApi.getRemedy(cardId, { date, misconception: misconceptionId });
+      setRemedy(payload);
+      setAnswer(null);
+      setAskError(null);
+    } catch (err) {
+      setError(getBackendErrorMessage(err, '知识卡加载失败'));
+    } finally {
+      setLoading(false);
+    }
+  }, [cardId, date, misconceptionId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const submitQuestion = useCallback(async () => {
+    if (!remedy || !question.trim()) return;
+    setAsking(true);
+    setAskError(null);
+    try {
+      const result = await tianshiApi.ask({
+        cardId: remedy.card.id,
+        question: question.trim(),
+        date,
+        misconception: misconceptionId,
+      });
+      setAnswer(result.answer);
+      setQuestion('');
+    } catch (err) {
+      setAskError(getBackendErrorMessage(err, 'AI 讲解暂时不可用，请稍后再试'));
+    } finally {
+      setAsking(false);
+    }
+  }, [remedy, question, date, misconceptionId]);
+
+  const libreChatHref = useMemo(() => {
+    if (!remedy) return '/librechat';
+    const text = `我在学「${remedy.card.title}」。${question.trim() || remedy.card.summary} 请用大白话再讲一遍。`;
+    return `/librechat?ask=${encodeURIComponent(text.slice(0, 300))}`;
+  }, [remedy, question]);
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
+      <InfoPanel>
+        <InfoSectionTitle
+          title={remedy?.card.title || '补救知识卡'}
+          description={remedy?.card.summary || '正在按当前日期计算动画参数…'}
+          icon={FaLightbulb}
+          tone="emerald"
+          action={
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={studioSecondaryButtonClassName} onClick={() => void load()} disabled={loading}>
+                <FaSyncAlt className="h-3 w-3" />
+                换今天重算
+              </button>
+              <button type="button" className={studioSecondaryButtonClassName} onClick={onClose}>
+                收起
+              </button>
+            </div>
+          }
+        />
+
+        {error && <StudioErrorNote className="mb-4">{error}</StudioErrorNote>}
+        {loading && !remedy && <StudioLoadingState text="正在计算动画参数…" minHeightClassName="min-h-[220px]" />}
+
+        {remedy && (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+              <div className="w-full overflow-hidden">
+                {remedy.animation.kind === 'moon' && (
+                  <MoonPhasePanel
+                    phaseAngle={remedy.stage.moon.phaseAngle}
+                    illumination={remedy.stage.moon.illumination}
+                    phaseName={remedy.stage.moon.phaseName}
+                    dateString={remedy.stage.dateString}
+                    lunarMonth={remedy.stage.lunarMonth}
+                    withHalo={false}
+                  />
+                )}
+                {remedy.animation.kind === 'tides' && (
+                  <TidePanel
+                    phaseAngle={remedy.stage.moon.phaseAngle}
+                    points={remedy.stage.tides.points}
+                    springNeap={remedy.stage.tides.springNeap}
+                    springNeapLabel={remedy.stage.tides.springNeapLabel}
+                    amplitude={remedy.stage.tides.amplitude}
+                  />
+                )}
+                {remedy.animation.kind === 'solar-ring' && (
+                  <SolarRing
+                    solarLongitude={remedy.stage.solarLongitude}
+                    currentTermName={remedy.stage.solarTerms.find((term) => term.isCurrent)?.name}
+                    nextTermName={remedy.stage.solarTerms.find((term) => term.isNext)?.name}
+                    nextTermDate={remedy.stage.solarTerms.find((term) => term.isNext)?.dateString}
+                    terms={remedy.stage.solarTerms}
+                    size={280}
+                  />
+                )}
+                {remedy.animation.kind === 'shichen' && (
+                  <ShichenClock
+                    hour={remedy.stage.shichen.hour}
+                    currentIndex={remedy.stage.shichen.currentIndex}
+                    items={remedy.stage.shichen.items}
+                    watches={remedy.stage.shichen.watches}
+                    dayGanzhi={remedy.stage.shichen.dayGanzhi}
+                    size={280}
+                  />
+                )}
+                {remedy.animation.kind === 'lunar' && (
+                  <LunarCalendarPanel
+                    lunarMonth={remedy.stage.lunarMonth}
+                    lunarYearLabel={`${remedy.almanac.lunar.displayName.split('年')[0]}年`}
+                    yearGanzhi={remedy.almanac.lunar.yearGanzhi}
+                    zodiac={remedy.almanac.lunar.zodiac}
+                    isLeapYear={remedy.stage.lunarYear.isLeapYear}
+                  />
+                )}
+                {remedy.animation.kind === 'gnomon' && (
+                  <Gnomon
+                    noonShadowRatio={remedy.stage.gnomon.ratio}
+                    winterSolsticeDate={remedy.stage.gnomon.winterSolsticeDate}
+                    summerSolsticeDate={remedy.stage.gnomon.summerSolsticeDate}
+                    solarLongitude={remedy.stage.solarLongitude}
+                    size={250}
+                  />
+                )}
+                {remedy.animation.kind === 'dipper' && (
+                  <Dipper
+                    seasonAngle={remedy.stage.dipper.seasonAngle}
+                    seasonLabel={remedy.stage.dipper.seasonLabel}
+                    season={remedy.stage.dipper.season}
+                    size={250}
+                  />
+                )}
+              </div>
+              <p className="text-center text-[11px] leading-5 text-slate-400">
+                动画参数由天文历法内核按 {remedy.almanac.dateString} 现算，换日期会重放。
+              </p>
+            </div>
+
+            <div className="min-w-0 space-y-4">
+              {remedy.misconception && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <InfoBadge tone="amber">你命中的误解</InfoBadge>
+                    <span className="text-xs text-amber-700">{remedy.misconception.id}</span>
+                  </div>
+                  <p className="mt-2 break-words text-sm font-semibold text-amber-900">{remedy.misconception.label}</p>
+                  <p className="mt-1 break-words text-xs leading-6 text-amber-800">{remedy.misconception.correction}</p>
+                </div>
+              )}
+
+              <p className="break-words text-sm leading-7 text-slate-700">{remedy.card.body}</p>
+              <p className="break-words text-xs text-slate-500">出处：{remedy.card.sources.join('；')}</p>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <FaPaperPlane className="h-3.5 w-3.5 text-sky-600" />
+                  还不懂？就着这条知识卡问
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  讲解里的日期、月相、节气数值全部来自内核，模型只负责解释。需要未登录即可用的完整对话，可以转到 LibreChat。
+                </p>
+
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) void submitQuestion();
+                    }}
+                    maxLength={300}
+                    placeholder="例如：为什么闰月没有中气？"
+                    className={studioFieldClassName}
+                  />
+                  <button
+                    type="button"
+                    className={studioPrimaryButtonClassName}
+                    onClick={() => void submitQuestion()}
+                    disabled={asking || !question.trim()}
+                  >
+                    {asking ? '讲解中…' : '追问'}
+                  </button>
+                </div>
+
+                {askError && <StudioErrorNote className="mt-3">{askError}</StudioErrorNote>}
+
+                {answer && (
+                  <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
+                    <p className="whitespace-pre-wrap break-words">{answer}</p>
+                  </div>
+                )}
+
+                <a
+                  href={libreChatHref}
+                  className={cn(studioSecondaryButtonClassName, 'mt-3 inline-flex')}
+                >
+                  <FaArrowRight className="h-3 w-3" />
+                  转到 LibreChat 继续问
+                </a>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-3">
+                <MiniStat icon={FaSun} label="节气" value={remedy.animation.params.currentTermName} />
+                <MiniStat icon={FaMoon} label="农历" value={remedy.almanac.lunar.displayName} />
+                <MiniStat icon={FaLightbulb} label="干支" value={`${remedy.animation.params.dayGanzhi}日`} />
+              </div>
+            </div>
+          </div>
+        )}
+      </InfoPanel>
+    </motion.div>
+  );
+}
+
+function MiniStat({ icon: Icon, label, value }: { icon: IconType; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
+      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <Icon className="h-3 w-3" />
+        {label}
+      </p>
+      <p className="mt-1 break-words text-xs text-slate-700">{value}</p>
+    </div>
+  );
+}
+
+/**
+ * 太阳黄经 270° = 冬至（影最长，比值大），90° = 夏至（影最短）。
+ * 这里只把黄经映射成一个用于绘图的示意比值，不承担任何天文结论。
+ */
+function shadowRatioFromSunLongitude(solarLongitude: number): number {
+  const normalized = ((solarLongitude % 360) + 360) % 360;
+  const distanceFromSummer = Math.min(Math.abs(normalized - 90), 360 - Math.abs(normalized - 90));
+  const t = Math.min(distanceFromSummer / 180, 1);
+  // 0.45（夏至）→ 2.4（冬至）
+  return 0.45 + t * 1.95;
+}
+
+/** 斗柄朝向：春分（0°）对应“东”，按黄经落到的象限命名季节。 */
+function seasonNameFromSolarLongitude(solarLongitude: number): string {
+  const normalized = ((solarLongitude % 360) + 360) % 360;
+  if (normalized < 90) return '春季（斗柄指东）';
+  if (normalized < 180) return '夏季（斗柄指南）';
+  if (normalized < 270) return '秋季（斗柄指西）';
+  return '冬季（斗柄指北）';
+}

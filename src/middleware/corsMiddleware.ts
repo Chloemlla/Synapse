@@ -40,6 +40,9 @@ const CORS_ALLOWED_HEADERS = [
   "X-Fingerprint",
   "X-IP-Verification-Token",
   "X-Turnstile-Token",
+  // 「天时」匿名测评的会话凭证：生产同源时 CORS 不生效，但本地 dev（3001 → 3000）
+  // 与任何跨域部署下不放进白名单就会在预检被拒，表现为「会话恢复一直失败」。
+  "X-Tianshi-Token",
 ];
 const CORS_EXPOSED_HEADERS = [
   "Content-Length",

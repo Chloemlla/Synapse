@@ -838,6 +838,12 @@ const LIMITER_DEFINITIONS = {
     keyGenerator: userIpDualKey,
     message: "提交过于频繁，请稍后再试",
   },
+  tianshiAsk: {
+    // AI 追问要花上游额度：额度按账号计，未登录到不了这里（路由上是 authenticateToken）。
+    profile: "verification",
+    category: "public-api",
+    message: "追问过于频繁，请稍后再试",
+  },
   status: {
     profile: "relaxed",
     category: "status",
@@ -1131,6 +1137,7 @@ export const docToolLimiter = limiterFromDefinition("docTool");
 export const geogebraLimiter = limiterFromDefinition("geogebra");
 export const tianshiLimiter = limiterFromDefinition("tianshi");
 export const tianshiAnswerLimiter = limiterFromDefinition("tianshiAnswer");
+export const tianshiAskLimiter = limiterFromDefinition("tianshiAsk");
 export const pixelVerifyLimiter = limiterFromDefinition("pixelVerify");
 export const pixelSubmitLimiter = limiterFromDefinition("pixelSubmit");
 export const pixelReadLimiter = limiterFromDefinition("pixelRead");

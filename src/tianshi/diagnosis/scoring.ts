@@ -8,13 +8,7 @@
  */
 import { MISCONCEPTIONS, getMisconception } from "../bank/misconceptions";
 import { TIANSHI_ITEMS } from "../bank/items";
-import {
-  DOMAIN_LABELS,
-  DOMAIN_ORDER,
-  type PublicTianshiItem,
-  type TianshiDomain,
-  type TianshiItem,
-} from "../bank/types";
+import { DOMAIN_LABELS, DOMAIN_ORDER, type TianshiDomain, type TianshiItem } from "../bank/types";
 
 export interface SubmittedAnswer {
   itemId: string;
@@ -52,20 +46,6 @@ export interface DiagnosisReport {
   misconceptions: MisconceptionFinding[];
   /** 补救优先级：知识卡 id，按影响面从大到小。 */
   remedyCardIds: string[];
-}
-
-/** 组卷：只下发题面。选项顺序打乱，`random` 可注入以便测试。 */
-export function buildPublicSession(
-  items: TianshiItem[] = TIANSHI_ITEMS,
-  random: () => number = Math.random,
-): PublicTianshiItem[] {
-  return items.map((item) => ({
-    id: item.id,
-    domain: item.domain,
-    difficulty: item.difficulty,
-    stem: item.stem,
-    options: shuffle(item.options.map((option) => ({ id: option.id, text: option.text })), random),
-  }));
 }
 
 export function diagnose(

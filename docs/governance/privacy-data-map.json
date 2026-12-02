@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-10-17",
+  "updatedAt": "2026-12-02T15:43:26.445Z",
   "notes": [
     "This map is the machine-readable contract for fingerprint/IP privacy governance.",
     "Retention is enforced by Mongo TTL indexes, scheduled cleanup jobs, or documented manual admin actions.",
@@ -2371,6 +2371,92 @@
         "src/services/clientTelemetryService.ts",
         "src/models/clientTelemetryModel.ts",
         "frontend/src/utils/clientTelemetry.ts"
+      ]
+    },
+    {
+      "id": "tianshi-sessions",
+      "collection": "tianshi_sessions",
+      "fields": [
+        "sessionId",
+        "tokenHash",
+        "ownerKey",
+        "itemIds",
+        "answers",
+        "submittedAt",
+        "createdAt",
+        "expiresAt"
+      ],
+      "purpose": "Serve the traditional-time-culture diagnostic quiz: keep the generated paper so answers can be scored server-side without exposing them to the client.",
+      "legalBasis": "service_delivery",
+      "userFacing": {
+        "label": "天时测评会话",
+        "category": "服务与业务",
+        "what": "会话标识、会话凭证的哈希值、抽到的题目编号与你的作答选项。不记录 IP、浏览器信息或设备指纹。",
+        "why": "题目与答案不能下发到浏览器（否则等于泄题），所以判分需要服务端保留这份卷子；凭证只存哈希，用来确认「这是同一份卷子」。",
+        "retention": "7 天后自动清除；重新测评会生成新会话，旧会话到期即删。",
+        "policySection": "data-sharing"
+      },
+      "retention": {
+        "type": "ttl",
+        "ttlField": "expiresAt",
+        "expireAfterSeconds": 0,
+        "description": "Anonymous sessions carry a 7-day TTL index. Only item ids and chosen option ids are stored; no IP, user agent, or fingerprint is written."
+      },
+      "delete": {
+        "onUserDelete": "not_linked",
+        "automatic": "Mongo TTL after 7 days",
+        "manual": "旧会话不做单独删除入口，到期自动清理"
+      },
+      "export": {
+        "supported": "partial",
+        "surface": "GET /api/tianshi/session/:sessionId (with the session token)",
+        "reason": "Anonymous sessions are short-lived and not tied to an account; the report can be re-derived while the session exists."
+      },
+      "evidence": [
+        "src/tianshi/models.ts",
+        "src/tianshi/services/sessionService.ts"
+      ]
+    },
+    {
+      "id": "tianshi-mastery",
+      "collection": "tianshi_mastery",
+      "fields": [
+        "ownerKey",
+        "sessions",
+        "misconceptions",
+        "createdAt",
+        "updatedAt"
+      ],
+      "purpose": "Accumulate which misconceptions a signed-in user has hit across sessions so the remedy list can be prioritized.",
+      "legalBasis": "service_delivery",
+      "userFacing": {
+        "label": "天时误概念画像",
+        "category": "服务与业务",
+        "what": "按账号派生的匿名键、测评次数，以及每条误概念被确认/疑似的次数与最近一次时间。不存原始用户 ID、不存具体作答。",
+        "why": "让你下次测评时知道哪些误解被反复命中，从而优先补救。",
+        "retention": "随账户保存；删除账户时一并删除。",
+        "policySection": "data-sharing"
+      },
+      "retention": {
+        "type": "account_linked",
+        "description": "Stored against a derived owner key until the account is deleted."
+      },
+      "delete": {
+        "onUserDelete": "delete_document",
+        "manual": "随账户删除流程清理"
+      },
+      "export": {
+        "supported": true,
+        "surface": "GET /api/tianshi/mastery",
+        "includes": [
+          "misconception ids",
+          "confirmed/suspected counts",
+          "last seen time"
+        ]
+      },
+      "evidence": [
+        "src/tianshi/models.ts",
+        "src/tianshi/services/sessionService.ts"
       ]
     }
   ]

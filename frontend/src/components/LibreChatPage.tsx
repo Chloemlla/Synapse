@@ -274,6 +274,20 @@ const LibreChatPage: React.FC = () => {
   // 与后端 /api/libre-chat 上限一致（4096 字符）；真正的 token 计数在模型端完成（此处仅做输入侧保护）。
   const MAX_MESSAGE_LEN = 4096;
   const [message, setMessage] = useState('');
+
+  // 站内其它页面（如「天时」知识卡）跳过来时带 `?ask=`：只预填输入框，不自动发送。
+  // 自动发送会替用户做决定、也会绕过用户对本次提问的确认；预填把最后一步留给用户。
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const preset = new URLSearchParams(window.location.search).get('ask');
+    if (!preset) return;
+    const trimmed = preset.trim().slice(0, MAX_MESSAGE_LEN);
+    if (trimmed) setMessage((current) => (current ? current : trimmed));
+    // 只消费一次：避免刷新后反复覆盖用户自己输入的内容。
+    const url = new URL(window.location.href);
+    url.searchParams.delete('ask');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
 

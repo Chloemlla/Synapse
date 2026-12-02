@@ -1,0 +1,230 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { FaCheckCircle, FaCompass, FaDownload, FaLightbulb, FaRedo, FaStar, FaTimesCircle } from 'react-icons/fa';
+import { cn } from '../../utils/cn';
+import { InfoBadge, InfoMetricCard, InfoPanel, InfoSectionTitle, studioPrimaryButtonClassName, studioSecondaryButtonClassName, studioTileClassName } from '../studioTheme';
+import { StudioErrorNote } from '../studioFeedback';
+import type { TianshiAlmanac, TianshiReport } from '../../api/tianshi';
+import { TianshiRadar } from './TianshiRadar';
+import { ShareCard } from './ShareCard';
+
+export interface TianshiReportViewProps {
+  report: TianshiReport;
+  almanac: TianshiAlmanac | null;
+  mastery: Record<string, { confirmed: number; suspected: number }> | null;
+  onRemedy: (cardId: string, misconceptionId?: string) => void;
+  onRestart: () => void;
+}
+
+export function TianshiReportView({ report, almanac, mastery, onRemedy, onRestart }: TianshiReportViewProps) {
+  const shareRef = useRef<HTMLDivElement | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [showShare, setShowShare] = useState(false);
+
+  const confirmed = report.misconceptions.filter((item) => item.status === 'confirmed');
+  const suspected = report.misconceptions.filter((item) => item.status === 'suspected');
+
+  const shareUrl = useMemo(() => {
+    if (typeof window === 'undefined') return '/tianshi';
+    return `${window.location.origin}/tianshi`;
+  }, []);
+
+  const exportPng = useCallback(async () => {
+    if (!shareRef.current) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      // 重依赖动态引入：首屏闭包里不出现 html2canvas。
+      const { default: html2canvas } = await import('html2canvas');
+      const canvas = await html2canvas(shareRef.current, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `tianshi-${report.correct}-${report.total}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch {
+      setExportError('分享卡导出失败，可以截图保存本页。');
+    } finally {
+      setExporting(false);
+    }
+  }, [report.correct, report.total]);
+
+  const accuracyPercent = Math.round(report.accuracy * 100);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <InfoMetricCard
+          label="正确率"
+          value={`${accuracyPercent}%`}
+          detail={`${report.correct} / ${report.total} 题`}
+          icon={FaStar}
+          tone="sky"
+        />
+        <InfoMetricCard
+          label="确认误解"
+          value={confirmed.length}
+          detail="两个题面都命中"
+          icon={FaTimesCircle}
+          tone="rose"
+        />
+        <InfoMetricCard
+          label="疑似误解"
+          value={suspected.length}
+          detail="只命中一次"
+          icon={FaLightbulb}
+          tone="amber"
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={cn(studioTileClassName, 'p-4')}>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">五维掌握度</p>
+          <TianshiRadar data={report.byDomain} />
+        </div>
+
+        <div className={cn(studioTileClassName, 'space-y-3 p-4')}>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">分域明细</p>
+          {report.byDomain.map((domain) => {
+            const ratio = domain.total ? domain.correct / domain.total : 0;
+            return (
+              <div key={domain.domain} className="space-y-1">
+                <div className="flex items-center justify-between text-xs text-slate-600">
+                  <span>{domain.label}</span>
+                  <span>
+                    {domain.correct} / {domain.total}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-sky-500" style={{ width: `${ratio * 100}%` }} />
+                </div>
+              </div>
+            );
+          })}
+          {report.remedyCardIds.length > 0 && (
+            <button
+              type="button"
+              className={cn(studioPrimaryButtonClassName, 'mt-2 w-full justify-center')}
+              onClick={() => onRemedy(report.remedyCardIds[0])}
+            >
+              <FaLightbulb className="h-3.5 w-3.5" />
+              先补影响面最大的那一条
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">误概念画像</p>
+        {report.misconceptions.length === 0 && (
+          <div className={cn(studioTileClassName, 'p-4 text-sm text-slate-600')}>
+            这一轮没有命中已登记的误概念。可以再做一遍，或者看下面的逐题回顾。
+          </div>
+        )}
+        {report.misconceptions.map((finding) => (
+          <motion.div
+            key={finding.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={cn(studioTileClassName, 'p-4')}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <InfoBadge tone={finding.status === 'confirmed' ? 'rose' : 'amber'}>
+                {finding.status === 'confirmed' ? '确认' : '疑似'}
+              </InfoBadge>
+              <span className="text-xs text-slate-500">{finding.id}</span>
+              {mastery?.[finding.id] && (
+                <span className="text-xs text-slate-400">
+                  累计：确认 {mastery[finding.id].confirmed} 次 / 疑似 {mastery[finding.id].suspected} 次
+                </span>
+              )}
+            </div>
+            <p className="mt-2 break-words text-sm font-semibold text-slate-900">{finding.label}</p>
+            <p className="mt-1 break-words text-xs leading-6 text-slate-600">{finding.correction}</p>
+            <button
+              type="button"
+              className={cn(studioSecondaryButtonClassName, 'mt-3')}
+              onClick={() => onRemedy(finding.knowledgeCardId, finding.id)}
+            >
+              <FaLightbulb className="h-3 w-3" />
+              去补这一条
+            </button>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">逐题回顾</p>
+        {report.results.map((result) => (
+          <details key={result.itemId} className={cn(studioTileClassName, 'p-4')}>
+            <summary className="flex cursor-pointer list-none items-start gap-2 text-sm font-medium text-slate-800">
+              {result.correct ? (
+                <FaCheckCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              ) : (
+                <FaTimesCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-rose-600" />
+              )}
+              <span className="min-w-0 break-words">{result.stem}</span>
+            </summary>
+            <p className="mt-3 break-words text-xs leading-6 text-slate-600">{result.explain}</p>
+            <p className="mt-2 break-words text-[11px] text-slate-400">出处：{result.sources.join('；')}</p>
+            {!result.correct && (
+              <button
+                type="button"
+                className={cn(studioSecondaryButtonClassName, 'mt-3')}
+                onClick={() => onRemedy(result.knowledgeCardId, result.misconceptionId)}
+              >
+                看这一条的知识卡
+              </button>
+            )}
+          </details>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={studioPrimaryButtonClassName} onClick={onRestart}>
+          <FaRedo className="h-3.5 w-3.5" />
+          再测一次
+        </button>
+        <button type="button" className={studioSecondaryButtonClassName} onClick={() => setShowShare((v) => !v)}>
+          <FaCompass className="h-3.5 w-3.5" />
+          {showShare ? '收起分享卡' : '生成分享卡'}
+        </button>
+      </div>
+
+      {showShare && (
+        <InfoPanel>
+          <InfoSectionTitle
+            title="分享卡"
+            description="只包含正确率、误概念名称与当天日期，不含任何身份信息。"
+            icon={FaCompass}
+            tone="sky"
+            action={
+              <button type="button" className={studioSecondaryButtonClassName} onClick={() => void exportPng()} disabled={exporting}>
+                <FaDownload className="h-3 w-3" />
+                {exporting ? '导出中…' : '保存 PNG'}
+              </button>
+            }
+          />
+          {exportError && <StudioErrorNote className="mb-3">{exportError}</StudioErrorNote>}
+          <div className="flex justify-center overflow-x-auto py-2">
+            <ShareCard
+              ref={shareRef}
+              accuracyPercent={accuracyPercent}
+              confirmedCount={confirmed.length}
+              topMisconceptions={report.misconceptions.slice(0, 3).map((item) => ({
+                id: item.id,
+                label: item.label,
+                status: item.status,
+              }))}
+              lunarLine={almanac ? almanac.lunar.displayName : '农历日期按北京时间计算'}
+              dateLine={almanac ? `${almanac.dateString} · ${almanac.solarTerm.current.term.name}` : ''}
+              shareUrl={shareUrl}
+            />
+          </div>
+        </InfoPanel>
+      )}
+    </div>
+  );
+}
+
+export default TianshiReportView;

@@ -118,6 +118,7 @@ export const FRONTEND_SPA_ROUTE_PATHS = [
   "/store",
   "/support",
   "/tamper-detection-demo",
+  "/tianshi",
   "/tiger-adventure",
   "/transcribe",
   "/translate",

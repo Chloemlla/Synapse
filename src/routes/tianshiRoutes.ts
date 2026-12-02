@@ -1,12 +1,18 @@
 import express from "express";
-import { tianshiAnswerLimiter, tianshiLimiter } from "../middleware/routeLimiters";
+import { authenticateToken } from "../middleware/authenticateToken";
+import { optionalAuthenticateToken } from "../middleware/optionalAuthenticateToken";
+import { requireFeatureConsent } from "../middleware/featureConsent";
+import { tianshiAnswerLimiter, tianshiAskLimiter, tianshiLimiter } from "../middleware/routeLimiters";
 import { tianshiController } from "../tianshi/http/tianshiController";
 
 const router = express.Router();
 
 /**
- * 「天时」中国时间文化测评：W1 全部端点都是无状态计算，不落库、不采集身份信息。
- * 匿名可玩是产品前提（3 分钟快测），限流按 IP + 匿名指纹双桶计。
+ * 「天时」中国时间文化测评。
+ *
+ * 匿名可玩是产品前提（3 分钟快测就能拿到误概念画像），所以组卷/判分/黄历/知识卡
+ * 全部免登录；只有**要花上游额度**的 AI 追问与**跨设备累计**的掌握度要求登录。
+ * 登录是可选的：`optionalAuthenticateToken` 识别出用户后才回写掌握度，匿名照常可用。
  */
 
 /**
@@ -24,12 +30,33 @@ router.get("/catalog", tianshiLimiter, tianshiController.getCatalog);
  * @openapi
  * /tianshi/session:
  *   post:
- *     summary: 组卷（只下发题面，不下发答案与解析）
+ *     summary: 组卷：创建会话并返回题面与一次性凭证
+ *     responses:
+ *       201:
+ *         description: 会话已创建（含 sessionId、token 与题面）
+ */
+router.post("/session", tianshiLimiter, optionalAuthenticateToken, tianshiController.createSession);
+
+/**
+ * @openapi
+ * /tianshi/session/{sessionId}:
+ *   get:
+ *     summary: 恢复会话（需要 x-tianshi-token）
+ *     parameters:
+ *       - in: path
+ *         name: sessionId
+ *         required: true
+ *         schema:
+ *           type: string
  *     responses:
  *       200:
- *         description: 题目列表
+ *         description: 同一份卷子的题面
+ *       403:
+ *         description: 会话凭证无效
+ *       404:
+ *         description: 会话不存在或已过期
  */
-router.post("/session", tianshiLimiter, tianshiController.getSession);
+router.get("/session/:sessionId", tianshiLimiter, tianshiController.getSession);
 
 /**
  * @openapi
@@ -43,6 +70,10 @@ router.post("/session", tianshiLimiter, tianshiController.getSession);
  *           schema:
  *             type: object
  *             properties:
+ *               sessionId:
+ *                 type: string
+ *               token:
+ *                 type: string
  *               answers:
  *                 type: array
  *                 items:
@@ -57,8 +88,48 @@ router.post("/session", tianshiLimiter, tianshiController.getSession);
  *         description: 诊断报告
  *       400:
  *         description: 作答格式不合法
+ *       409:
+ *         description: 这份卷子已经提交过
  */
-router.post("/answer", tianshiAnswerLimiter, tianshiController.submitAnswers);
+router.post("/answer", tianshiAnswerLimiter, optionalAuthenticateToken, tianshiController.submitAnswers);
+
+/**
+ * @openapi
+ * /tianshi/report/{sessionId}:
+ *   get:
+ *     summary: 读取已提交会话的诊断报告（需要 x-tianshi-token）
+ *     parameters:
+ *       - in: path
+ *         name: sessionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: 诊断报告
+ *       409:
+ *         description: 这份卷子还没有提交
+ */
+router.get("/report/:sessionId", tianshiLimiter, tianshiController.getReport);
+
+/**
+ * @openapi
+ * /tianshi/stage:
+ *   get:
+ *     summary: 动画舞台数据：月相逐日、潮汐、节气环、时辰、历法、观象的全套内核参数
+ *     parameters:
+ *       - in: query
+ *         name: date
+ *         required: false
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: 天象与六个知识域的动画数据
+ *       400:
+ *         description: 日期无法解析或超出 1900–2100
+ */
+router.get("/stage", tianshiLimiter, tianshiController.getStage);
 
 /**
  * @openapi
@@ -84,7 +155,7 @@ router.get("/almanac", tianshiLimiter, tianshiController.getAlmanac);
  * @openapi
  * /tianshi/cards/{cardId}:
  *   get:
- *     summary: 读取知识卡（补救环节）
+ *     summary: 读取知识卡（仅正文，不含动画参数）
  *     parameters:
  *       - in: path
  *         name: cardId
@@ -98,5 +169,85 @@ router.get("/almanac", tianshiLimiter, tianshiController.getAlmanac);
  *         description: 知识卡不存在
  */
 router.get("/cards/:cardId", tianshiLimiter, tianshiController.getCard);
+
+/**
+ * @openapi
+ * /tianshi/remedy/{cardId}:
+ *   get:
+ *     summary: 补救包：知识卡 + 由天文历法内核现算的动画参数
+ *     parameters:
+ *       - in: path
+ *         name: cardId
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: date
+ *         required: false
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: misconception
+ *         required: false
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: 知识卡与动画参数
+ *       404:
+ *         description: 知识卡不存在
+ */
+router.get("/remedy/:cardId", tianshiLimiter, tianshiController.getRemedy);
+
+/**
+ * @openapi
+ * /tianshi/ask:
+ *   post:
+ *     summary: 针对某张知识卡追问（模型只讲解，事实由内核注入）
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               cardId:
+ *                 type: string
+ *               question:
+ *                 type: string
+ *               date:
+ *                 type: string
+ *               misconception:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: 讲解内容
+ *       401:
+ *         description: 未登录
+ *       403:
+ *         description: 需要先同意对应条款
+ *       503:
+ *         description: 上游模型暂不可用
+ */
+router.post(
+  "/ask",
+  tianshiAskLimiter,
+  authenticateToken,
+  requireFeatureConsent("tianshi-ai"),
+  tianshiController.ask,
+);
+
+/**
+ * @openapi
+ * /tianshi/mastery:
+ *   get:
+ *     summary: 当前账号累计命中的误概念
+ *     responses:
+ *       200:
+ *         description: 误概念掌握度列表
+ *       401:
+ *         description: 未登录
+ */
+router.get("/mastery", tianshiLimiter, authenticateToken, tianshiController.getMastery);
 
 export default router;

@@ -1,7 +1,8 @@
 /**
  * 诊断层：题库自检 + 误概念判定纪律。
  */
-import { auditQuestionBank, buildPublicSession, diagnose } from "../tianshi/diagnosis/scoring";
+import { auditQuestionBank, diagnose } from "../tianshi/diagnosis/scoring";
+import { publicItemFor } from "../tianshi/diagnosis/adaptive";
 import { TIANSHI_ITEMS } from "../tianshi/bank/items";
 
 describe("天时题库", () => {
@@ -10,14 +11,14 @@ describe("天时题库", () => {
   });
 
   it("下发题面不含答案、误概念与解析", () => {
-    const session = buildPublicSession(TIANSHI_ITEMS, () => 0.5);
-    expect(session).toHaveLength(TIANSHI_ITEMS.length);
-    for (const item of session) {
-      const keys = Object.keys(item).sort();
-      expect(keys).toEqual(["difficulty", "domain", "id", "options", "stem"]);
+    for (const source of TIANSHI_ITEMS) {
+      const item = publicItemFor(source, "test-seed");
+      expect(Object.keys(item).sort()).toEqual(["difficulty", "domain", "id", "options", "stem"]);
       for (const option of item.options) {
         expect(Object.keys(option).sort()).toEqual(["id", "text"]);
       }
+      expect(JSON.stringify(item)).not.toContain("misconception");
+      expect(JSON.stringify(item)).not.toContain("explain");
     }
   });
 });

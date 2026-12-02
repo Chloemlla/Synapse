@@ -25,7 +25,7 @@ export interface PrivacyDataMapDataset {
 }
 
 export const PRIVACY_DATA_MAP_VERSION = 1;
-export const PRIVACY_DATA_MAP_UPDATED_AT = "2026-10-17";
+export const PRIVACY_DATA_MAP_UPDATED_AT = "2026-12-02T15:43:26.445Z";
 export const PRIVACY_DATA_CATEGORY_ORDER = [
   "账户与身份",
   "安全与风控",
@@ -624,13 +624,37 @@ export const PRIVACY_DATASETS: readonly PrivacyDataMapDataset[] = [
     exportable: "none",
     deleteOnUserDelete: "not_linked",
   },
+  {
+    id: "tianshi-sessions",
+    label: "天时测评会话",
+    category: "服务与业务",
+    what: "会话标识、会话凭证的哈希值、抽到的题目编号与你的作答选项。不记录 IP、浏览器信息或设备指纹。",
+    why: "题目与答案不能下发到浏览器（否则等于泄题），所以判分需要服务端保留这份卷子；凭证只存哈希，用来确认「这是同一份卷子」。",
+    retention: "7 天后自动清除；重新测评会生成新会话，旧会话到期即删。",
+    policySection: "data-sharing",
+    retentionType: "ttl",
+    exportable: "partial",
+    deleteOnUserDelete: "not_linked",
+  },
+  {
+    id: "tianshi-mastery",
+    label: "天时误概念画像",
+    category: "服务与业务",
+    what: "按账号派生的匿名键、测评次数，以及每条误概念被确认/疑似的次数与最近一次时间。不存原始用户 ID、不存具体作答。",
+    why: "让你下次测评时知道哪些误解被反复命中，从而优先补救。",
+    retention: "随账户保存；删除账户时一并删除。",
+    policySection: "data-sharing",
+    retentionType: "account_linked",
+    exportable: "full",
+    deleteOnUserDelete: "delete_document",
+  },
 ];
 
 /** 类别 → 数据集 id，供页面分组渲染（顺序与 PRIVACY_DATA_CATEGORY_ORDER 一致）。 */
 export const PRIVACY_DATASET_IDS_BY_CATEGORY: Readonly<Record<string, readonly string[]>> = {
   "账户与身份": ["mobile-client-tokens", "api-keys"],
   "安全与风控": ["user-fingerprints", "temp-fingerprints", "access-tokens", "ip-verification-tokens", "ip-bans", "data-collections", "device-tracking", "account-ip-signals", "device-fingerprints", "registration-attempts", "blocked-identities", "auth-sessions", "ipqs-lookup-logs", "tamper-events", "proxycheck-risk-cache", "proxycheck-lookup-logs", "proxycheck-probe-reports", "pixel-usage-logs", "client-telemetry"],
-  "服务与业务": ["tts-jobs", "recommendation-feedback", "geogebra-projects", "geogebra-project-versions", "geogebra-review-comments", "geogebra-public-shares", "geogebra-share-covers", "geogebra-assets", "geogebra-jobs", "pixel-cdk-mappings", "pixel-task-access", "pixel-integration-configs", "tickets", "ticket-attachments"],
+  "服务与业务": ["tts-jobs", "recommendation-feedback", "geogebra-projects", "geogebra-project-versions", "geogebra-review-comments", "geogebra-public-shares", "geogebra-share-covers", "geogebra-assets", "geogebra-jobs", "pixel-cdk-mappings", "pixel-task-access", "pixel-integration-configs", "tickets", "ticket-attachments", "tianshi-sessions", "tianshi-mastery"],
   "合规与审计": ["policy-consents", "audit-logs", "pixel-evidence-holds", "pixel-evidence-approvals", "pixel-account-evidence", "legal-holds", "forensic-audit-logs", "forensic-export-requests"],
   "通信与集成": ["bilibili-cookie-reports", "email-suppressions", "webhook-events"],
   "客户端本地": ["browser-local-fingerprint-cache", "browser-pixel-workbench", "browser-geogebra-projects"],

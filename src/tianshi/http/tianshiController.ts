@@ -1,57 +1,133 @@
 /**
- * 「天时」HTTP 层：组卷、判分、黄历查询、知识卡。
+ * 「天时」HTTP 层。
  *
  * 安全口径：
- * - 答案与误概念绑定永不下发前端（`buildPublicSession` 已经裁掉）；
- * - 判分只信服务端题库，客户端提交的 itemId/optionId 只作查询键；
- * - 不落库、不采集身份信息，W1 是纯无状态计算接口。
+ * - 答案与误概念绑定永不下发前端（`buildSessionItems` 只产题面）；
+ * - 判分只认会话里抽到的题，客户端夹带的 itemId 会被丢弃；
+ * - 会话凭证明文只在创建时返回一次，库里存 SHA-256；
+ * - AI 追问要求登录 + 功能同意，且事实由内核注入（见 services/askService.ts）。
  */
 import type { Request, Response } from "express";
-import { getKnowledgeCard } from "../bank/cards";
 import { TIANSHI_ITEMS } from "../bank/items";
 import { DOMAIN_LABELS, DOMAIN_ORDER } from "../bank/types";
-import { buildPublicSession, diagnose, type SubmittedAnswer } from "../diagnosis/scoring";
-import { almanacForDateString, almanacToday, isValidCivilDate } from "../kernel";
+import { getKnowledgeCard } from "../bank/cards";
+import { almanacForDateString, almanacToday, isValidCivilDate, observingJdForDateString } from "../kernel";
+import {
+  createSession,
+  getMastery,
+  getSessionReport,
+  getSessionView,
+  submitSession,
+  TianshiSessionError,
+} from "../services/sessionService";
+import { buildRemedy, RemedyError } from "../services/remedyService";
+import { buildStageBundle } from "../services/animationService";
+import { askAboutCard, TianshiAskError } from "../services/askService";
+import { deriveUserOwnerKey } from "../../services/librechat/history";
+import type { AuthenticatedRequest } from "../../types/authRequest";
 
-const MAX_ANSWERS = 100;
+function ownerKeyOf(req: Request): string | null {
+  const user = (req as AuthenticatedRequest).user as
+    | { id?: unknown; _id?: unknown }
+    | undefined;
+  const userId = String(user?.id || user?._id || "").trim();
+  return userId ? deriveUserOwnerKey(userId) : null;
+}
+
+function respondError(res: Response, error: unknown, fallback: string): void {
+  if (error instanceof TianshiSessionError || error instanceof RemedyError || error instanceof TianshiAskError) {
+    res.status(error.status).json({ error: error.message, code: error.code });
+    return;
+  }
+  res.status(500).json({ error: error instanceof Error ? error.message || fallback : fallback });
+}
+
+function readToken(req: Request): string {
+  const header = String(req.header("x-tianshi-token") || "").trim();
+  if (header) return header;
+  const body = (req.body as { token?: unknown } | undefined)?.token;
+  return typeof body === "string" ? body.trim() : "";
+}
+
+function parseAlmanacDate(rawDate: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate);
+  if (!match) throw new RemedyError(400, "BAD_DATE", "日期格式应为 YYYY-MM-DD");
+  if (!isValidCivilDate(Number(match[1]), Number(match[2]), Number(match[3]))) {
+    throw new RemedyError(400, "DATE_OUT_OF_RANGE", "日期超出可查询范围（1900–2100）");
+  }
+  return almanacForDateString(rawDate);
+}
 
 export const tianshiController = {
-  getSession(_req: Request, res: Response): void {
-    const items = buildPublicSession();
+  getCatalog(_req: Request, res: Response): void {
     res.json({
-      total: items.length,
       domains: DOMAIN_ORDER.map((domain) => ({
         domain,
         label: DOMAIN_LABELS[domain],
         total: TIANSHI_ITEMS.filter((item) => item.domain === domain).length,
       })),
-      items,
+      total: TIANSHI_ITEMS.length,
     });
   },
 
-  submitAnswers(req: Request, res: Response): void {
-    const raw = (req.body as { answers?: unknown } | undefined)?.answers;
-    if (!Array.isArray(raw)) {
-      res.status(400).json({ error: "answers 必须是数组" });
-      return;
+  /** 组卷：创建会话并返回题面与一次性凭证。 */
+  async createSession(req: Request, res: Response): Promise<void> {
+    try {
+      const created = await createSession({ ownerKey: ownerKeyOf(req) });
+      res.status(201).json(created);
+    } catch (error) {
+      respondError(res, error, "组卷失败");
     }
-    if (raw.length > MAX_ANSWERS) {
-      res.status(400).json({ error: "提交的作答条数超出上限" });
-      return;
-    }
+  },
 
-    const answers: SubmittedAnswer[] = [];
-    for (const entry of raw) {
-      if (!entry || typeof entry !== "object") continue;
-      const itemId = (entry as { itemId?: unknown }).itemId;
-      const optionId = (entry as { optionId?: unknown }).optionId;
-      if (typeof itemId !== "string" || typeof optionId !== "string") continue;
-      if (itemId.length > 64 || optionId.length > 8) continue;
-      answers.push({ itemId, optionId });
+  /** 恢复会话：带同一凭证返回同一份卷子。 */
+  async getSession(req: Request, res: Response): Promise<void> {
+    try {
+      const view = await getSessionView(String(req.params.sessionId || ""), readToken(req));
+      res.json(view);
+    } catch (error) {
+      respondError(res, error, "会话读取失败");
     }
+  },
 
-    const report = diagnose(answers);
-    res.json({ report });
+  /** 判分：返回完整报告与（登录用户）累计掌握度。 */
+  async submitAnswers(req: Request, res: Response): Promise<void> {
+    try {
+      const body = (req.body || {}) as { answers?: unknown; sessionId?: unknown; token?: unknown };
+      const result = await submitSession({
+        sessionId: typeof body.sessionId === "string" ? body.sessionId : String(req.params.sessionId || ""),
+        token: readToken(req),
+        rawAnswers: body.answers,
+        ownerKey: ownerKeyOf(req),
+      });
+      res.json(result);
+    } catch (error) {
+      respondError(res, error, "提交失败");
+    }
+  },
+
+  /** 已提交会话的报告：刷新页面或分享结果时用。 */
+  async getReport(req: Request, res: Response): Promise<void> {
+    try {
+      const report = await getSessionReport(String(req.params.sessionId || ""), readToken(req));
+      res.json({ report });
+    } catch (error) {
+      respondError(res, error, "报告读取失败");
+    }
+  },
+
+  /** 动画舞台：把六个知识域的动画数据一次给全（前端不做天文计算）。 */
+  getStage(req: Request, res: Response): void {
+    const rawDate = typeof req.query.date === "string" ? req.query.date.trim() : "";
+    try {
+      const almanac = rawDate ? parseAlmanacDate(rawDate) : almanacToday();
+      const jd = rawDate
+        ? observingJdForDateString(rawDate)
+        : observingJdForDateString(almanac.dateString);
+      res.json({ almanac, stage: buildStageBundle(jd) });
+    } catch (error) {
+      respondError(res, error, "动画数据生成失败");
+    }
   },
 
   getAlmanac(req: Request, res: Response): void {
@@ -63,14 +139,11 @@ export const tianshiController = {
       }
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate);
       if (!match) {
-        res.status(400).json({ error: "日期格式应为 YYYY-MM-DD" });
+        res.status(400).json({ error: "日期格式应为 YYYY-MM-DD", code: "BAD_DATE" });
         return;
       }
-      const year = Number(match[1]);
-      const month = Number(match[2]);
-      const day = Number(match[3]);
-      if (!isValidCivilDate(year, month, day)) {
-        res.status(400).json({ error: "日期超出可查询范围（1900–2100）" });
+      if (!isValidCivilDate(Number(match[1]), Number(match[2]), Number(match[3]))) {
+        res.status(400).json({ error: "日期超出可查询范围（1900–2100）", code: "DATE_OUT_OF_RANGE" });
         return;
       }
       res.json({ almanac: almanacForDateString(rawDate) });
@@ -80,19 +153,57 @@ export const tianshiController = {
   },
 
   getCard(req: Request, res: Response): void {
-    const cardId = String(req.params.cardId || "");
-    const card = getKnowledgeCard(cardId);
+    const card = getKnowledgeCard(String(req.params.cardId || ""));
     if (!card) {
-      res.status(404).json({ error: "知识卡不存在" });
+      res.status(404).json({ error: "知识卡不存在", code: "CARD_NOT_FOUND" });
       return;
     }
     res.json({ card });
   },
 
-  getCatalog(_req: Request, res: Response): void {
-    res.json({
-      domains: DOMAIN_ORDER.map((domain) => ({ domain, label: DOMAIN_LABELS[domain] })),
-      total: TIANSHI_ITEMS.length,
-    });
+  /** 补救：知识卡 + 由内核现算的动画参数。 */
+  getRemedy(req: Request, res: Response): void {
+    try {
+      const date = typeof req.query.date === "string" ? req.query.date.trim() : undefined;
+      const misconceptionId =
+        typeof req.query.misconception === "string" ? req.query.misconception.trim() : undefined;
+      const remedy = buildRemedy({ cardId: String(req.params.cardId || ""), date, misconceptionId });
+      res.json(remedy);
+    } catch (error) {
+      respondError(res, error, "知识卡加载失败");
+    }
+  },
+
+  /** AI 追问：登录 + 同意门禁之后才会走到这里。 */
+  async ask(req: Request, res: Response): Promise<void> {
+    try {
+      const body = (req.body || {}) as { cardId?: unknown; question?: unknown; date?: unknown; misconception?: unknown };
+      const cardId = typeof body.cardId === "string" ? body.cardId : "";
+      const date = typeof body.date === "string" ? body.date : undefined;
+      const misconceptionId = typeof body.misconception === "string" ? body.misconception : undefined;
+      const remedy = buildRemedy({ cardId, date, misconceptionId });
+      const result = await askAboutCard({
+        cardId,
+        question: typeof body.question === "string" ? body.question : "",
+        remedy,
+      });
+      res.json(result);
+    } catch (error) {
+      respondError(res, error, "AI 讲解失败");
+    }
+  },
+
+  /** 掌握的误概念：只对登录用户开放。 */
+  async getMastery(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerKey = ownerKeyOf(req);
+      if (!ownerKey) {
+        res.status(401).json({ error: "未登录", code: "UNAUTHENTICATED" });
+        return;
+      }
+      res.json({ items: await getMastery(ownerKey) });
+    } catch (error) {
+      respondError(res, error, "掌握度读取失败");
+    }
   },
 };
