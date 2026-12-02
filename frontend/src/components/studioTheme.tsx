@@ -152,52 +152,45 @@ export type InfoTone = 'teal' | 'amber' | 'rose' | 'slate' | 'emerald' | 'sky' |
 
 const toneClasses: Record<
   InfoTone,
-  { accent: string; icon: string; badge: string; text: string; button: string }
+  { icon: string; badge: string; text: string; button: string }
 > = {
   teal: {
-    accent: 'bg-teal-500',
     icon: 'bg-teal-50 text-teal-700 ring-teal-100',
     badge: 'border-teal-200 bg-teal-50 text-teal-700',
     text: 'text-teal-700',
     button: 'bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-teal-500',
   },
   amber: {
-    accent: 'bg-amber-500',
     icon: 'bg-amber-50 text-amber-700 ring-amber-100',
     badge: 'border-amber-200 bg-amber-50 text-amber-700',
     text: 'text-amber-700',
     button: 'bg-amber-600 text-white hover:bg-amber-700 focus-visible:ring-amber-500',
   },
   rose: {
-    accent: 'bg-rose-500',
     icon: 'bg-rose-50 text-rose-700 ring-rose-100',
     badge: 'border-rose-200 bg-rose-50 text-rose-700',
     text: 'text-rose-700',
     button: 'bg-rose-700 text-white hover:bg-rose-800 focus-visible:ring-rose-500',
   },
   slate: {
-    accent: 'bg-slate-500',
     icon: 'bg-slate-100 text-slate-700 ring-slate-200',
     badge: 'border-slate-200 bg-slate-100 text-slate-700',
     text: 'text-slate-700',
     button: 'bg-slate-900 text-white hover:bg-slate-800 focus-visible:ring-slate-400',
   },
   emerald: {
-    accent: 'bg-emerald-500',
     icon: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
     badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     text: 'text-emerald-700',
     button: 'bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:ring-emerald-500',
   },
   sky: {
-    accent: 'bg-sky-500',
     icon: 'bg-sky-50 text-sky-700 ring-sky-100',
     badge: 'border-sky-200 bg-sky-50 text-sky-700',
     text: 'text-sky-700',
     button: 'bg-sky-700 text-white hover:bg-sky-800 focus-visible:ring-sky-500',
   },
   violet: {
-    accent: 'bg-violet-500',
     icon: 'bg-violet-50 text-violet-700 ring-violet-100',
     badge: 'border-violet-200 bg-violet-50 text-violet-700',
     text: 'text-violet-700',
@@ -230,7 +223,6 @@ export const InfoQueryHero: React.FC<{
 
   return (
     <section className={studioHeroCardClassName}>
-      <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${classes.accent}`} />
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-3xl">
           {/* 眉标是 inline-flex：长文案（中文长串 + 0.28em 字距）不会自己换行，会冲出卡片。 */}
