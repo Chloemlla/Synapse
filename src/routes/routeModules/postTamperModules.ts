@@ -822,12 +822,12 @@ export const postTamperRouteModules: RouteModule[] = [
     authPolicy: {
       mode: "mixed",
       handlers: ["authenticateToken"],
-      note: "组卷/判分/黄历/知识卡/补救对匿名开放（optionalAuthenticateToken 只用于识别登录用户并回写误概念掌握度）；/ask 与 /mastery 在路由上强制 authenticateToken，/ask 另挂 requireFeatureConsent('tianshi-ai')。",
+      note: "组卷/判分/黄历/知识卡/年历/日历订阅对匿名开放（optionalAuthenticateToken 只用于识别登录用户并回写误概念掌握度）；/ask 与 /mastery 在路由上强制 authenticateToken，/ask 另挂 requireFeatureConsent('tianshi-ai')。",
     },
     rateLimitPolicy: {
       mode: "route",
       limiters: ["tianshiLimiter", "tianshiAnswerLimiter", "tianshiAskLimiter"],
-      note: "读接口共用 tianshiLimiter（IP + 匿名指纹双桶）；提交作答走更紧的 tianshiAnswerLimiter；AI 追问走 tianshiAskLimiter（按账号计，路由上已要求登录）。",
+      note: "读接口（含 /terms 与 /calendar.ics）共用 tianshiLimiter（IP + 匿名指纹双桶）；提交作答走更紧的 tianshiAnswerLimiter；AI 追问走 tianshiAskLimiter（按账号计，路由上已要求登录）。",
     },
   },
   {

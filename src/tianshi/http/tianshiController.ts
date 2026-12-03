@@ -10,7 +10,7 @@
 import type { Request, Response } from "express";
 import { TIANSHI_ITEMS } from "../bank/items";
 import { DOMAIN_LABELS, DOMAIN_ORDER } from "../bank/types";
-import { getKnowledgeCard } from "../bank/cards";
+import { getKnowledgeCard, KNOWLEDGE_CARDS } from "../bank/cards";
 import { almanacForDateString, almanacToday, isValidCivilDate, observingJdForDateString } from "../kernel";
 import {
   createRetestSession,
@@ -22,6 +22,7 @@ import {
   TianshiSessionError,
 } from "../services/sessionService";
 import { buildRemedy, RemedyError } from "../services/remedyService";
+import { buildIcsCalendar, buildYearCalendar } from "../services/calendarService";
 import { buildStageBundle } from "../services/animationService";
 import { TIANSHI_MODES, type TianshiMode } from "../diagnosis/adaptive";
 import { askAboutCard, explainWithOwnWords, TianshiAskError } from "../services/askService";
@@ -49,6 +50,18 @@ function readToken(req: Request): string {
   if (header) return header;
   const body = (req.body as { token?: unknown } | undefined)?.token;
   return typeof body === "string" ? body.trim() : "";
+}
+
+/** 年历只接受内核承诺的 1900–2100；越界一律 400，不做静默截断。 */
+function parseCalendarYear(rawYear: string): number | null {
+  if (!/^\d{4}$/.test(rawYear)) return null;
+  const year = Number(rawYear);
+  return year >= 1900 && year <= 2100 ? year : null;
+}
+
+function currentBeijingYear(): number {
+  // 与内核同一口径：北京民用年，而不是宿主时区。
+  return Number(almanacToday().dateString.slice(0, 4));
 }
 
 function parseAlmanacDate(rawDate: string) {
@@ -180,6 +193,54 @@ export const tianshiController = {
       res.json({ almanac: almanacForDateString(rawDate) });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : "日期无法解析" });
+    }
+  },
+
+  /** 知识库目录：只给标题与一句话摘要，正文与动画仍走补救接口。 */
+  getCards(_req: Request, res: Response): void {
+    res.json({
+      cards: KNOWLEDGE_CARDS.map((card) => ({
+        id: card.id,
+        title: card.title,
+        summary: card.summary,
+        sources: card.sources,
+        animation: card.animation || null,
+      })),
+    });
+  },
+
+  /** 某一公历年的节气与朔望年表。 */
+  getYearCalendar(req: Request, res: Response): void {
+    const rawYear = typeof req.query.year === "string" ? req.query.year.trim() : "";
+    const year = rawYear ? parseCalendarYear(rawYear) : currentBeijingYear();
+    if (year === null) {
+      res.status(400).json({ error: "年份超出可查询范围（1900–2100）", code: "YEAR_OUT_OF_RANGE" });
+      return;
+    }
+    try {
+      res.json(buildYearCalendar(year));
+    } catch (error) {
+      respondError(res, error, "年历生成失败");
+    }
+  },
+
+  /** 节气与朔望的日历订阅源（iCalendar）。 */
+  getCalendarFeed(req: Request, res: Response): void {
+    const rawYear = typeof req.query.year === "string" ? req.query.year.trim() : "";
+    const year = rawYear ? parseCalendarYear(rawYear) : currentBeijingYear();
+    if (year === null) {
+      res.status(400).json({ error: "年份超出可查询范围（1900–2100）", code: "YEAR_OUT_OF_RANGE" });
+      return;
+    }
+    try {
+      const feed = buildIcsCalendar(year);
+      // 纯函数输出：同一年的结果完全一致，允许浏览器与日历客户端缓存一天。
+      res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+      res.setHeader("Content-Disposition", `inline; filename="tianshi-${year}.ics"`);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.send(feed);
+    } catch (error) {
+      respondError(res, error, "日历生成失败");
     }
   },
 

@@ -126,7 +126,7 @@ export function MoonPhasePanel({
             </div>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-700">今日月相</p>
+            <p className="text-[11px] font-semibold tracking-[0.24em] text-sky-700">这一天的月相</p>
             <p className="mt-1 break-words text-2xl font-semibold text-slate-900">{phaseName}</p>
             <p className="mt-1 text-sm text-slate-600">
               照亮 {(illumination * 100).toFixed(1)}%

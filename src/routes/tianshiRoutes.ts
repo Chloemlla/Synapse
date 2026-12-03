@@ -10,8 +10,8 @@ const router = express.Router();
 /**
  * 「天时」中国时间文化测评。
  *
- * 匿名可玩是产品前提（3 分钟快测就能拿到误概念画像），所以组卷/判分/黄历/知识卡
- * 全部免登录；只有**要花上游额度**的 AI 追问与**跨设备累计**的掌握度要求登录。
+ * 匿名可玩是产品前提（3 分钟快测就能拿到误概念画像），所以组卷/判分/黄历/知识卡/
+ * 年历/日历订阅全部免登录；只有**要花上游额度**的 AI 追问与**跨设备累计**的掌握度要求登录。
  * 登录是可选的：`optionalAuthenticateToken` 识别出用户后才回写掌握度，匿名照常可用。
  */
 
@@ -174,6 +174,59 @@ router.get("/stage", tianshiLimiter, tianshiController.getStage);
  *         description: 日期无法解析或超出 1900–2100
  */
 router.get("/almanac", tianshiLimiter, tianshiController.getAlmanac);
+
+/**
+ * @openapi
+ * /tianshi/cards:
+ *   get:
+ *     summary: 知识库目录（标题、一句话摘要与出处）
+ *     responses:
+ *       200:
+ *         description: 全部知识卡的目录项
+ */
+router.get("/cards", tianshiLimiter, tianshiController.getCards);
+
+/**
+ * @openapi
+ * /tianshi/terms:
+ *   get:
+ *     summary: 某一公历年的二十四节气与每次朔、望的时刻
+ *     parameters:
+ *       - in: query
+ *         name: year
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1900
+ *           maximum: 2100
+ *     responses:
+ *       200:
+ *         description: 年历（节气按交节时刻升序，朔望按发生时刻升序）
+ *       400:
+ *         description: 年份超出 1900–2100
+ */
+router.get("/terms", tianshiLimiter, tianshiController.getYearCalendar);
+
+/**
+ * @openapi
+ * /tianshi/calendar.ics:
+ *   get:
+ *     summary: 节气与朔望的 iCalendar 订阅源
+ *     parameters:
+ *       - in: query
+ *         name: year
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1900
+ *           maximum: 2100
+ *     responses:
+ *       200:
+ *         description: text/calendar 文本（可直接导入手机/电脑日历）
+ *       400:
+ *         description: 年份超出 1900–2100
+ */
+router.get("/calendar.ics", tianshiLimiter, tianshiController.getCalendarFeed);
 
 /**
  * @openapi

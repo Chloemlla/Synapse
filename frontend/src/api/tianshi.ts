@@ -162,6 +162,39 @@ export interface TianshiExplainResult {
   provider: { model: string } | null;
 }
 
+/** 知识库目录项：正文与动画参数仍走补救接口。 */
+export interface TianshiCardSummary {
+  id: string;
+  title: string;
+  summary: string;
+  sources: string[];
+  animation: 'moon' | 'solar-ring' | 'gnomon' | 'dipper' | null;
+}
+
+export interface TianshiCalendarMoment {
+  dateString: string;
+  timeString: string;
+  isoUtc: string;
+}
+
+export interface TianshiTermEntry extends TianshiCalendarMoment {
+  name: string;
+  angle: number;
+  isMajor: boolean;
+}
+
+export interface TianshiMoonMoment extends TianshiCalendarMoment {
+  lunarMonthName: string;
+  lunarYear: number;
+}
+
+export interface TianshiYearCalendar {
+  year: number;
+  terms: TianshiTermEntry[];
+  newMoons: TianshiMoonMoment[];
+  fullMoons: TianshiCalendarMoment[];
+}
+
 export interface TianshiMasteryItem {
   id: string;
   label: string;
@@ -252,6 +285,26 @@ export const tianshiApi = {
   }): Promise<TianshiExplainResult> {
     const response = await api.post(`${BASE}/explain`, input);
     return response.data as TianshiExplainResult;
+  },
+
+  async getCards(): Promise<TianshiCardSummary[]> {
+    const response = await api.get(`${BASE}/cards`);
+    return (response.data as { cards: TianshiCardSummary[] }).cards;
+  },
+
+  async getYearCalendar(year: number): Promise<TianshiYearCalendar> {
+    const response = await api.get(`${BASE}/terms`, { params: { year } });
+    return response.data as TianshiYearCalendar;
+  },
+
+  /**
+   * 日历订阅源是 text/calendar，不是 JSON。
+   * 走共享 axios 实例（而不是手拼 <a href>）：API 基址在不同部署下不同，
+   * 直连相对路径会在开发态（前端 3001 / 后端 3000）指向错误的主机。
+   */
+  async getCalendarFeed(year: number): Promise<Blob> {
+    const response = await api.get(`${BASE}/calendar.ics`, { params: { year }, responseType: 'blob' });
+    return response.data as Blob;
   },
 
   async getMastery(): Promise<TianshiMasteryItem[]> {

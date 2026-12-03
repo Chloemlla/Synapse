@@ -4,7 +4,7 @@ import type { IconType } from 'react-icons';
 import { FaArrowRight, FaLightbulb, FaMoon, FaPaperPlane, FaSun, FaSyncAlt } from 'react-icons/fa';
 import { cn } from '../../utils/cn';
 import { getBackendErrorMessage } from '../../utils/backendError';
-import { InfoBadge, InfoPanel, InfoSectionTitle, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
+import { InfoBadge, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 import { StudioErrorNote, StudioLoadingState } from '../studioFeedback';
 import { tianshiApi, type TianshiExplainResult, type TianshiRemedy } from '../../api/tianshi';
 import { MoonPhasePanel } from './MoonPhasePanel';
@@ -14,6 +14,7 @@ import { ShichenClock } from './ShichenClock';
 import { LunarCalendarPanel } from './LunarCalendarPanel';
 import { Gnomon } from './Gnomon';
 import { Dipper } from './Dipper';
+import { TianshiChapter, TianshiRule, tianshiPaperClassName, tianshiSerifFont } from './theme';
 
 export interface TianshiRemedyProps {
   cardId: string;
@@ -128,13 +129,13 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
   }, [remedy, question]);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
-      <InfoPanel>
-        <InfoSectionTitle
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6 scroll-mt-24">
+      <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+        <TianshiChapter
+          index="补"
           title={remedy?.card.title || '补救知识卡'}
           description={remedy?.card.summary || '正在按当前日期计算动画参数…'}
           icon={FaLightbulb}
-          tone="emerald"
           action={
             <div className="flex flex-wrap gap-2">
               <button type="button" className={studioSecondaryButtonClassName} onClick={() => void load()} disabled={loading}>
@@ -261,26 +262,33 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <InfoBadge tone="amber">你命中的误解</InfoBadge>
-                    <span className="text-xs text-amber-700">{remedy.misconception.id}</span>
+                    <span className="text-[10px] tracking-[0.14em] text-amber-700">{remedy.misconception.id}</span>
                   </div>
                   <p className="mt-2 break-words text-sm font-semibold text-amber-900">{remedy.misconception.label}</p>
                   <p className="mt-1 break-words text-xs leading-6 text-amber-800">{remedy.misconception.correction}</p>
                 </div>
               )}
 
-              <p className="break-words text-sm leading-7 text-slate-700">{remedy.card.body}</p>
-              <p className="break-words text-xs text-slate-500">出处：{remedy.card.sources.join('；')}</p>
+              <p
+                className="break-words text-sm leading-7 text-slate-700"
+                style={{ fontFamily: tianshiSerifFont }}
+              >
+                {remedy.card.body}
+              </p>
+              <p className="break-words text-[11px] text-slate-400">出处：{remedy.card.sources.join('；')}</p>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <TianshiRule />
+
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <FaPaperPlane className="h-3.5 w-3.5 text-sky-600" />
                   还不懂？就着这条知识卡问
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  讲解里的日期、月相、节气数值全部来自内核，模型只负责解释。需要未登录即可用的完整对话，可以转到 LibreChat。
+                <p className="text-[11px] leading-5 text-slate-500">
+                  讲解里的日期、月相、节气数值全部来自内核，模型只负责解释。需要更长的对话，可以转到 LibreChat。
                 </p>
 
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     value={question}
                     onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
@@ -293,7 +301,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                   />
                   <button
                     type="button"
-                    className={studioPrimaryButtonClassName}
+                    className={cn(studioPrimaryButtonClassName, 'shrink-0')}
                     onClick={() => void submitQuestion()}
                     disabled={asking || !question.trim()}
                   >
@@ -301,31 +309,29 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                   </button>
                 </div>
 
-                {askError && <StudioErrorNote className="mt-3">{askError}</StudioErrorNote>}
+                {askError && <StudioErrorNote>{askError}</StudioErrorNote>}
 
                 {answer && (
-                  <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
+                  <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
                     <p className="whitespace-pre-wrap break-words">{answer}</p>
                   </div>
                 )}
 
-                <a
-                  href={libreChatHref}
-                  className={cn(studioSecondaryButtonClassName, 'mt-3 inline-flex')}
-                >
+                <a href={libreChatHref} className={cn(studioSecondaryButtonClassName, 'inline-flex')}>
                   <FaArrowRight className="h-3 w-3" />
                   转到 LibreChat 继续问
                 </a>
+              </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <FaSyncAlt className="h-3.5 w-3.5 text-emerald-600" />
                   用自己的话讲一遍
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
+                <p className="text-[11px] leading-5 text-slate-500">
                   检验自己是不是真懂：模型只判定你讲对了没有，不替你讲。判定需要登录并同意相关条款。
                 </p>
-                <div className="mt-3 flex flex-col gap-2">
+                <div className="flex flex-col gap-2">
                   <textarea
                     value={explainText}
                     onChange={(event) => setExplainText(event.target.value.slice(0, 300))}
@@ -344,10 +350,10 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                   </button>
                 </div>
 
-                {explainError && <StudioErrorNote className="mt-3">{explainError}</StudioErrorNote>}
+                {explainError && <StudioErrorNote>{explainError}</StudioErrorNote>}
 
                 {explainResult && (
-                  <div className="mt-3 space-y-2">
+                  <div className="space-y-2">
                     <InfoBadge tone={explainResult.verdict === 'understood' ? 'emerald' : explainResult.verdict === 'partial' ? 'amber' : 'rose'}>
                       {explainResult.verdict === 'understood'
                         ? '抓到了核心机制'
@@ -358,11 +364,11 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     <p className="text-sm leading-6 text-slate-700">{explainResult.note}</p>
                     {explainResult.missing.length > 0 && (
                       <div>
-                        <p className="text-xs font-semibold text-slate-500">还没讲到的环节</p>
+                        <p className="text-[11px] font-semibold text-slate-500">还没讲到的环节</p>
                         <ul className="mt-1 space-y-1">
                           {explainResult.missing.map((item) => (
                             <li key={item} className="flex gap-2 text-xs leading-5 text-slate-600">
-                              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
                               <span className="min-w-0 break-words">{item}</span>
                             </li>
                           ))}
@@ -371,7 +377,6 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     )}
                   </div>
                 )}
-              </div>
               </div>
 
               <div className="grid gap-2 sm:grid-cols-3">
@@ -382,7 +387,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
             </div>
           </div>
         )}
-      </InfoPanel>
+      </section>
     </motion.div>
   );
 }
@@ -390,11 +395,13 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
 function MiniStat({ icon: Icon, label, value }: { icon: IconType; label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
-      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+      <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] text-slate-400">
         <Icon className="h-3 w-3" />
         {label}
       </p>
-      <p className="mt-1 break-words text-xs text-slate-700">{value}</p>
+      <p className="mt-1 break-words text-xs text-slate-700" style={{ fontFamily: tianshiSerifFont }}>
+        {value}
+      </p>
     </div>
   );
 }

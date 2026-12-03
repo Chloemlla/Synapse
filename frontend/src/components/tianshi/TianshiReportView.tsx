@@ -1,12 +1,27 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FaCheckCircle, FaCompass, FaDownload, FaLightbulb, FaRedo, FaStar, FaTimesCircle } from 'react-icons/fa';
+import {
+  FaCheckCircle,
+  FaCompass,
+  FaDownload,
+  FaLightbulb,
+  FaRedo,
+  FaTimesCircle,
+} from 'react-icons/fa';
 import { cn } from '../../utils/cn';
-import { InfoBadge, InfoMetricCard, InfoPanel, InfoSectionTitle, studioPrimaryButtonClassName, studioSecondaryButtonClassName, studioTileClassName } from '../studioTheme';
+import { InfoBadge, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 import { StudioErrorNote } from '../studioFeedback';
 import type { TianshiAlmanac, TianshiReport } from '../../api/tianshi';
 import { TianshiRadar } from './TianshiRadar';
 import { ShareCard } from './ShareCard';
+import {
+  TianshiRule,
+  tianshiGhostButtonClassName,
+  tianshiInsetClassName,
+  tianshiPaperClassName,
+  tianshiSerifFont,
+  tianshiSunkClassName,
+} from './theme';
 
 export interface TianshiReportViewProps {
   report: TianshiReport;
@@ -23,6 +38,24 @@ export interface TianshiReportViewProps {
   repeatItemIds?: string[];
 }
 
+function Stat({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: 'ink' | 'rose' | 'amber' }) {
+  const toneClass =
+    tone === 'rose'
+      ? 'border-rose-200 bg-rose-50/70 text-rose-800'
+      : tone === 'amber'
+        ? 'border-amber-200 bg-amber-50/70 text-amber-800'
+        : 'border-slate-200 bg-slate-50/70 text-slate-800';
+  return (
+    <div className={cn('flex flex-col justify-between gap-2 rounded-2xl border px-4 py-3', toneClass)}>
+      <p className="text-[10px] font-semibold tracking-[0.2em] opacity-70">{label}</p>
+      <p className="text-3xl font-semibold leading-none" style={{ fontFamily: tianshiSerifFont }}>
+        {value}
+      </p>
+      <p className="text-[11px] opacity-70">{detail}</p>
+    </div>
+  );
+}
+
 export function TianshiReportView({
   report,
   almanac,
@@ -34,19 +67,23 @@ export function TianshiReportView({
   isRetest = false,
   repeatItemIds = [],
 }: TianshiReportViewProps) {
-  const repeatSet = new Set(repeatItemIds);
+  const repeatSet = useMemo(() => new Set(repeatItemIds), [repeatItemIds]);
   const shareRef = useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [showShare, setShowShare] = useState(false);
+  const [onlyWrong, setOnlyWrong] = useState(false);
 
-  const confirmed = report.misconceptions.filter((item) => item.status === 'confirmed');
-  const suspected = report.misconceptions.filter((item) => item.status === 'suspected');
+  const confirmed = useMemo(() => report.misconceptions.filter((item) => item.status === 'confirmed'), [report.misconceptions]);
+  const suspected = useMemo(() => report.misconceptions.filter((item) => item.status === 'suspected'), [report.misconceptions]);
+  const accuracyPercent = Math.round(report.accuracy * 100);
 
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') return '/tianshi';
     return `${window.location.origin}/tianshi`;
   }, []);
+
+  const visibleResults = onlyWrong ? report.results.filter((result) => !result.correct) : report.results;
 
   const exportPng = useCallback(async () => {
     if (!shareRef.current) return;
@@ -67,54 +104,42 @@ export function TianshiReportView({
     }
   }, [report.correct, report.total]);
 
-  const accuracyPercent = Math.round(report.accuracy * 100);
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
+      {isRetest && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs leading-5 text-amber-800">
+          这是变式复测的结果。对照上一份报告，看命中的误解是否减少；沿用原题的题目标了「原题重复」。
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-3">
-        <InfoMetricCard
-          label="正确率"
-          value={`${accuracyPercent}%`}
-          detail={`${report.correct} / ${report.total} 题`}
-          icon={FaStar}
-          tone="sky"
-        />
-        <InfoMetricCard
-          label="确认误解"
-          value={confirmed.length}
-          detail="两个题面都命中"
-          icon={FaTimesCircle}
-          tone="rose"
-        />
-        <InfoMetricCard
-          label="疑似误解"
-          value={suspected.length}
-          detail="只命中一次"
-          icon={FaLightbulb}
-          tone="amber"
-        />
+        <Stat label="正确率" value={`${accuracyPercent}%`} detail={`${report.correct} / ${report.total} 题`} tone="ink" />
+        <Stat label="确认误解" value={String(confirmed.length)} detail="两个题面都命中" tone="rose" />
+        <Stat label="疑似误解" value={String(suspected.length)} detail="只命中一次" tone="amber" />
       </div>
 
+      <TianshiRule />
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className={cn(studioTileClassName, 'p-4')}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">五维掌握度</p>
+        <div className={cn(tianshiPaperClassName, 'p-4')}>
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.2em] text-slate-400">五域掌握度</p>
           <TianshiRadar data={report.byDomain} />
         </div>
 
-        <div className={cn(studioTileClassName, 'space-y-3 p-4')}>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">分域明细</p>
+        <div className={cn(tianshiPaperClassName, 'space-y-3 p-4')}>
+          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">分域明细</p>
           {report.byDomain.map((domain) => {
             const ratio = domain.total ? domain.correct / domain.total : 0;
             return (
               <div key={domain.domain} className="space-y-1">
-                <div className="flex items-center justify-between text-xs text-slate-600">
-                  <span>{domain.label}</span>
-                  <span>
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                  <span className="min-w-0 truncate">{domain.label}</span>
+                  <span className="shrink-0 tabular-nums">
                     {domain.correct} / {domain.total}
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-sky-500" style={{ width: `${ratio * 100}%` }} />
+                  <div className="h-full rounded-full bg-slate-900" style={{ width: `${ratio * 100}%` }} />
                 </div>
               </div>
             );
@@ -133,31 +158,46 @@ export function TianshiReportView({
       </div>
 
       <div className="space-y-2.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">误概念画像</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">误概念画像</p>
+          <p className="text-[11px] text-slate-400">按影响面排序；先补确认项，再看疑似项</p>
+        </div>
+
         {report.misconceptions.length === 0 && (
-          <div className={cn(studioTileClassName, 'p-4 text-sm text-slate-600')}>
+          <div className={cn(tianshiSunkClassName, 'p-4 text-sm leading-6 text-slate-600')}>
             这一轮没有命中已登记的误概念。可以再做一遍，或者看下面的逐题回顾。
           </div>
         )}
-        {report.misconceptions.map((finding) => (
+
+        {report.misconceptions.map((finding, findingIndex) => (
           <motion.div
             key={finding.id}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className={cn(studioTileClassName, 'p-4')}
+            transition={{ delay: Math.min(findingIndex * 0.03, 0.24) }}
+            className={cn(tianshiPaperClassName, 'p-4')}
           >
             <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-2xl border border-slate-300 text-[11px] font-semibold text-slate-500"
+                style={{ fontFamily: tianshiSerifFont }}
+                aria-hidden
+              >
+                {findingIndex + 1}
+              </span>
               <InfoBadge tone={finding.status === 'confirmed' ? 'rose' : 'amber'}>
                 {finding.status === 'confirmed' ? '确认' : '疑似'}
               </InfoBadge>
-              <span className="text-xs text-slate-500">{finding.id}</span>
+              <span className="text-[10px] tracking-[0.14em] text-slate-400">{finding.id}</span>
               {mastery?.[finding.id] && (
-                <span className="text-xs text-slate-400">
+                <span className="text-[11px] text-slate-400">
                   累计：确认 {mastery[finding.id].confirmed} 次 / 疑似 {mastery[finding.id].suspected} 次
                 </span>
               )}
             </div>
-            <p className="mt-2 break-words text-sm font-semibold text-slate-900">{finding.label}</p>
+            <p className="mt-2 break-words text-sm font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
+              {finding.label}
+            </p>
             <p className="mt-1 break-words text-xs leading-6 text-slate-600">{finding.correction}</p>
             <button
               type="button"
@@ -172,9 +212,24 @@ export function TianshiReportView({
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">逐题回顾</p>
-        {report.results.map((result) => (
-          <details key={result.itemId} className={cn(studioTileClassName, 'p-4')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">逐题回顾</p>
+          <button
+            type="button"
+            className={tianshiGhostButtonClassName}
+            onClick={() => setOnlyWrong((value) => !value)}
+            aria-pressed={onlyWrong}
+          >
+            {onlyWrong ? '看全部题' : `只看错题（${report.results.filter((item) => !item.correct).length}）`}
+          </button>
+        </div>
+
+        {visibleResults.length === 0 && (
+          <div className={cn(tianshiSunkClassName, 'p-4 text-sm text-slate-600')}>没有错题，这一轮全对。</div>
+        )}
+
+        {visibleResults.map((result) => (
+          <details key={result.itemId} className={cn(tianshiSunkClassName, 'p-4')}>
             <summary className="flex cursor-pointer list-none items-start gap-2 text-sm font-medium text-slate-800">
               {result.correct ? (
                 <FaCheckCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -217,30 +272,39 @@ export function TianshiReportView({
             {retestBusy ? '正在组卷…' : '针对这些误解做 10 题复测'}
           </button>
         )}
-        <button type="button" className={isRetest ? studioPrimaryButtonClassName : studioSecondaryButtonClassName} onClick={onRestart}>
+        <button
+          type="button"
+          className={isRetest ? studioPrimaryButtonClassName : studioSecondaryButtonClassName}
+          onClick={onRestart}
+        >
           <FaRedo className="h-3.5 w-3.5" />
           {isRetest ? '完成复测，重新开始' : '再测一次'}
         </button>
-        <button type="button" className={studioSecondaryButtonClassName} onClick={() => setShowShare((v) => !v)}>
+        <button type="button" className={studioSecondaryButtonClassName} onClick={() => setShowShare((value) => !value)}>
           <FaCompass className="h-3.5 w-3.5" />
           {showShare ? '收起分享卡' : '生成分享卡'}
         </button>
       </div>
 
       {showShare && (
-        <InfoPanel>
-          <InfoSectionTitle
-            title="分享卡"
-            description="只包含正确率、误概念名称与当天日期，不含任何身份信息。"
-            icon={FaCompass}
-            tone="sky"
-            action={
-              <button type="button" className={studioSecondaryButtonClassName} onClick={() => void exportPng()} disabled={exporting}>
-                <FaDownload className="h-3 w-3" />
-                {exporting ? '导出中…' : '保存 PNG'}
-              </button>
-            }
-          />
+        <div className={cn(tianshiPaperClassName, 'p-5')}>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
+                分享卡
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">只包含正确率、误概念名称与当天日期，不含任何身份信息。</p>
+            </div>
+            <button
+              type="button"
+              className={tianshiGhostButtonClassName}
+              onClick={() => void exportPng()}
+              disabled={exporting}
+            >
+              <FaDownload className="h-3 w-3" />
+              {exporting ? '导出中…' : '保存 PNG'}
+            </button>
+          </div>
           {exportError && <StudioErrorNote className="mb-3">{exportError}</StudioErrorNote>}
           <div className="flex justify-center overflow-x-auto py-2">
             <ShareCard
@@ -257,8 +321,13 @@ export function TianshiReportView({
               shareUrl={shareUrl}
             />
           </div>
-        </InfoPanel>
+        </div>
       )}
+
+      <div className={cn(tianshiInsetClassName, 'text-[11px] leading-5 text-slate-500')}>
+        「确认」= 同一误解被两个不同题面都命中；「疑似」= 只命中一次。报告不按分数给人下结论，
+        只指出下一步该补哪一条。
+      </div>
     </div>
   );
 }

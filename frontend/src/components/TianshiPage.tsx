@@ -1,33 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  FaBookOpen,
   FaCalendarAlt,
-  FaChevronLeft,
   FaChevronRight,
   FaCompass,
-  FaLightbulb,
-  FaMoon,
+  FaPenNib,
   FaPlay,
   FaRedo,
   FaSeedling,
+  FaShieldAlt,
+  FaSnowflake,
+  FaSun,
 } from 'react-icons/fa';
 import { cn } from '../utils/cn';
 import { getBackendErrorMessage } from '../utils/backendError';
-import {
-  InfoBadge,
-  InfoPanel,
-  InfoQueryHero,
-  InfoQueryShell,
-  InfoSectionTitle,
-  studioFieldClassName,
-  studioPrimaryButtonClassName,
-  studioSecondaryButtonClassName,
-  studioTileClassName,
-} from './studioTheme';
+import { InfoBadge, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from './studioTheme';
 import { StudioErrorNote, StudioLoadingState } from './studioFeedback';
 import {
   tianshiApi,
-  type PublicTianshiItem,
   type TianshiAlmanac,
   type TianshiDomain,
   type TianshiMasteryItem,
@@ -41,11 +32,30 @@ import { TianshiStagePanel } from './tianshi/TianshiStagePanel';
 import { clampDateString } from './tianshi/scrub';
 import { TianshiReportView } from './tianshi/TianshiReportView';
 import { TianshiRemedy } from './tianshi/TianshiRemedy';
+import { TodayPanel } from './tianshi/TodayPanel';
+import { TianshiQuiz } from './tianshi/TianshiQuiz';
+import { KnowledgeLibrary } from './tianshi/KnowledgeLibrary';
+import { TermCalendar } from './tianshi/TermCalendar';
+import {
+  TianshiBackdrop,
+  TianshiChapter,
+  TianshiRule,
+  TianshiSeal,
+  TianshiTabs,
+  tianshiChipActiveClassName,
+  tianshiChipClassName,
+  tianshiChipIdleClassName,
+  tianshiGhostButtonClassName,
+  tianshiPageClassName,
+  tianshiPaperClassName,
+  tianshiSerifFont,
+  tianshiSunkClassName,
+} from './tianshi/theme';
 
 const STORAGE_KEY = 'tianshi.session.v1';
-const BATCH_SIZE = 10;
 
 type Phase = 'idle' | 'quiz' | 'report';
+type TabId = 'sky' | 'quiz' | 'learn';
 
 interface StoredSession {
   sessionId: string;
@@ -64,13 +74,17 @@ const DOMAIN_LABEL: Record<string, string> = {
   D5: '观象与生活',
 };
 
-const DOMAIN_TONE: Record<string, 'slate' | 'sky' | 'emerald' | 'amber' | 'rose'> = {
-  D1: 'sky',
-  D2: 'emerald',
-  D3: 'slate',
-  D4: 'amber',
-  D5: 'rose',
-};
+const TABS: Array<{ id: TabId; label: string; icon: typeof FaCompass; hint?: string }> = [
+  { id: 'sky', label: '观天象', icon: FaCompass, hint: '任意一天' },
+  { id: 'quiz', label: '试所学', icon: FaPenNib, hint: '误概念诊断' },
+  { id: 'learn', label: '补学识', icon: FaBookOpen, hint: '知识库' },
+];
+
+const MODE_OPTIONS: Array<{ key: TianshiMode; title: string; detail: string; hint: string; mark: string }> = [
+  { key: 'quick', title: '快测', detail: '10 题 · 约 3 分钟', hint: '五域各两题，先看看问题在哪', mark: '一' },
+  { key: 'standard', title: '标准诊断', detail: '50 题 · 约 8 分钟', hint: '完整误概念画像，推荐', mark: '二' },
+  { key: 'domain', title: '主题闯关', detail: '10 题 · 单域深入', hint: '只考一个知识域', mark: '三' },
+];
 
 function readStored(): StoredSession | null {
   try {
@@ -93,11 +107,17 @@ function writeStored(value: StoredSession | null): void {
   }
 }
 
+function ScrollHint({ children }: { children: React.ReactNode }) {
+  return <p className="text-[11px] leading-5 text-slate-400">{children}</p>;
+}
+
 export const TianshiPage: React.FC = () => {
   // —— 天象面板 ——
   const [almanac, setAlmanac] = useState<TianshiAlmanac | null>(null);
   const [stage, setStage] = useState<TianshiStage | null>(null);
   const [almanacDate, setAlmanacDate] = useState('');
+  // 服务端认定的「今天」：客户端时区可能已经是另一天，不能拿本地 Date 判。
+  const [todayString, setTodayString] = useState('');
   const [almanacLoading, setAlmanacLoading] = useState(true);
   const [almanacError, setAlmanacError] = useState<string | null>(null);
 
@@ -115,12 +135,16 @@ export const TianshiPage: React.FC = () => {
   const [modeDomain, setModeDomain] = useState<TianshiDomain>('D1');
   const [retestInfo, setRetestInfo] = useState<{ targets: string[]; repeatItemIds: string[] } | null>(null);
 
+  // —— 视图 ——
+  const [tab, setTab] = useState<TabId>('sky');
+
   // —— 掌握度（登录用户才有跨会话记录） ——
   const { isAuthenticated } = useAuth();
   const [masteryHistory, setMasteryHistory] = useState<TianshiMasteryItem[] | null>(null);
 
   // —— 补救 ——
   const [remedyTarget, setRemedyTarget] = useState<{ cardId: string; date: string; misconceptionId?: string } | null>(null);
+  const remedyRef = useRef<HTMLDivElement | null>(null);
 
   const loadAlmanac = useCallback(async (date?: string, options?: { syncInput?: boolean; silent?: boolean }) => {
     if (!options?.silent) setAlmanacLoading(true);
@@ -129,6 +153,7 @@ export const TianshiPage: React.FC = () => {
       const result = await tianshiApi.getStage(date);
       setAlmanac(result.almanac);
       setStage(result.stage);
+      if (!date) setTodayString(result.almanac.dateString);
       // 拖动过程中不要回写输入框：响应可能晚于用户的下一次拖动，会看到日期来回跳。
       if (options?.syncInput !== false) setAlmanacDate(result.almanac.dateString);
     } catch (error) {
@@ -228,6 +253,7 @@ export const TianshiPage: React.FC = () => {
           if (cancelled) return;
           setReport(restored);
           setPhase('report');
+          setTab('quiz');
           return;
         }
         const view = await tianshiApi.getSession(stored.sessionId, stored.token);
@@ -237,6 +263,7 @@ export const TianshiPage: React.FC = () => {
           if (cancelled) return;
           setReport(restored);
           setPhase('report');
+          setTab('quiz');
           return;
         }
         setSession({
@@ -254,6 +281,7 @@ export const TianshiPage: React.FC = () => {
         setAnswers(stored.answers);
         setIndex(Math.min(stored.index, Math.max(0, view.total - 1)));
         setPhase('quiz');
+        setTab('quiz');
         setResumeHint(true);
       } catch {
         writeStored(null);
@@ -264,31 +292,35 @@ export const TianshiPage: React.FC = () => {
     };
   }, []);
 
-  const startQuiz = useCallback(async (nextMode: TianshiMode = mode, nextDomain: TianshiDomain = modeDomain) => {
-    setBusy(true);
-    setQuizError(null);
-    try {
-      const created = await tianshiApi.createSession({
-        mode: nextMode,
-        ...(nextMode === 'domain' ? { domain: nextDomain } : {}),
-      });
-      setSession(created);
-      setAnswers({});
-      setIndex(0);
-      setReport(null);
-      setMastery(null);
-      setRemedyTarget(null);
-      setRetestInfo(null);
-      setPhase('quiz');
-      setResumeHint(false);
-      writeStored({ sessionId: created.sessionId, token: created.token, answers: {}, index: 0 });
-      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (error) {
-      setQuizError(getBackendErrorMessage(error, '组卷失败，请稍后再试'));
-    } finally {
-      setBusy(false);
-    }
-  }, [mode, modeDomain]);
+  const startQuiz = useCallback(
+    async (nextMode: TianshiMode = mode, nextDomain: TianshiDomain = modeDomain) => {
+      setBusy(true);
+      setQuizError(null);
+      try {
+        const created = await tianshiApi.createSession({
+          mode: nextMode,
+          ...(nextMode === 'domain' ? { domain: nextDomain } : {}),
+        });
+        setSession(created);
+        setAnswers({});
+        setIndex(0);
+        setReport(null);
+        setMastery(null);
+        setRemedyTarget(null);
+        setRetestInfo(null);
+        setPhase('quiz');
+        setTab('quiz');
+        setResumeHint(false);
+        writeStored({ sessionId: created.sessionId, token: created.token, answers: {}, index: 0 });
+        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (error) {
+        setQuizError(getBackendErrorMessage(error, '组卷失败，请稍后再试'));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [mode, modeDomain],
+  );
 
   /** 变式复测：按上一份卷子命中的误概念重新组卷。 */
   const startRetest = useCallback(async () => {
@@ -309,6 +341,7 @@ export const TianshiPage: React.FC = () => {
       setRemedyTarget(null);
       setRetestInfo({ targets: created.targets || [], repeatItemIds: created.repeatItemIds || [] });
       setPhase('quiz');
+      setTab('quiz');
       writeStored({
         sessionId: created.sessionId,
         token: created.token,
@@ -360,20 +393,14 @@ export const TianshiPage: React.FC = () => {
       setMastery(result.mastery);
       setPhase('report');
       // 保留会话与作答：刷新后可以按会话凭证重放报告（7 天内有效）。
-      writeStored({
-        sessionId: session.sessionId,
-        token: session.token,
-        answers,
-        index,
-        submitted: true,
-      });
+      writeStored({ sessionId: session.sessionId, token: session.token, answers, index, submitted: true });
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       setQuizError(getBackendErrorMessage(error, '提交失败，请稍后再试'));
     } finally {
       setBusy(false);
     }
-  }, [session, answers]);
+  }, [session, answers, index]);
 
   const restart = useCallback(() => {
     writeStored(null);
@@ -396,410 +423,477 @@ export const TianshiPage: React.FC = () => {
     [almanacDate, almanac],
   );
 
-  const items = session?.items || [];
-  const currentItem: PublicTianshiItem | undefined = items[index];
-  const answeredCount = Object.keys(answers).length;
-  const progress = items.length ? Math.round((answeredCount / items.length) * 100) : 0;
-  const batchIndex = Math.floor(index / BATCH_SIZE);
-  const batchCount = Math.max(1, Math.ceil(items.length / BATCH_SIZE));
-  const currentAnswer = currentItem ? answers[currentItem.id] : undefined;
+  // 从报告或知识库打开补救时，把它带到视线里；滚动行为尊重系统设置。
+  useEffect(() => {
+    if (!remedyTarget) return;
+    const timer = window.setTimeout(() => {
+      remedyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [remedyTarget]);
 
-  const domainSummary = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const item of items) map.set(item.domain, (map.get(item.domain) || 0) + 1);
-    return [...map.entries()];
-  }, [items]);
+  const items = session?.items || [];
+  const isToday = Boolean(almanac && todayString && almanac.dateString === todayString);
+
+  const quickDates = useMemo(() => {
+    if (!stage) return [] as Array<{ label: string; icon: typeof FaSun; date?: string }>;
+    return [
+      { label: '今天', icon: FaSun, date: undefined },
+      { label: '下一个节气', icon: FaSeedling, date: stage.solarTerms.find((term) => term.isNext)?.dateString },
+      { label: '冬至', icon: FaSnowflake, date: stage.solarTerms.find((term) => term.name === '冬至')?.dateString },
+      { label: '夏至', icon: FaSun, date: stage.solarTerms.find((term) => term.name === '夏至')?.dateString },
+    ];
+  }, [stage]);
+
+  const heroSummary = almanac
+    ? `${almanac.lunar.displayName} · ${almanac.solarTerm.current.term.name}`
+    : '正在读取今日天象…';
+
+  const heroCta = (() => {
+    if (phase === 'quiz') return { label: '继续作答', action: () => setTab('quiz') };
+    if (phase === 'report') return { label: '查看诊断报告', action: () => setTab('quiz') };
+    return { label: '开始诊断', action: () => setTab('quiz') };
+  })();
 
   return (
-    <InfoQueryShell maxWidthClassName="max-w-6xl">
-      <InfoQueryHero
-        eyebrow="天时 · 中国传统时间认知"
-        title="你以为你懂二十四节气？"
-        description="月相、潮汐、节气、时辰、历法、观象综合。"
-        icon={FaMoon}
-        tone="sky"
-        meta={
-          <>
-            <InfoBadge tone="sky">50 题 · 约 8 分钟</InfoBadge>
-            <InfoBadge tone="slate">可免登录使用</InfoBadge>
-            <InfoBadge tone="emerald">内核实时计算</InfoBadge>
-          </>
-        }
-        actions={
-          phase === 'idle' ? (
-            <button type="button" className={studioPrimaryButtonClassName} onClick={() => void startQuiz()} disabled={busy}>
-              <FaPlay className="h-3.5 w-3.5" />
-              {busy ? '正在组卷…' : '开始诊断'}
-            </button>
-          ) : (
-            <button type="button" className={studioSecondaryButtonClassName} onClick={restart}>
-              <FaRedo className="h-3.5 w-3.5" />
-              重新开始
-            </button>
-          )
-        }
-      />
+    <section className={tianshiPageClassName}>
+      <TianshiBackdrop />
 
-      <div className="mt-8 space-y-6">
-        {/* ————— 动画剧场：六个知识域 ————— */}
-        <InfoPanel>
-          <InfoSectionTitle
-            title="任意一天的天象"
-            description="换一个日期，全部参数重算——可以试试你的生日，或者苏轼写《赤壁赋》的那一年。"
-            icon={FaCalendarAlt}
-            tone="sky"
-          />
-
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">日期</span>
-              <input
-                type="date"
-                min="1900-01-01"
-                max="2100-12-31"
-                value={almanacDate}
-                onChange={(event) => setAlmanacDate(event.target.value)}
-                className={studioFieldClassName}
-              />
-            </label>
-            <button
-              type="button"
-              className={studioPrimaryButtonClassName}
-              onClick={() => void loadAlmanac(almanacDate || undefined, { syncInput: true })}
-              disabled={almanacLoading}
-            >
-              查看这天
-            </button>
-            <button
-              type="button"
-              className={studioSecondaryButtonClassName}
-              onClick={() => void loadAlmanac(undefined, { syncInput: true })}
-              disabled={almanacLoading}
-            >
-              回到今天
-            </button>
+      {/* ————— 卷首 ————— */}
+      <header className="relative">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-3xl">
+            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.32em] text-slate-500">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-600" aria-hidden />
+              天时 · 中国传统时间认知
+            </p>
+            <h1 className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="text-5xl font-semibold leading-none text-slate-900 sm:text-6xl" style={{ fontFamily: tianshiSerifFont }}>
+                天时
+              </span>
+              <span className="text-lg font-medium text-slate-500 sm:text-xl" style={{ fontFamily: tianshiSerifFont }}>
+                观天时，知寒暑；问所学，补所惑
+              </span>
+            </h1>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600">
+              二十四节气、农历、月相、时辰、纪年与观象。每道题的每个干扰项都对应一条真实存在的误解——
+              交卷后拿到的不是分数，而是一张「你错在哪一条」的画像，以及针对这些误解的动画、知识卡与变式复测。
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <InfoBadge tone="slate">免登录可用</InfoBadge>
+              <InfoBadge tone="sky">50 题 · 约 8 分钟</InfoBadge>
+              <InfoBadge tone="emerald">天象由内核实时计算</InfoBadge>
+              {isAuthenticated && <InfoBadge tone="amber">已登录 · 可累计掌握度</InfoBadge>}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button type="button" className={studioPrimaryButtonClassName} onClick={heroCta.action}>
+                <FaPlay className="h-3.5 w-3.5" />
+                {heroCta.label}
+              </button>
+              <button
+                type="button"
+                className={studioSecondaryButtonClassName}
+                onClick={() => setTab('sky')}
+              >
+                <FaCompass className="h-3.5 w-3.5" />
+                先看今天的月相
+              </button>
+            </div>
           </div>
 
-          {almanacError && <StudioErrorNote className="mt-4">{almanacError}</StudioErrorNote>}
-          {almanacLoading && !almanac && (
-            <div className="mt-6">
-              <StudioLoadingState text="正在计算天象…" minHeightClassName="min-h-[160px]" />
+          <div className="flex items-end gap-6 lg:shrink-0">
+            <div className="min-w-0 text-right">
+              <p className="text-[10px] font-semibold tracking-[0.24em] text-slate-400">
+                {isToday ? '今日' : '所观之日'}
+              </p>
+              <p className="mt-1.5 text-base font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
+                {almanac?.dateString || '—'}
+              </p>
+              <p className="mt-1 break-words text-xs leading-5 text-slate-500">{heroSummary}</p>
             </div>
-          )}
+            <TianshiSeal text="天时" label="一纸知寒暑" />
+          </div>
+        </div>
 
-          {almanac && stage && (
-            <div className="mt-6">
-              <TianshiStagePanel
-                almanac={almanac}
-                stage={stage}
-                onScrubDate={scrubTo}
-                onScrubEnd={scrubEnd}
-              />
-            </div>
-          )}
-        </InfoPanel>
+        <TianshiRule className="mt-8" />
+      </header>
 
-        {/* ————— 测评 / 报告 ————— */}
-        <InfoPanel>
-          {phase !== 'report' && (
-            <InfoSectionTitle
-              title={phase === 'quiz' ? `第 ${batchIndex + 1} / ${batchCount} 批` : '误概念诊断'}
-              description={
-                phase === 'quiz'
-                  ? '分 5 批、每批 10 题。可以随时暂停，下次打开会自动回到上次的位置。作答时不会立刻判对错，交卷后统一诊断。'
-                  : '每题只有一个正确项，三个干扰项各对应一条真实误解。选错不等于笨，只说明那一条需要补。'
-              }
-              icon={phase === 'quiz' ? FaCompass : FaLightbulb}
-              tone={phase === 'quiz' ? 'emerald' : 'amber'}
-              action={
-                phase === 'quiz' ? (
-                  <span className="text-xs font-semibold text-slate-500">
-                    {answeredCount} / {items.length}
-                  </span>
-                ) : undefined
-              }
-            />
-          )}
-
-          {quizError && <StudioErrorNote className="mb-4">{quizError}</StudioErrorNote>}
+      {/* ————— 三卷 ————— */}
+      <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_304px]">
+        <div className="min-w-0 space-y-6">
+          <TianshiTabs items={TABS} active={tab} onChange={setTab} />
 
           <AnimatePresence mode="wait">
-            {phase === 'idle' && (
-              <motion.div
-                key="idle"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-4"
-              >
-                <div className={cn(studioTileClassName, 'p-5')}>
-                  <p className="text-sm leading-7 text-slate-700">
-                    每个干扰项都绑定一条真实存在的误解。报告会告诉你「错在哪一条」。
-                    先选一种进入方式：
-                  </p>
-                </div>
+            <motion.div
+              key={tab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+              className="min-w-0"
+            >
+              {tab === 'sky' && (
+                <div className="space-y-6">
+                  {almanac && stage && (
+                    <div className="lg:hidden">
+                      <TodayPanel almanac={almanac} isToday={isToday} />
+                    </div>
+                  )}
 
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {[
-                    { key: 'quick' as const, title: '快测', detail: '10 题 · 约 3 分钟', hint: '五域各 2 题，先看看问题在哪' },
-                    { key: 'standard' as const, title: '标准诊断', detail: '50 题 · 约 8 分钟', hint: '完整误概念画像，推荐' },
-                    { key: 'domain' as const, title: '主题闯关', detail: '10 题 · 单域深入', hint: '只考一个知识域' },
-                  ].map((option) => {
-                    const active = mode === option.key;
-                    return (
-                      <button
-                        key={option.key}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setMode(option.key)}
-                        className={cn(
-                          'flex flex-col items-start gap-1 rounded-2xl border px-4 py-3 text-left transition',
-                          active
-                            ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400',
-                        )}
-                      >
-                        <span className="text-sm font-semibold">{option.title}</span>
-                        <span className={active ? 'text-[11px] text-slate-300' : 'text-[11px] text-slate-500'}>
-                          {option.detail}
-                        </span>
-                        <span className="text-[11px] text-slate-400">{option.hint}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                  <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+                    <TianshiChapter
+                      index="一"
+                      title="任意一天的天象"
+                      description="换一个日期，六域参数全部重算。可以试你的生日，或苏轼写《赤壁赋》的那一年。"
+                      icon={FaCalendarAlt}
+                    />
 
-                {mode === 'domain' && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {(Object.keys(DOMAIN_LABEL) as TianshiDomain[]).map((domain) => {
-                      const active = modeDomain === domain;
-                      return (
-                        <button
-                          key={domain}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setModeDomain(domain)}
-                          className={
-                            active
-                              ? 'rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white'
-                              : 'rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-slate-400'
-                          }
-                        >
-                          {DOMAIN_LABEL[domain]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <ul className="space-y-2 text-sm text-slate-600">
-                  <li className="flex gap-2">
-                    <FaSeedling className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    同一误解被两个题面都命中才判「确认」，只错一次记「疑似」。
-                  </li>
-                  <li className="flex gap-2">
-                    <FaSeedling className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    交卷后可以针对命中的误解做 10 道变式复测，当场看正确率变化。
-                  </li>
-                  <li className="flex gap-2">
-                    <FaSeedling className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    不收集姓名、学校等身份信息；匿名会话 7 天后自动清除。
-                  </li>
-                </ul>
-
-                <button
-                  type="button"
-                  className={studioPrimaryButtonClassName}
-                  onClick={() => void startQuiz()}
-                  disabled={busy}
-                >
-                  <FaPlay className="h-3.5 w-3.5" />
-                  {busy
-                    ? '正在组卷…'
-                    : mode === 'standard'
-                      ? '开始 50 题诊断'
-                      : mode === 'quick'
-                        ? '开始 10 题快测'
-                        : '开始「' + DOMAIN_LABEL[modeDomain] + '」闯关'}
-                </button>
-
-                {masteryHistory && masteryHistory.length > 0 && (
-                  <div className={cn(studioTileClassName, 'p-4')}>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                      你的历史误解（累计 {masteryHistory.length} 条）
-                    </p>
-                    <ul className="mt-2 space-y-1.5">
-                      {masteryHistory.slice(0, 5).map((item) => (
-                        <li key={item.id} className="flex items-start gap-2 text-xs leading-5 text-slate-600">
-                          <span
-                            className={
-                              item.confirmed > 0
-                                ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500'
-                                : 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500'
-                            }
-                          />
-                          <span className="min-w-0 break-words">
-                            {item.label}
-                            <span className="ml-1 text-slate-400">
-                              （确认 {item.confirmed} / 疑似 {item.suspected}）
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {phase === 'quiz' && currentItem && (
-              <motion.div
-                key={`question-${currentItem.id}`}
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                className="space-y-5"
-              >
-                {resumeHint && (
-                  <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-700">
-                    已恢复到上次作答的位置。
-                  </div>
-                )}
-                {session?.mode === 'retest' && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs leading-5 text-amber-800">
-                    变式复测：针对上一份卷子命中的 {retestInfo?.targets.length || 0} 条误解重新出题。
-                    {(retestInfo?.repeatItemIds.length || 0) > 0 &&
-                      `其中 ${retestInfo?.repeatItemIds.length} 道因暂无变式题而沿用原题，已在报告里标注。`}
-                  </div>
-                )}
-
-                <div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-slate-900 transition-all" style={{ width: `${progress}%` }} />
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <InfoBadge tone={DOMAIN_TONE[currentItem.domain] || 'slate'}>
-                      {DOMAIN_LABEL[currentItem.domain] || currentItem.domain}
-                    </InfoBadge>
-                    <span className="text-xs text-slate-500">
-                      第 {index + 1} / {items.length} 题
-                    </span>
-                    {domainSummary.length > 0 && batchIndex === 0 && index === 0 && (
-                      <span className="text-xs text-slate-400">
-                        {domainSummary.map(([domain, count]) => `${DOMAIN_LABEL[domain]} ${count}`).join(' · ')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <h4 className="break-words text-lg font-semibold leading-8 text-slate-900">{currentItem.stem}</h4>
-
-                <div className="space-y-2.5">
-                  {currentItem.options.map((option) => {
-                    const selected = currentAnswer === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => selectOption(currentItem.id, option.id)}
-                        className={cn(
-                          'flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition',
-                          selected
-                            ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold',
-                            selected ? 'border-white/60 text-white' : 'border-slate-300 text-slate-500',
-                          )}
-                        >
-                          {option.id}
-                        </span>
-                        <span className="min-w-0 break-words leading-6">{option.text}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    className={studioSecondaryButtonClassName}
-                    onClick={() => goTo(Math.max(0, index - 1))}
-                    disabled={index === 0 || busy}
-                  >
-                    <FaChevronLeft className="h-3 w-3" />
-                    上一题
-                  </button>
-                  <div className="flex flex-wrap gap-2">
-                    {index < items.length - 1 ? (
-                      <>
-                        <button
-                          type="button"
-                          className={studioSecondaryButtonClassName}
-                          onClick={() => void submitQuiz()}
-                          disabled={busy || answeredCount === 0}
-                        >
-                          提前交卷
-                        </button>
-                        <button
-                          type="button"
-                          className={studioPrimaryButtonClassName}
-                          onClick={() => goTo(Math.min(items.length - 1, index + 1))}
-                          disabled={!currentAnswer || busy}
-                        >
-                          下一题
-                          <FaChevronRight className="h-3 w-3" />
-                        </button>
-                      </>
-                    ) : (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">日期</span>
+                        <input
+                          type="date"
+                          min="1900-01-01"
+                          max="2100-12-31"
+                          value={almanacDate}
+                          onChange={(event) => setAlmanacDate(event.target.value)}
+                          className={studioFieldClassName}
+                        />
+                      </label>
                       <button
                         type="button"
                         className={studioPrimaryButtonClassName}
-                        onClick={() => void submitQuiz()}
-                        disabled={!currentAnswer || busy}
+                        onClick={() => void loadAlmanac(almanacDate || undefined, { syncInput: true })}
+                        disabled={almanacLoading}
                       >
-                        {busy ? '正在诊断…' : '提交诊断'}
-                        <FaCompass className="h-3.5 w-3.5" />
+                        查看这天
                       </button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {quickDates.map((item) => {
+                        const Icon = item.icon;
+                        const disabled = !item.date && item.label !== '今天';
+                        return (
+                          <button
+                            key={item.label}
+                            type="button"
+                            className={cn(tianshiChipClassName, tianshiChipIdleClassName)}
+                            disabled={disabled || almanacLoading}
+                            onClick={() => void loadAlmanac(item.date, { syncInput: true })}
+                          >
+                            <Icon className="h-3 w-3 text-slate-400" />
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {almanacError && <StudioErrorNote className="mt-4">{almanacError}</StudioErrorNote>}
+                    {almanacLoading && !almanac && (
+                      <div className="mt-6">
+                        <StudioLoadingState text="正在计算天象…" minHeightClassName="min-h-[160px]" />
+                      </div>
                     )}
-                  </div>
+
+                    {almanac && stage && (
+                      <div className="mt-6">
+                        <TianshiStagePanel almanac={almanac} stage={stage} onScrubDate={scrubTo} onScrubEnd={scrubEnd} />
+                      </div>
+                    )}
+                  </section>
+
+                  <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+                    <TianshiChapter
+                      index="历"
+                      title="一年的节气与朔望"
+                      description="二十四节气按交节时刻排开；朔决定初一，望不等于十五。可以订阅到手机或电脑日历。"
+                      icon={FaSeedling}
+                    />
+                    <TermCalendar
+                      activeDate={almanacDate || new Date().toISOString().slice(0, 10)}
+                      onJumpDate={(date) => {
+                        void loadAlmanac(date, { syncInput: true });
+                        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    />
+                  </section>
                 </div>
-              </motion.div>
-            )}
+              )}
 
-            {phase === 'report' && report && (
-              <TianshiReportView
-                report={report}
-                almanac={almanac}
-                mastery={mastery}
-                onRemedy={openRemedy}
-                onRestart={restart}
-                onRetest={() => void startRetest()}
-                retestBusy={busy}
-                isRetest={session?.mode === 'retest'}
-                repeatItemIds={retestInfo?.repeatItemIds || []}
-              />
-            )}
+              {tab === 'quiz' && (
+                <div className="space-y-6">
+                  {quizError && <StudioErrorNote>{quizError}</StudioErrorNote>}
+
+                  {phase === 'idle' && (
+                    <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+                      <TianshiChapter
+                        index="二"
+                        title="先选一种进入方式"
+                        description="每个干扰项都绑定一条真实存在的误解。作答时不会立刻判对错，交卷后统一诊断。"
+                        icon={FaPenNib}
+                      />
+
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {MODE_OPTIONS.map((option) => {
+                          const active = mode === option.key;
+                          return (
+                            <button
+                              key={option.key}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setMode(option.key)}
+                              className={cn(
+                                'flex flex-col items-start gap-1.5 rounded-2xl border px-4 py-4 text-left transition',
+                                active
+                                  ? 'border-slate-900 bg-slate-900 text-white'
+                                  : 'border-slate-200 bg-white/85 text-slate-700 hover:border-slate-400',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'flex h-7 w-7 items-center justify-center rounded-2xl border text-xs font-semibold',
+                                  active ? 'border-white/40 text-white' : 'border-slate-300 text-slate-500',
+                                )}
+                                style={{ fontFamily: tianshiSerifFont }}
+                                aria-hidden
+                              >
+                                {option.mark}
+                              </span>
+                              <span className="text-sm font-semibold" style={{ fontFamily: tianshiSerifFont }}>
+                                {option.title}
+                              </span>
+                              <span className={cn('text-[11px]', active ? 'text-slate-300' : 'text-slate-500')}>
+                                {option.detail}
+                              </span>
+                              <span className={cn('text-[11px] leading-5', active ? 'text-slate-400' : 'text-slate-400')}>
+                                {option.hint}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {mode === 'domain' && (
+                        <div className="mt-4">
+                          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">选一个知识域</p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {(Object.keys(DOMAIN_LABEL) as TianshiDomain[]).map((domain) => {
+                              const active = modeDomain === domain;
+                              return (
+                                <button
+                                  key={domain}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setModeDomain(domain)}
+                                  className={cn(
+                                    tianshiChipClassName,
+                                    active ? tianshiChipActiveClassName : tianshiChipIdleClassName,
+                                  )}
+                                >
+                                  {DOMAIN_LABEL[domain]}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        className={cn(studioPrimaryButtonClassName, 'mt-5 w-full justify-center sm:w-auto')}
+                        onClick={() => void startQuiz()}
+                        disabled={busy}
+                      >
+                        <FaPlay className="h-3.5 w-3.5" />
+                        {busy
+                          ? '正在组卷…'
+                          : mode === 'standard'
+                            ? '开始 50 题诊断'
+                            : mode === 'quick'
+                              ? '开始 10 题快测'
+                              : `开始「${DOMAIN_LABEL[modeDomain]}」闯关`}
+                      </button>
+
+                      <div className="mt-5 space-y-2">
+                        <div className={cn(tianshiSunkClassName, 'p-4')}>
+                          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">判读规则</p>
+                          <ul className="mt-2 space-y-1.5 text-xs leading-5 text-slate-600">
+                            <li>· 同一误解被两个不同题面命中才判「确认」，只错一次记「疑似」，避免手滑被钉死。</li>
+                            <li>· 交卷后可以针对命中的误解做 10 道变式复测，当场看正确率变化。</li>
+                            <li>· 不收集姓名、学校等身份信息；匿名会话 7 天后自动清除。</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </section>
+                  )}
+
+                  {phase === 'quiz' && session && (
+                    <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+                      <TianshiChapter
+                        index="二"
+                        title="答一份卷"
+                        description="可以随时暂停，下次打开会自动回到上次的位置；未作答的题不判错。"
+                        icon={FaPenNib}
+                        action={
+                          <button type="button" className={tianshiGhostButtonClassName} onClick={restart}>
+                            <FaRedo className="h-3 w-3" />
+                            放弃本卷
+                          </button>
+                        }
+                      />
+                      <TianshiQuiz
+                        items={items}
+                        index={index}
+                        answers={answers}
+                        busy={busy}
+                        mode={session.mode}
+                        resumeHint={resumeHint}
+                        retestTargets={retestInfo?.targets.length || 0}
+                        retestRepeats={retestInfo?.repeatItemIds.length || 0}
+                        onSelect={selectOption}
+                        onGoTo={goTo}
+                        onSubmit={() => void submitQuiz()}
+                      />
+                    </section>
+                  )}
+
+                  {phase === 'report' && report && (
+                    <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+                      <TianshiChapter
+                        index="三"
+                        title="误概念画像"
+                        description="正确率只是结果；报告按影响面排序列出你命中的每一条误解，并给出下一步。"
+                        icon={FaCompass}
+                      />
+                      <TianshiReportView
+                        report={report}
+                        almanac={almanac}
+                        mastery={mastery}
+                        onRemedy={openRemedy}
+                        onRestart={restart}
+                        onRetest={() => void startRetest()}
+                        retestBusy={busy}
+                        isRetest={session?.mode === 'retest'}
+                        repeatItemIds={retestInfo?.repeatItemIds || []}
+                      />
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {tab === 'learn' && (
+                <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+                  <TianshiChapter
+                    index="学"
+                    title="知识库"
+                    description="十六张知识卡对应诊断里可能命中的每一条误解。点开可以看参数化动画，并就这张卡追问。"
+                    icon={FaBookOpen}
+                  />
+                  <KnowledgeLibrary activeCardId={remedyTarget?.cardId || null} onOpenCard={(cardId) => openRemedy(cardId)} />
+                </section>
+              )}
+            </motion.div>
           </AnimatePresence>
-        </InfoPanel>
-      </div>
 
-      <AnimatePresence>
-        {remedyTarget && (
-          <TianshiRemedy
-            key={`${remedyTarget.cardId}-${remedyTarget.date}-${remedyTarget.misconceptionId || ''}`}
-            cardId={remedyTarget.cardId}
-            date={remedyTarget.date}
-            misconceptionId={remedyTarget.misconceptionId}
-            onClose={() => setRemedyTarget(null)}
-          />
-        )}
-      </AnimatePresence>
-    </InfoQueryShell>
+          {/* ————— 知识卡 / 补救面板 ————— */}
+          <div ref={remedyRef} className="scroll-mt-24">
+            <AnimatePresence>
+              {remedyTarget && (
+                <TianshiRemedy
+                  key={`${remedyTarget.cardId}-${remedyTarget.date}-${remedyTarget.misconceptionId || ''}`}
+                  cardId={remedyTarget.cardId}
+                  date={remedyTarget.date}
+                  misconceptionId={remedyTarget.misconceptionId}
+                  onClose={() => setRemedyTarget(null)}
+                />
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* ————— 边栏 ————— */}
+        <aside className="hidden min-w-0 lg:block">
+          <div className="sticky top-6 space-y-4">
+            {almanac ? (
+              <TodayPanel almanac={almanac} isToday={isToday} onOpenStage={() => setTab('sky')} />
+            ) : (
+              <div className={cn(tianshiPaperClassName, 'p-5')}>
+                <StudioLoadingState text="正在读取今日天象…" minHeightClassName="min-h-[160px]" />
+              </div>
+            )}
+
+            {masteryHistory && masteryHistory.length > 0 && (
+              <section className={cn(tianshiPaperClassName, 'p-5')}>
+                <p className="text-[10px] font-semibold tracking-[0.24em] text-slate-400">
+                  我的误解 · 累计 {masteryHistory.length} 条
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {masteryHistory.slice(0, 6).map((item) => (
+                    <li key={item.id} className="flex items-start gap-2 text-[11px] leading-5 text-slate-600">
+                      <span
+                        className={
+                          item.confirmed > 0
+                            ? 'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500'
+                            : 'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500'
+                        }
+                      />
+                      <span className="min-w-0 break-words">
+                        {item.label}
+                        <span className="ml-1 text-slate-400">
+                          （确认 {item.confirmed} / 疑似 {item.suspected}）
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <ScrollHint>登录后跨设备累计；匿名会话不会出现在这里。</ScrollHint>
+              </section>
+            )}
+
+            <section className={cn(tianshiSunkClassName, 'p-5')}>
+              <p className="text-[10px] font-semibold tracking-[0.24em] text-slate-400">怎么读这份诊断</p>
+              <dl className="mt-3 space-y-2.5 text-[11px] leading-5 text-slate-600">
+                <div>
+                  <dt className="font-semibold text-slate-800">确认</dt>
+                  <dd>同一误解被两个不同题面都命中。</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-slate-800">疑似</dt>
+                  <dd>只被一个题面命中，可能是手滑，也可能真没掌握。</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-slate-800">变式复测</dt>
+                  <dd>针对命中的误解重新出题，用另一道题面验证是否真的补上了。</dd>
+                </div>
+              </dl>
+              <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
+                <FaShieldAlt className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+                <span className="min-w-0">不收集姓名与学校；匿名会话 7 天后自动清除。</span>
+              </p>
+            </section>
+
+            <section className={cn(tianshiSunkClassName, 'p-5')}>
+              <p className="text-[10px] font-semibold tracking-[0.24em] text-slate-400">小提示</p>
+              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600">
+                <li className="flex items-start gap-1.5">
+                  <FaChevronRight className="mt-1 h-2.5 w-2.5 shrink-0 text-slate-400" />
+                  <span className="min-w-0">答题页支持数字键选项、← → 翻页、Enter 下一题。</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <FaChevronRight className="mt-1 h-2.5 w-2.5 shrink-0 text-slate-400" />
+                  <span className="min-w-0">六域动画都能拖：拖月亮盘一圈就是一个农历月。</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <FaChevronRight className="mt-1 h-2.5 w-2.5 shrink-0 text-slate-400" />
+                  <span className="min-w-0">年表里的节气可以直接点开，跳到那天看动画。</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </section>
   );
 };
 
