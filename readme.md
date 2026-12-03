@@ -15,7 +15,7 @@
 > [!IMPORTANT]
 > 本项目的 Docker 镜像托管在 [Docker Hub: happyclo/tts-node](https://hub.docker.com/r/happyclo/tts-node/tags)，请始终使用最新版本的镜像以获得安全更新和功能修复。
 
-一个功能丰富的全栈 Web 应用平台，以文本转语音（TTS）与语音转写为核心，集成多因素认证与账户风险分级、多层安全防护、资源商店与 CDK、Markdown → Word 批量转换、GeoGebra 协作工作台、Pixel 任务工作台、法律保留与取证审计、数据分析、实用工具、娱乐游戏与管理后台等数十个功能模块。后端基于 Node.js + Express 5 + MongoDB（Mongoose 9），前端基于 React 19 + Vite 8 + Tailwind CSS 4，支持 Docker 一键部署。
+一个功能丰富的全栈 Web 应用平台，以文本转语音（TTS）与语音转写为核心，集成多因素认证与账户风险分级、多层安全防护、资源商店与 CDK、Markdown → Word 批量转换、GeoGebra 协作工作台、Pixel 任务工作台、中国传统时间文化测评「天时」、法律保留与取证审计、LibreChat AI 基础设施（多模态 / 结构化抽取 / 评测）、数据分析、实用工具、娱乐游戏与管理后台等数十个功能模块。后端基于 Node.js + Express 5 + MongoDB（Mongoose 9），前端基于 React 19 + Vite 8 + Tailwind CSS 4，支持 Docker 一键部署。
 
 ---
 
@@ -33,6 +33,7 @@
     - [GeoGebra 工作台](#75-geogebra-工作台)
     - [Pixel 任务工作台](#76-pixel-任务工作台)
     - [法律保留与取证](#77-法律保留与取证)
+    - [天时](#78-天时)
   - [查询服务](#8-查询服务)
   - [娱乐与游戏](#9-娱乐与游戏)
   - [管理后台](#10-管理后台)
@@ -69,6 +70,13 @@ Synapse 是一个综合性 Web 应用平台，围绕文本转语音与语音转�
 - 📐 GeoGebra 协作工作台：脚本编辑器、版本快照与回滚、团队协作、评论、分享与嵌入、AI 生图转脚本
 - 🖼️ Pixel 任务工作台：卡密校验、批量提交、结果导出与脱敏溯源
 - ⚖️ 法律保留与取证审计：被保留对象禁止物理删除，取证导出需双人确认并带校验和
+- ⏳ 天时：可计算的天文历法内核（1900–2100 年的二十四节气、朔望、农历置闰与干支时辰），配六域参数化动画
+- 🧠 误概念诊断闭环：50 题分层组卷，「确认 / 疑似」两档判定、变式复测与跨设备掌握度
+- 🤖 LibreChat AI 基座：多模态内容件、结构化抽取、按能力选路与逐字段表决，附可复现的提示词 / 模型评测台
+- 📏 doc-tool 排版契约：8 项验收 + 缺陷自动修复 + 幂等复核，把「转出来能看」变成「转出来能交」
+- 🍯 蜜罐自动封禁：同一 IP 2 小时内匿名命中 ≥2 次自动封禁 30 天，封禁记录可追溯判据、证据与操作史
+- 🗂️ 文章阅读页：目录跟随、阅读进度、章节锚点与移动端目录对话框
+- 🗃️ 管理端运维面：工单 SLA、限流与配额、文档转换运维、账户风险与 GeoGebra 多页签
 - 🧩 人机验证供应商调度：Turnstile / hCaptcha / trycap 可按场景权重、优先级、粘性、灰度与月度额度下发
 - 📜 政策条文单点维护：登录/注册逐项同意、条文指纹留痕、用户端查看与撤回、管理端只读审计
 - 🎙️ 多提供商文本转语音（OpenAI / Fish Audio / 内置微软 Edge 朗读）
@@ -320,6 +328,26 @@ Synapse 是一个综合性 Web 应用平台，围绕文本转语音与语音转�
 - **审计分层**：普通业务审计保持 **60 天** TTL；`legal_holds` 增删会**双写**普通审计与 `forensic_audit_logs`（**不设 TTL**）。调查周期经常超过 60 天，TTL 会把证据静默删掉。
 - **取证导出**：超级管理员手工发起 + **双人确认** + 安全会话；按 `_id` 游标流式输出 NDJSON，硬顶 20,000 行，超限返回 `413 EXPORT_LIMIT_EXCEEDED` 且**不截断**（明确告诉你一条都没导出），交付件带行数与校验和；拒绝 API Key 触发。
 
+### 7.8 天时
+
+面向中国传统时间文化的测评与知识工具，独立懒加载页 `/tianshi`。**免登录即可使用**；登录只用于跨设备累计误概念掌握度，AI 追问还需单独同意对应条款。
+
+- **三种进入模式**：快测 10 题（五域各 2 题，约 3 分钟，先看问题在哪）/ 标准 50 题（五域各 10 题，完整误概念画像）/ 单域 10 题（主题闯关，只考一个知识域）。组卷按误概念覆盖分层，选项顺序与变式参数随机，同一份卷可暂停续做。
+- **误概念「确认 / 疑似」**：同一个误概念被两个不同题面命中才判「确认」，只被一个题面命中为「疑似」；报告按影响面给出补救优先顺序，避免单题措辞造成的误判。
+- **变式复测**：按原卷命中的误概念重新出 10 题，优先换变式题、其次同域新题，确实没有变式时才重复原题并在页面上显式标注；复测结果回写掌握度。
+- **六域参数化动画**：月相、潮汐、节气、时辰、历法、观象六个剧场的数据都由天文历法内核按所选日期现算，日期可拖动擦洗，月盘、节气环、时辰盘、北斗与圭表随之变化。
+- **知识库**：16 张知识卡，标题、摘要与出处可单独阅读；每张卡都能带着命中的误概念与日期生成「补救包」（卡片正文 + 对应动画参数）。
+- **二十四节气年表与日历订阅**：查询任意公历年的 24 个节气与每次朔、望时刻，并导出 `.ics` 订阅源，可直接导入手机 / 电脑日历。
+- **AI 追问与理解回填**：针对某张知识卡继续追问（需登录并同意 `tianshi-ai`），模型只负责讲解，日期与事实由内核注入；也可以用自己的话解释，由模型判定「理解 / 部分理解 / 仍有误概念」并指出缺失环节。
+- **掌握度**：登录用户的误概念累计（确认 / 疑似次数）跨设备保留；匿名会话只存题目与作答，7 天后自动过期，不存 IP、UA 或设备指纹。
+
+| 模块 | 说明 |
+|------|------|
+| 后端路由 | `tianshiRoutes.ts`（`/api/tianshi`），组卷 / 判分 / 黄历 / 知识卡 / 年历免登录，AI 与掌握度需登录 |
+| 内核与诊断 | `src/tianshi/kernel/`（儒略日、太阳黄经、真实朔望、定气、农历定朔置闰、干支）、`bank/`（题库 / 误概念 / 变式 / 知识卡）、`diagnosis/`（分层组卷与误概念判定）、`tools/psychometrics.ts`（难度 / 区分度 / KR-20） |
+| 前端页面 | `TianshiPage.tsx`、`components/tianshi/*`（月相盘、潮汐、节气环、时辰盘、农历月盘、北斗与圭表、报告与补救面板） |
+| 数据保留 | `tianshi_sessions` 7 天 TTL；`tianshi_mastery` 仅存派生键，不存原始用户 ID |
+
 ### 8. 查询服务
 
 | 服务 | 说明 | 前端路由 | 后端路由 |
@@ -344,10 +372,16 @@ Synapse 是一个综合性 Web 应用平台，围绕文本转语音与语音转�
 
 管理员专属功能。超级管理员（superadmin）可用全部模块；普通管理员（admin）的管理端范围收窄为「用户管理 / API Key / API Key 计费 / OAuth 管理」，由 fail-closed 的 `adminScope` 守卫按前缀放行。
 
+**进入管理后台需要先建立安全会话**：用密码、动态验证码或通行密钥二次验证一次（几分钟内有效），验证前页面不会加载任何管理数据。判定顺序是「管理员身份 → 页面授权 → 安全会话」，默认拒绝，只有建立会话本身与「确认自己是不是管理员」两类自检端点例外。
+
 | 功能 | 说明 | 前端组件 |
 |------|------|---------|
 | 管理仪表盘 | 系统概览、统计数据、快捷操作 | `AdminDashboard.tsx` |
 | 用户管理 | 用户列表、角色分配、封禁/解封 | `UserManagement.tsx` |
+| 工单管理 | 分诊工作台、质量与 SLA（首响 / 解决分位、逾期与低满意度 Top10）、客服工作量 | `TicketAdminPanel.tsx` |
+| 限流与配额 | 在途并发、配额事件、阶梯与封禁、TTS 占用、资源闸门与限流器清单 | `RateLimitsPanel.tsx` |
+| 文档转换运维 | 跨用户任务、目录占用、清理预演与执行；只回元数据，不提供跨用户下载 | `DocToolAdminPanel.tsx` |
+| 账户风险 | 风险档分布、账户信号、登录 IP 事实、处置记录与配置口径（PII 脱敏） | `AccountRiskPanel.tsx` |
 | 公告管理 | 系统公告发布与管理（支持 Markdown/HTML） | `AnnouncementManager.tsx` |
 | IP 封禁管理 | IP/CIDR 封禁规则管理 | `IPBanManager.tsx` |
 | 环境变量管理 | 运行时环境变量查看与修改；含 Project Lumen 配置区（保管库 + 一键同步到 GitHub Actions Secrets） | `EnvManager.tsx` |
@@ -369,7 +403,7 @@ Synapse 是一个综合性 Web 应用平台，围绕文本转语音与语音转�
 | B 站数据管理 | B 站登录期 cookie 上报与账号绑定元数据（仅密文，无明文导出） | `BilibiliDataAdmin.tsx` |
 | 模组列表 | MOD 清单维护（新增/编辑/删除/批量）；页面与读接口都只对管理员开放，超管写操作免修改码 | `ModListEditor.tsx` |
 | 法律保留与取证 | 登记/解除法律保留（强制案件编号与理由）、超管取证审计与导出（双人确认 + 校验和 + 行数硬顶） | `LegalHoldManager.tsx` |
-| GeoGebra 诊断 | 项目/分享/资源/异步任务概览，无数据源的指标显式标注而不是编造 | `GeoGebraAdminPanel.tsx` |
+| GeoGebra 诊断 | 概览 / 任务队列 / 分享与嵌入 / 静态资源 / AI 配置 / 版本与保留 / 维护七页签 | `GeoGebraAdminPanel.tsx` |
 | Pixel 任务与 CDK | 卡密映射、用量溯源、上游集成配置（来源/覆盖/热更可见，可恢复默认）、运行指标 | `PixelAdminPanel.tsx` |
 
 ### 11. 网络与集成
@@ -473,7 +507,7 @@ Synapse/
 │   │   ├── config.ts                 # 应用配置
 │   │   ├── env.ts                    # 环境变量解析
 │   │   └── index.ts                  # 配置导出
-│   ├── controllers/                  # 请求处理器（28 个）
+│   ├── controllers/                  # 请求处理器（62 个）
 │   │   ├── authController.ts         # 认证控制器
 │   │   ├── ttsController.ts          # TTS 控制器
 │   │   ├── adminController.ts        # 管理员控制器
@@ -481,14 +515,14 @@ Synapse/
 │   │   ├── fbiWantedController.ts    # FBI 查询控制器
 │   │   ├── lotteryController.ts      # 抽奖控制器
 │   │   └── ...                       # 更多控制器
-│   ├── routes/                       # API 路由（43 个路由文件）
+│   ├── routes/                       # API 路由（88 个路由文件）
 │   │   ├── authRoutes.ts             # 认证路由
 │   │   ├── ttsRoutes.ts              # TTS 路由
 │   │   ├── adminRoutes.ts            # 管理路由
 │   │   ├── resourceRoutes.ts         # 资源路由
 │   │   ├── shortUrlRoutes.ts         # 短链路由
 │   │   └── ...                       # 更多路由
-│   ├── services/                     # 业务逻辑服务（50+ 个）
+│   ├── services/                     # 业务逻辑服务（170+ 个）
 │   │   ├── ttsService.ts             # TTS 服务
 │   │   ├── userService.ts            # 用户服务
 │   │   ├── mongoService.ts           # MongoDB 连接管理
@@ -502,7 +536,8 @@ Synapse/
 │   ├── docTool/                       # Markdown → Word 批量转换（pandoc + 串行队列 + 内置 ZIP）
 │   ├── geogebra/                      # GeoGebra 工作台（项目/版本/协作/分享/资产/AI/导出/诊断）
 │   ├── pixel/                         # Pixel 任务工作台（卡密/任务/导出/上游适配/取证保全）
-│   ├── middleware/                    # 中间件（22 个）
+│   ├── tianshi/                       # 天时（天文历法内核/题库/误概念诊断/动画/知识卡）
+│   ├── middleware/                    # 中间件（32 个）
 │   │   ├── authenticateToken.ts      # JWT 认证
 │   │   ├── corsMiddleware.ts         # CORS 配置
 │   │   ├── wafMiddleware.ts          # WAF 防火墙
@@ -511,7 +546,7 @@ Synapse/
 │   │   ├── tamperProtection.ts       # 篡改保护
 │   │   ├── replayProtection.ts       # 重放保护
 │   │   └── ...                       # 更多中间件
-│   ├── models/                       # Mongoose 数据模型（19 个）
+│   ├── models/                       # Mongoose 数据模型（89 个模型文件）
 │   ├── types/                        # TypeScript 类型定义
 │   ├── utils/                        # 工具函数
 │   ├── templates/                    # 邮件模板
@@ -522,7 +557,7 @@ Synapse/
 │   ├── src/
 │   │   ├── App.tsx                   # 主应用（路由定义、全局状态）
 │   │   ├── main.tsx                  # 入口文件
-│   │   ├── components/               # React 组件（100+ 个）
+│   │   ├── components/               # React 组件（150+ 个）
 │   │   │   ├── TtsPage.tsx           # TTS 主页面
 │   │   │   ├── AdminDashboard.tsx    # 管理仪表盘
 │   │   │   ├── LoginPage.tsx         # 登录页
@@ -1019,6 +1054,29 @@ VITE_OUTEMAIL_ENABLED=true                      # 是否启用外部邮件功能
 | GET | `/api/admin/cdict-donation/claims` | 读取待核实的署名申请 |
 | DELETE | `/api/admin/cdict-donation/claims/:id` | 核实后删除该申请（超级管理员，带审计日志） |
 
+#### 天时（`/api/tianshi`）
+
+测评、黄历与知识卡默认免登录；AI 追问 / 理解回填需要登录并同意 `tianshi-ai`，掌握度需要登录。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/tianshi/catalog` | 知识域与题量概览 |
+| POST | `/api/tianshi/session` | 组卷：`mode=quick / standard / domain`（单域时带 `domain`），返回题面与会话凭证 |
+| POST | `/api/tianshi/retest` | 变式复测：按原卷命中的误概念重新组 10 题 |
+| GET | `/api/tianshi/session/:sessionId` | 恢复同一份卷子（需 `x-tianshi-token`） |
+| POST | `/api/tianshi/answer` | 提交作答，返回判分、误概念诊断与补救优先级 |
+| GET | `/api/tianshi/report/:sessionId` | 读取已提交会话的诊断报告（需 `x-tianshi-token`） |
+| GET | `/api/tianshi/stage` | 六域动画舞台数据：月相逐日、潮汐、节气环、时辰、历法、观象 |
+| GET | `/api/tianshi/almanac` | 某一天（默认今天）的月相、节气、农历与干支 |
+| GET | `/api/tianshi/cards` | 知识库目录（标题、一句话摘要与出处） |
+| GET | `/api/tianshi/cards/:cardId` | 读取单张知识卡正文 |
+| GET | `/api/tianshi/terms?year=` | 某一公历年的二十四节气交节时刻与每次朔、望时刻 |
+| GET | `/api/tianshi/calendar.ics?year=` | 节气与朔望的 iCalendar 订阅源，可直接导入日历 |
+| GET | `/api/tianshi/remedy/:cardId` | 补救包：知识卡 + 按日期现算的动画参数，可带 `misconception` |
+| POST | `/api/tianshi/ask` | 针对知识卡追问（登录 + 同意；模型只讲解，事实由内核注入） |
+| POST | `/api/tianshi/explain` | 用自己的话解释，模型判定理解程度与缺失环节（登录 + 同意） |
+| GET | `/api/tianshi/mastery` | 当前账号累计命中的误概念（登录） |
+
 #### 其他常用端点
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -1028,7 +1086,9 @@ VITE_OUTEMAIL_ENABLED=true                      # 是否启用外部邮件功能
 | POST | `/server_status` | 服务器状态（需密码） |
 | GET | `/api/frontend-config` | 前端配置 |
 
-### 完整路由模块列表（43 个）
+### 路由模块一览（`src/routes/routeModules/` 共 82 项登记）
+
+路由按相位登记在 `src/routes/routeModules/` 的六个注册表中，共 82 项（含健康检查、`.well-known` 与旧路径兼容别名等非业务挂载）；下表列出主要业务路由模块。
 
 | 路由文件 | 挂载路径 | 功能 |
 |---------|---------|------|
@@ -1056,9 +1116,8 @@ VITE_OUTEMAIL_ENABLED=true                      # 是否启用外部邮件功能
 | `lifeRoutes` | `/api/life` | 生活工具 |
 | `libreChatRoutes` | `/api/libre-chat`, `/api/librechat` | LibreChat 集成 |
 | `commandRoutes` | `/api/command` | 命令执行 |
-| `debugConsoleRoutes` | `/api/debug-console` | 调试控制台 |
 | `logRoutes` | `/api` | 日志管理 |
-| `statusRouter` | `/api/status` | 状态检查 |
+| `status` | `/api/status` | 状态检查 |
 | `policyRoutes` | `/api/policy` | 服务条款/隐私政策 |
 | `tamperRoutes` | `/api/tamper` | 篡改检测 |
 | `modlistRoutes` | `/api/modlist` | 模组列表 |
@@ -1075,6 +1134,31 @@ VITE_OUTEMAIL_ENABLED=true                      # 是否启用外部邮件功能
 | `webhookRoutes` | `/api/webhooks` | Webhook 接收 |
 | `webhookEventRoutes` | `/api/webhook-events` | Webhook 事件管理 |
 | `cdictRoutes` | `/api/cdict` | CDict 客户端代理（翻译 / 语言列表 / 朗读 / 赞赏码） |
+| `tianshiRoutes` | `/api/tianshi` | 天时（组卷 / 判分 / 黄历 / 知识卡 / 年历 / 日历订阅 / AI 追问） |
+| `docToolRoutes` | `/api/doc-tool` | Markdown → Word 批量转换 |
+| `transcribeRoutes` | `/api/transcribe` | 录音转写（登录用户） |
+| `mediaToolRoutes` | `/api/admin/media-tool` | 媒体工具管理端（转写 / B 站下载） |
+| `ticketRoutes` | `/api/tickets` | 工单与客服工作台 |
+| `oauthRoutes` | `/api/oauth` | OAuth 2.0 授权与开放接口 |
+| `markdownArticleRoutes` | `/api/articles` | Markdown 文章阅读与管理 |
+| `geogebraRoutes` | `/api/geogebra` | GeoGebra 工作台 |
+| `pixelRoutes` | `/api/pixel` | Pixel 任务工作台 |
+| `nexaiRoutes` | `/api/nexai` | NexAI 认证与云同步 |
+| `nexaiSecurityRoutes` | `/api/nexai` | NexAI 设备与会话安全 |
+| `bilibiliSyncRoutes` | `/api/bilibili-sync` | B 站数据同步 |
+| `bilibiliCookieReportRoutes` | `/api/bilibili-reports` | B 站登录期 cookie 上报 |
+| `stepUpRoutes` | `/api/step-up` | 账户逐步验证挑战 |
+| `deeplxRoutes` | `/api/deeplx` | DeepLX 翻译 |
+| `deeplxPublicRoutes` | `/api/public/deeplx` | 公开 DeepLX 翻译 |
+| `cdictWebRoutes` | `/api/translate/cdict` | 网站翻译工作台的 CDict 接口 |
+| `ecoEnchantsRoutes` | `/api/ecoenchants` | EcoEnchants 查询与 Webhook |
+| `linuxDoCreditRoutes` | `/api/linuxdo-credit` | LinuxDo 积分支付 |
+| `ipRiskRoutes` | `/api` | proxycheck.io IP 风险与上游诊断 |
+| `clientTelemetryRoutes` | `/api/client-telemetry` | 客户端错误遥测 |
+| `frontendConfigRoutes` | `/api/frontend-config` | 前端运行时配置 |
+| `ipVerificationRoutes` | `/api/ip-verification` | 首次访问 IP 验证 |
+| `diagnosticsRoutes` | `/api` | 客户端与运行时诊断 |
+| `ipInfoRoutes` | `/api` | IP 信息查询 |
 
 ---
 
@@ -1162,7 +1246,9 @@ pnpm run analyze:bundle     # Bundle 体积分析
 2. 在对应的 Service 中引入并使用模型
 3. MongoDB 连接由 `mongoService.ts` 统一管理
 
-### 数据模型一览（19 个）
+### 数据模型一览（下表 21 个核心模型）
+
+`src/models/` 下共 89 个模型文件，另有子系统自有模型（如天时的 `src/tianshi/models.ts`）；下表列出核心模型。
 
 | 模型 | 说明 |
 |------|------|
@@ -1185,6 +1271,8 @@ pnpm run analyze:bundle     # Bundle 体积分析
 | `versionModel` | 版本控制 |
 | `voiceProjectModel` | 语音项目 |
 | `workspaceModel` | 工作区 |
+| `tianshiSessionModel`（`src/tianshi/models.ts`） | 天时测评会话（快测 / 标准 / 单域 / 复测，7 天 TTL） |
+| `tianshiMasteryModel`（`src/tianshi/models.ts`） | 天时登录用户的跨会话误概念掌握度（只存派生键） |
 
 ---
 
@@ -1991,6 +2079,81 @@ docker-compose up -d
 - **CodeQL 收口**：3 条 `js/sql-injection`（`legalHoldService` 的 scope/caseRef 运行期白名单收窄，防查询串对象载荷被当成 Mongo 操作符）、2 条 `js/path-injection`、11 条 `js/clear-text-logging`（逐条核对只记录 userId / Key 文档 id / 动作名 / 错误文本，按仓库既有惯例加注释说明依据）
 - **文档**：`AGENTS.md` / `CLAUDE.md` / `README.md` 按上述提交全量更新（限流双判据、风险分级、法律保留与 TTL 互斥、子系统目录、设计语言基线、flex 固定写法、CodeQL 注释规范），并把审计保留期由误写的 90 天更正为 60 天
 
+#### 10-18 ~ 10-25
+- 网站翻译工作台接入 CDict，使用独立的网站登录与翻译权限校验（`/api/translate/cdict`），不再要求网站保存客户端密钥
+- CDict 上游设置改完即生效、RC47 索引修复；请求补上应用身份，语言参数与 SDK 设备格式对齐，上游返回失败的语言列表不再被当成成功
+- 微软语音鉴权迁移到 GEC v2；CDict 朗读失败回退到已启用的微软语音，翻译失败保留可读原因，诊断只记语言、文本长度与时序，不泄露凭据与语音内容
+- 补 CDict 语言诊断与前端构建配置修正（#1020）
+- 运行时版本清单改为携带构建产物里的真实版本与短 SHA，刷新后页脚状态不再复用旧会话缓存
+- 全量升级 npm 依赖（#1017、#1019）
+
+#### 10-31
+- CDict 重试诊断在异常路径继续保留，便于区分上游失败与本地配置问题
+
+### 2026-11
+
+#### 11-11
+- CDict 语言目录在上游列表不可用时回落内置 14 种语言，并标记降级（`upstreamDegraded` / `X-CDict-Languages`）；上游恢复后自动回到实时列表
+- IP 风险：验签失败可在排障窗口显式采信上游结论（默认关闭），每次失败与采信都落脱敏诊断快照，管理端新增「上游诊断」页
+- Project Lumen 兼容已发布客户端的 `/api/lumen/v1` 前缀，并自描述上报契约（缺失的 WebRTC / WS 轴按不可判定处理）
+- 全量升级 npm 依赖（#1039）
+
+#### 11-12
+- 会话身份识别 NexAI 官方客户端（`X-Client-Name: NexAI`），「设备与会话」里不再一律显示为 other
+
+#### 11-14
+- 修复 `openapi.json` 零路径导致 API 文档页空白：锁文件里的 `minimatch` 上界收回，`generate:openapi` 零命中直接失败，运行期不再把空清单当正常文档下发
+- 修复 pnpm 锁文件与当前 `package.json` 的偏差
+
+#### 11-20
+- 全量升级 npm 依赖（#1041）
+
+#### 11-21
+- 修复 WAF 嵌套字段白名单只认顶层的问题：`latestFingerprint.ua` 里的真实 UA 不再被当注入载荷 400 拦截
+- B 站凭据支持超管解密查看：超管 + 安全会话 + 来源白名单 + 单批上限，逐次审计且响应不缓存
+- 令牌血缘与 NexAI 安全面板改为「进去就有全量数据」：筛选 / 排序 / 分页全部下推服务端，不再要求先手输 userId / lineageId / 设备指纹
+- CI 修复 vite chunk 组断言的正则截断；暂停存量为红的 CDict web regression job，避免阻塞必需检查
+
+#### 11-22
+- **管理端新增五个页面**：工单管理（分诊工作台 / 质量与 SLA / 客服工作量，首响与解决时长分位、逾期与低满意度 Top10）、限流与配额（概览 / 在途并发 / 配额事件 / 阶梯与封禁 / TTS 占用 / 资源闸门 / 限流器清单七页签）、文档转换运维（跨用户任务、目录占用、预演与清理）、账户风险与自动化信号（六页签，IP 只留前两段、指纹只留前 12 位）、GeoGebra 管理页拆成七页签并补 AI 配置表单
+- 现有管理页扩展：邮件投递概览、媒体工具「限制与沙箱」、政策同意「功能门禁」、用户管理 `?focus=` 深链；NexAI 安全面板与审计日志的事件 / 模块代号统一转中文，字典由服务端下发
+- 修复工单「质量与 SLA」聚合里的 `$nin` 生产 500（改为 `$not + $in`），分位计算补应用层回退；工单详情把当前用户传给会话与满意度卡，气泡不再全部靠左
+- CodeQL 13 条真问题就地修复：新增 `redactLogPayload()` 统一日志脱敏，敏感 GET 参数改名
+- 四个新管理页在模块注册表与授权表里钉住：默认不授予普通管理员，授权后入口才出现
+
+#### 11-26
+- **LibreChat AI 基座（X1–X4）**：wire 支持内联图片件（只收 data: URL）与 provider `vision` 能力位，没有能看图的模型就 fail-closed；新增结构化抽取（括号配对取首个完整 JSON、字段白名单、一次修复轮，失败返回稳定 code）；provider 选路抽成纯函数并按能力过滤，跨 provider 逐字段多数表决；预留评测台内部会话组件
+- **doc-tool 排版契约引擎**：把字体 / 字号 / 行距 / 框线编译进参考样式，产物再做 `sectPr` / 表格框线 / 表格行 / 字体 run 四个后处理；8 项验收（C1–C8）+ 缺陷自动修复 + 跑两遍 sha256 相同的幂等判据，管线失败仍交付 pandoc 原件
+- **蜜罐连续命中自动封禁**：同一 IP 2 小时内匿名蜜罐命中 ≥2 次即自动封禁 30 天；`/admin/ip-ban` 新增「溯源」，可看判据复核、命中证据与近 60 天管理操作，并支持一键解封
+- AI 失败原因码收成单一口径，修掉上一笔的三处编译错
+
+#### 11-27
+- 新增提示词 / 模型回归评测台（X4）：`runEvalSuite` 的 invoke 由调用方注入，主 CI 跑假模型确定性断言，nightly 用真 provider 跑同一份 golden 集；弃权是显式结果，可用率与准确率分开统计，单例失败不拖垮整轮
+- 把 X1–X3 的纯函数层钉成五个后端套件，并修掉用例暴露的三处实现与两处写歪的断言
+- AI 失败原因码补一句人话同时保留稳定码；管理端「聊天提供者」补「支持识图」能力位，保存时按 `=== true` 归一，老文档缺字段显示为不能识图
+- 文档转换与蜜罐封禁的测试收尾：修正 readZip 条目清单断言、补 `SecurityEvent.create` 桩并钉住超管豁免留痕
+- 软删除基线按行号重排（纯位移，不新增也不放行任何裸删除）
+
+#### 11-28
+- 账号停用 / 恢复通知只发生效时间，不再外发处置原因与操作者 IP / UA；证据保留在仅管理员可见的审计里
+- 修复内容模板里的作者注释会随邮件外发的问题，并加回归断言
+
+### 2026-12
+
+#### 12-02
+- **天时 W1**：天文历法内核（儒略日 / 太阳黄经 / 真实朔望 / 定气 / 农历定朔置闰 / 干支时辰，零新增依赖）、人工题库与误概念目录、两题面命中才确认的诊断、免登录组卷 / 判分 / 黄历 / 知识卡接口，以及参数化月相盘与节气环
+- 六域动画剧场（月相 / 潮汐 / 节气 / 时辰 / 历法 / 观象）全部由内核按日期现算；补 TTL 会话、派生键掌握度、已提交报告可重放；AI 追问走一次性调用并注入知识卡与内核事实，接 `tianshi-ai` 同意门禁与独立限流
+- 修复 TS 严格模式下的两处类型错误
+
+#### 12-03
+- **天时完整形态**：快测 / 标准 / 单域三种进入模式、变式复测（优先变式题 → 同域新题 → 才重复原题并标注）、新增 18 道变式题、理解回填 `POST /explain`、难度 / 区分度 / KR-20 量表指标；内核校核覆盖 2019–2030 春节、闰月、二分二至与 2025 全年 24 节气
+- 六域动画全部支持拖动改日期；天时名称由「天时测评」统一收敛为「天时」，入口文案改为「可免登录使用」
+- **文章阅读页 UI/UX 全面整理**：工具栏补文章名与「回到顶部」、阅读进度移入工具栏；目录点击扣掉吸顶栏高度、支持 `#锚点` 定位与当前章节自动滚入视野；正文限宽 46rem；移动端目录改为真正的对话框（Escape 关闭、锁背景滚动）；长目录面板限高并内部滚动
+- 前端细节收口：移除页面卡片顶部装饰色条、用户 / 管理员入口切换的内外圆角对齐、普通用户界面与访问校验文案不再交代内部实现
+- 修复 Node verification 的存量欠账（后端 20 类 + 前端 7 套件）：`apiKeyAuth` 区分「永久暂停」与「已过期」、短链热点缓存清理脏值、GeoGebra 评论权限收窄为 reviewer 及以上、配额豁免时面板不再自相矛盾
+- 前端整包体积预算 4600 → 4700 → 4850 KiB gzip，整包体积改为趋势提示，闸门交给首屏闭包与单块上限
+- 全量升级 npm 依赖（#1042）
+
 ---
 
 ## 📝 许可证
@@ -2013,4 +2176,4 @@ docker-compose up -d
 
 ---
 
-**版本**: 2026-10-17
+**版本**: 2026-12-03

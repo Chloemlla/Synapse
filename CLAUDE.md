@@ -165,6 +165,16 @@ frontend/src/
 - **不要在控制器里再写一份同步副本** —— 那会让绑定校验在这条链路上静默失效（已发生过一次）。
 - 覆盖面：运行时配置写入、环境变量增删改、密钥读取/轮换、命令执行、双因素配置、第三方绑定、
   法律保留与取证导出。新增敏感端点时先问一句「这个动作能不能用一次会话继续做」。
+- **管理端是默认拒绝的**：`src/middleware/adminSecurityGate.ts` 在 `/api/admin` 挂载层（`routes/admin/index.ts`，
+  认证 + 页面授权之后）统一要求安全会话，**读也要求**——环境变量清单、密钥配置、用户数据导出都属于敏感面。
+  只放行 `OPTIONS` 预检、用户自助端点（`/api/admin/user/profile|avatar|fingerprint`，其中 `verify`
+  正是建立会话的入口）与两个管理员自检端点（`verify-access`、`admin-scope/me`）。
+  新增管理端点不需要逐条补守卫；要放宽某个端点，改那张放行表并写清理由。
+  散落在 `/api/admin` 之外的敏感路由（数据采集、邮件溯源、GitHub 计费、人机验证溯源、短链管理、API Key）
+  各自在守卫上叠加 `requireSecuritySession`，不要只靠角色判定。
+- 前端对应两道闸：`components/admin/AdminGuard.tsx` 在验证前**不挂载**任何管理页面（页面级请求也就不会发出），
+  `components/admin/SecurityGate.tsx` 是统一的验证卡片；用原生 `fetch` 调管理接口时走
+  `api/secureFetch.ts`（共享 axios 会自动带头，裸 `fetch` 不会，漏了就是「页面能进、点保存 403」）。
 
 **按同意开放功能（feature consent gate）**：`src/middleware/featureConsent.ts` + `src/config/featureConsent.ts`。
 

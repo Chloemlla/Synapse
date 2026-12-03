@@ -141,6 +141,10 @@ step `outcome`。
   绝对定位的纯装饰层要有 `pointer-events-none`。
 - **重依赖必须动态 `import()`**：`docx`、`katex`、`mermaid`、`monaco-editor`、
   `react-syntax-highlighter`、`exceljs` 不进首屏静态闭包；加载中先给可读的退化形态，失败要有可见退路。
+- **管理端默认要求安全会话**：`/api/admin` 子树的读取与写入都经 `middleware/adminSecurityGate.ts`（默认拒绝，
+  只放行 OPTIONS 预检、用户自助端点与管理员自检端点）。新增管理端点无需逐条补守卫；确需放宽时改那张放行表
+  并写清理由。前端用原生 `fetch` 调管理接口一律走 `api/secureFetch.ts`——共享 axios 会自动带
+  `x-verification-token`，裸 `fetch` 不会，漏了就是「页面能进、点保存 403」。
 - **两端口径必须成对**：限流与风险判定同时保留「IP」与「客户端自报标识」两个正交维度并各自计数，
   不要拼成一个键（换任一侧就得到全新配额），也不要把任一单独维度当唯一判据。
 
