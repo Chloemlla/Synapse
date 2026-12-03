@@ -29,6 +29,7 @@ import {
   studioSecondaryButtonClassName,
 } from './studioTheme';
 import { StudioModal, StudioModalDangerButton, StudioModalHeader } from './studioFeedback';
+import { secureFetch } from '@/api/secureFetch';
 
 type BilibiliTab = 'reports' | 'accounts';
 
@@ -270,7 +271,7 @@ const BilibiliDataAdmin: React.FC = () => {
       setRevealing(true);
       setError('');
       try {
-        const res = await fetch(`${TAB_META[tab].endpoint}/credentials`, {
+        const res = await secureFetch(`${TAB_META[tab].endpoint}/credentials`, {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json', 'x-verification-token': token },
@@ -318,7 +319,7 @@ const BilibiliDataAdmin: React.FC = () => {
       const path = [deleteTarget.clientId, deleteTarget.deviceId, deleteTarget.uid]
         .map((part) => encodeURIComponent(part))
         .join('/');
-      const res = await fetch(`/api/admin/bilibili-reports/${path}`, {
+      const res = await secureFetch(`/api/admin/bilibili-reports/${path}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -341,7 +342,7 @@ const BilibiliDataAdmin: React.FC = () => {
       try {
         const params = new URLSearchParams({ page: String(page), limit: '20' });
         if (searchTerm) params.set('search', searchTerm);
-        const res = await fetch(`${TAB_META[currentTab].endpoint}?${params}`, {
+        const res = await secureFetch(`${TAB_META[currentTab].endpoint}?${params}`, {
           credentials: 'include',
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

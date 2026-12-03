@@ -27,6 +27,7 @@ import {
 import { cn } from '../utils/cn';
 import { studioPageClassName, studioPageFont, studioSubPanelClassName, studioTileClassName } from './studioTheme';
 import { StudioEmptyState, StudioErrorState, StudioLoadingState } from './studioFeedback';
+import { secureFetch } from '@/api/secureFetch';
 
 type BillingMode = 'metered' | 'prepaid';
 type ManagerView = 'keys' | 'billing';
@@ -161,7 +162,7 @@ interface ApiResult<T> {
 const apiJson = async <T,>(path: string, opts?: RequestInit): Promise<ApiResult<T>> => {
   const headers = new Headers(opts?.headers);
   headers.set('Content-Type', 'application/json');
-  const res = await fetch(`${getApiBaseUrl()}${path}`, { ...opts, headers, credentials: 'include' });
+  const res = await secureFetch(`${getApiBaseUrl()}${path}`, { ...opts, headers, credentials: 'include' });
   const data = (await res.json().catch(() => ({}))) as ApiResult<T>;
   if (!res.ok) {
     if (!data.error && !data.message) {

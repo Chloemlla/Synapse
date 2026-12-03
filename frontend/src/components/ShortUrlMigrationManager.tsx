@@ -13,6 +13,7 @@ import {
 } from './studioTheme';
 import { StudioErrorState, StudioLoadingState } from './studioFeedback';
 import { cn } from '../utils/cn';
+import { secureFetch } from '@/api/secureFetch';
 
 
 interface MigrationStats {
@@ -54,7 +55,7 @@ const ShortUrlMigrationManager: React.FC = () => {
     try {
       setLoading(true);
       setStatsError('');
-      const response = await fetch(`${getApiBaseUrl()}/api/admin/shortlinks/migration-stats`, {
+      const response = await secureFetch(`${getApiBaseUrl()}/api/admin/shortlinks/migration-stats`, {
         headers: {
           'Content-Type': 'application/json'
         },
@@ -93,7 +94,7 @@ const ShortUrlMigrationManager: React.FC = () => {
 
     try {
       setMigrating(true);
-      const response = await fetch(`${getApiBaseUrl()}/api/admin/shortlinks/migrate`, {
+      const response = await secureFetch(`${getApiBaseUrl()}/api/admin/shortlinks/migrate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

@@ -1,5 +1,6 @@
 import { type Request, type Response, Router } from "express";
 import { requireAdminScope } from "../middleware/adminScope";
+import { requireSecuritySession } from "../utils/securitySession";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { auditLog } from "../middleware/auditLog";
@@ -9,14 +10,15 @@ import logger from "../utils/logger";
 
 const router = Router();
 
-// Admin-only guard
-const guard = [authenticateToken, authenticateAdmin] as const;
+// 采集数据是「用户提交过什么」的清单（含可还原的 PII），读取也属于敏感面：
+// 三个守卫统一叠安全会话，先二次验证再回数据。
+const guard = [authenticateToken, authenticateAdmin, requireSecuritySession] as const;
 
 // Super-admin-only guard for write operations
-const superAdminGuard = [authenticateToken, authenticateSuperAdmin] as const;
+const superAdminGuard = [authenticateToken, authenticateSuperAdmin, requireSecuritySession] as const;
 
 // 原始采集载荷可能包含用户提交的明文：只有超管能看 raw，列表/统计保持 admin 只读。
-const rawGuard = [authenticateToken, authenticateSuperAdmin] as const;
+const rawGuard = [authenticateToken, authenticateSuperAdmin, requireSecuritySession] as const;
 
 // GET /api/data-collection/admin/stats
 router.get("/stats", ...guard, async (_req: Request, res: Response) => {

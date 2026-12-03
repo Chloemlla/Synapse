@@ -95,7 +95,7 @@ router.delete("/shorturls/batch", shortUrlApiKeyAuth, authMiddleware, requireFea
 router.delete("/shorturls/:code", shortUrlApiKeyAuth, authMiddleware, requireFeatureConsent("shorturl"), userManageLimiter, ShortUrlController.deleteShortUrl);
 
 // 管理员功能：导出所有短链数据
-router.get("/admin/export", authMiddleware, adminAuthMiddleware, requireAdminScope, adminLimiter, ShortUrlController.exportAllShortUrls);
+router.get("/admin/export", authMiddleware, adminAuthMiddleware, requireAdminScope, requireSecuritySession, adminLimiter, ShortUrlController.exportAllShortUrls);
 
 // 管理员功能：删除所有短链数据
 router.delete(
@@ -103,6 +103,7 @@ router.delete(
   adminLimiter,
   authMiddleware,
   authenticateSuperAdmin,
+  requireSecuritySession,
   replayGuard,
   auditLog({ module: "shorturl", action: "shorturl.deleteAll" }),
   ShortUrlController.deleteAllShortUrls,
@@ -114,6 +115,7 @@ router.post(
   adminLimiter,
   authMiddleware,
   authenticateSuperAdmin,
+  requireSecuritySession,
   replayGuard,
   auditLog({ module: "shorturl", action: "shorturl.import", extractDetail: (req) => ({ count: Array.isArray((req as any).body?.items) ? (req as any).body.items.length : undefined }) }),
   ShortUrlController.importShortUrls,
@@ -136,6 +138,7 @@ router.get(
   "/admin/aes-key",
   authMiddleware,
   adminAuthMiddleware, requireAdminScope,
+  requireSecuritySession,
   adminSensitiveLimiter,
   adminLimiter,
   async (_req, res) => {

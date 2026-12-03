@@ -25,6 +25,7 @@ import {
 } from './studioTheme';
 import { StudioEmptyState, StudioErrorNote, StudioErrorState, StudioLoadingState } from './studioFeedback';
 import { DANGER_LEVEL_CONFIG, STATUS_CONFIG, type DangerLevel, type WantedStatus } from '../types/fbi';
+import { secureFetch } from '@/api/secureFetch';
 
 
 // 通缉犯接口定义
@@ -130,7 +131,7 @@ const FBIWantedManager: React.FC = () => {
                 ...(searchTerm && { search: searchTerm })
             });
 
-            const response = await fetch(`${getApiBaseUrl()}/api/fbi-wanted?${params}`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/fbi-wanted?${params}`, {
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -159,7 +160,7 @@ const FBIWantedManager: React.FC = () => {
     const fetchStatistics = useCallback(async () => {
         try {
             setStatsError('');
-            const response = await fetch(`${getApiBaseUrl()}/api/fbi-wanted/statistics`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/fbi-wanted/statistics`, {
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -204,7 +205,7 @@ const FBIWantedManager: React.FC = () => {
             // DEBUG: log submitted age and related fields
             console.log('[FBIWanted][Create] Submitting payload age:', (dataToSubmit as any).age, 'DOB:', (dataToSubmit as any).dateOfBirth, dataToSubmit);
 
-            const response = await fetch(`${getApiBaseUrl()}/api/fbi-wanted`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/fbi-wanted`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -257,7 +258,7 @@ const FBIWantedManager: React.FC = () => {
                 DOB: (dataToSubmit as any).dateOfBirth,
                 photoUrl: (dataToSubmit as any).photoUrl
             }, dataToSubmit);
-            const response = await fetch(`${getApiBaseUrl()}/api/fbi-wanted/${selectedWanted._id}`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/fbi-wanted/${selectedWanted._id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -308,7 +309,7 @@ const FBIWantedManager: React.FC = () => {
 
         try {
             setLoading(true);
-            const response = await fetch(`${getApiBaseUrl()}/api/fbi-wanted/multiple`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/fbi-wanted/multiple`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
@@ -339,7 +340,7 @@ const FBIWantedManager: React.FC = () => {
         if (!canWrite) return;
         try {
             setLoading(true);
-            const response = await fetch(`${getApiBaseUrl()}/api/fbi-wanted/${id}`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/fbi-wanted/${id}`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
@@ -405,7 +406,7 @@ const FBIWantedManager: React.FC = () => {
             const formData = new FormData();
             formData.append('file', file);
 
-            const response = await fetch(`${getApiBaseUrl()}/api/ipfs/upload`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/ipfs/upload`, {
                 method: 'POST',
                 body: formData,
                 credentials: 'include'

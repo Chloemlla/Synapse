@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { FaSync } from 'react-icons/fa';
@@ -158,14 +159,14 @@ export interface TtsProviderAdminClient {
 
 const defaultClient: TtsProviderAdminClient = {
   async load() {
-    const response = await fetch(TTS_PROVIDER_ADMIN_API, {
+    const response = await secureFetch(TTS_PROVIDER_ADMIN_API, {
       credentials: 'include',
       headers: { ...getAuthHeaders() },
     });
     return readResponse(response, '获取 TTS 提供商配置失败');
   },
   async save(payload) {
-    const response = await fetch(TTS_PROVIDER_ADMIN_API, {
+    const response = await secureFetch(TTS_PROVIDER_ADMIN_API, {
       method: 'PUT',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
@@ -174,7 +175,7 @@ const defaultClient: TtsProviderAdminClient = {
     return readResponse(response, '保存 TTS 提供商配置失败');
   },
   async refreshVoices() {
-    const response = await fetch(TTS_EDGE_VOICES_REFRESH_API, {
+    const response = await secureFetch(TTS_EDGE_VOICES_REFRESH_API, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },

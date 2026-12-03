@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/api';
 import { useEmailQuota } from '../hooks/useEmailQuota';
@@ -70,7 +71,7 @@ const OutEmail: React.FC = () => {
     if (!user || !isAdminRole(user.role)) return;
     const loadStatus = async () => {
       try {
-        const res = await fetch(getApiBaseUrl() + '/api/outemail/status', { credentials: 'include' });
+        const res = await secureFetch(getApiBaseUrl() + '/api/outemail/status', { credentials: 'include' });
         if (!res.ok) throw new Error('获取服务状态失败');
         let data: any;
         try { data = await res.json(); } catch { throw new Error('服务状态响应解析失败'); }
@@ -105,7 +106,7 @@ const OutEmail: React.FC = () => {
 
     setCheckingExemption(true);
     try {
-      const response = await fetch(getApiBaseUrl() + '/api/email/check-domain-exemption', {
+      const response = await secureFetch(getApiBaseUrl() + '/api/email/check-domain-exemption', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -369,7 +370,7 @@ const OutEmail: React.FC = () => {
             type="button"
             onClick={async () => {
               try {
-                const statusRes = await fetch(getApiBaseUrl() + '/api/outemail/status');
+                const statusRes = await secureFetch(getApiBaseUrl() + '/api/outemail/status');
                 if (!statusRes.ok) throw new Error('状态刷新失败');
                 {
                   const d = await statusRes.json();

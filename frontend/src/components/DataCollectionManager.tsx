@@ -23,6 +23,7 @@ import {
     studioSurfaceClassName,
 } from './studioTheme';
 import { StudioErrorState, StudioPager } from './studioFeedback';
+import { secureFetch } from '@/api/secureFetch';
 
 SyntaxHighlighter.registerLanguage('json', jsonLang);
 SyntaxHighlighter.registerLanguage('javascript', jsLang);
@@ -263,7 +264,7 @@ const DataCollectionManager: React.FC = () => {
             } else {
                 payload.details = {};
             }
-            const res = await fetch(`${base}/api/data-collection/admin`, {
+            const res = await secureFetch(`${base}/api/data-collection/admin`, {
                 method: 'POST',
                 headers: buildHeaders(),
                 credentials: 'include',
@@ -301,7 +302,7 @@ const DataCollectionManager: React.FC = () => {
             if (action) params.set('action', action.trim());
             if (start) params.set('start', new Date(start).toISOString());
             if (end) params.set('end', new Date(end).toISOString());
-            const res = await fetch(`${base}/api/data-collection/admin?${params.toString()}`, {
+            const res = await secureFetch(`${base}/api/data-collection/admin?${params.toString()}`, {
                 headers: buildHeaders(),
                 credentials: 'include',
                 signal: aborter.signal,
@@ -330,7 +331,7 @@ const DataCollectionManager: React.FC = () => {
         statsAbortRef.current = aborter;
         try {
             setStatsError(null);
-            const res = await fetch(`${base}/api/data-collection/admin/stats`, {
+            const res = await secureFetch(`${base}/api/data-collection/admin/stats`, {
                 headers: buildHeaders(),
                 credentials: 'include',
                 signal: aborter.signal,
@@ -406,7 +407,7 @@ const DataCollectionManager: React.FC = () => {
         });
         if (!ok) return;
         try {
-            const res = await fetch(`${base}/api/data-collection/admin/${id}`, {
+            const res = await secureFetch(`${base}/api/data-collection/admin/${id}`, {
                 method: 'DELETE',
                 headers: buildHeaders(),
                 credentials: 'include',
@@ -439,7 +440,7 @@ const DataCollectionManager: React.FC = () => {
         });
         if (!ok) return;
         try {
-            const res = await fetch(`${base}/api/data-collection/admin/delete-batch`, {
+            const res = await secureFetch(`${base}/api/data-collection/admin/delete-batch`, {
                 method: 'POST',
                 headers: buildHeaders(),
                 credentials: 'include',
@@ -484,7 +485,7 @@ const DataCollectionManager: React.FC = () => {
         const results: any[] = [];
         for (const id of ids) {
             try {
-                const res = await fetch(`${base}/api/data-collection/admin/${id}`, { headers: buildHeaders(), credentials: 'include' });
+                const res = await secureFetch(`${base}/api/data-collection/admin/${id}`, { headers: buildHeaders(), credentials: 'include' });
                 const data = await res.json();
                 if (res.ok && data?.success !== false && data?.data) results.push(data.data);
                 else results.push({ _id: id, error: data?.message || 'not_ok' });
@@ -752,7 +753,7 @@ const DataCollectionManager: React.FC = () => {
                             });
                             if (!ok) return;
                             try {
-                                const res = await fetch(`${base}/api/data-collection/admin/all`, {
+                                const res = await secureFetch(`${base}/api/data-collection/admin/all`, {
                                     method: 'DELETE',
                                     headers: buildHeaders(),
                                     credentials: 'include',

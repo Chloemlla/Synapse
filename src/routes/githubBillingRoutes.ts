@@ -4,13 +4,15 @@ import { GitHubBillingController } from "../controllers/githubBillingController"
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
+import { requireSecuritySession } from "../utils/securitySession";
 import { createLimiter, githubBillingLimiter } from "../middleware/routeLimiters";
 
-// 管理员认证中间件（用量/配置读取要求登录 + 管理员）
-const devAdminAuth = [authenticateToken, authenticateAdmin];
+// 管理员认证中间件（用量/配置读取要求登录 + 管理员）。
+// 计费凭据与额度属于敏感面：读取同样要求安全会话（二次验证），不只是写操作。
+const devAdminAuth = [authenticateToken, authenticateAdmin, requireSecuritySession];
 
 // 配置/系统写操作的超级管理员认证中间件
-const devSuperAdminAuth = [authenticateToken, authenticateSuperAdmin];
+const devSuperAdminAuth = [authenticateToken, authenticateSuperAdmin, requireSecuritySession];
 
 const router = Router();
 

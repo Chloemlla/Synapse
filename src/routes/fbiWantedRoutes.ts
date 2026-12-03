@@ -6,6 +6,7 @@ import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { createLimiter } from "../middleware/rateLimiter";
+import { requireSecuritySession } from "../utils/securitySession";
 
 const router = express.Router();
 
@@ -60,14 +61,15 @@ const uploadPhotoLimiter = createLimiter({
 });
 
 // 管理员API - 统一应用认证中间件
-router.get("/", adminLimiter, authenticateToken, authenticateAdmin, requireAdminScope, fbiWantedController.getAllWanted);
-router.get("/statistics", adminLimiter, authenticateToken, authenticateAdmin, requireAdminScope, fbiWantedController.getStatistics);
-router.get("/:id", adminLimiter, authenticateToken, authenticateAdmin, requireAdminScope, fbiWantedController.getWantedById);
+router.get("/", adminLimiter, authenticateToken, authenticateAdmin, requireAdminScope, requireSecuritySession, fbiWantedController.getAllWanted);
+router.get("/statistics", adminLimiter, authenticateToken, authenticateAdmin, requireAdminScope, requireSecuritySession, fbiWantedController.getStatistics);
+router.get("/:id", adminLimiter, authenticateToken, authenticateAdmin, requireAdminScope, requireSecuritySession, fbiWantedController.getWantedById);
 router.post(
   "/",
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.create" }),
   fbiWantedController.createWanted,
 );
@@ -76,6 +78,7 @@ router.put(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.update", extractTarget: (req) => ({ targetId: req.params.id }) }),
   fbiWantedController.updateWanted,
 );
@@ -84,6 +87,7 @@ router.patch(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.statusChange", extractTarget: (req) => ({ targetId: req.params.id }) }),
   fbiWantedController.updateWantedStatus,
 );
@@ -92,6 +96,7 @@ router.patch(
   uploadPhotoLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.photoUpdate", extractTarget: (req) => ({ targetId: req.params.id }) }),
   upload.single("photo"),
   fbiWantedController.updateWantedPhoto,
@@ -101,6 +106,7 @@ router.delete(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.deleteMultiple" }),
   fbiWantedController.deleteMultiple,
 );
@@ -109,6 +115,7 @@ router.delete(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.delete", extractTarget: (req) => ({ targetId: req.params.id }) }),
   fbiWantedController.deleteWanted,
 );
@@ -117,6 +124,7 @@ router.post(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "fbi.batchDelete" }),
   fbiWantedController.batchDeleteWanted,
 );

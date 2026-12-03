@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion as m, MotionConfig } from 'framer-motion';
 import { FaSync, FaGithub, FaDollarSign, FaCalendarAlt, FaUser, FaTrash } from 'react-icons/fa';
@@ -262,7 +263,7 @@ const GitHubBillingDashboard: React.FC = () => {
         ? `${getApiBaseUrl()}/api/github-billing/usage?force=true`
         : `${getApiBaseUrl()}/api/github-billing/usage`;
 
-      const res = await fetch(url, {
+      const res = await secureFetch(url, {
         headers,
         credentials: 'include',
       });
@@ -325,7 +326,7 @@ const GitHubBillingDashboard: React.FC = () => {
 
       const headers = await getVerificationHeaders();
 
-      const res = await fetch(url, {
+      const res = await secureFetch(url, {
         method: 'DELETE',
         headers,
         credentials: 'include',
@@ -369,7 +370,7 @@ const GitHubBillingDashboard: React.FC = () => {
       setTimeout(async () => {
         try {
           setCustomersLoading(true);
-          const res = await fetch(`${getApiBaseUrl()}/api/github-billing/customers`, { credentials: 'include' });
+          const res = await secureFetch(`${getApiBaseUrl()}/api/github-billing/customers`, { credentials: 'include' });
           const data = await res.json();
 
           if (res.ok && data.success && data.data?.length > 0) {

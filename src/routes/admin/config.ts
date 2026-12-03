@@ -14,16 +14,21 @@ const router = express.Router();
  * @openapi
  * /admin/envs:
  *   get:
- *     summary: 获取所有环境变量
+ *     summary: 获取所有环境变量（需要安全会话）
  *     responses:
  *       200:
  *         description: 环境变量列表
+ *       403:
+ *         description: 缺少有效安全会话，返回 code SECURITY_SESSION_REQUIRED
  */
 router.get(
   "/envs",
 // codeql[js/missing-rate-limiting] admin subtree rate-limited at mount (/api/admin adminLimiter, preTamperModules G11-06); in-router copy would split quota
   authenticateSuperAdmin,
   auditLog({ module: "config", action: "config.envs.read", captureBody: false }),
+  // 读也要二次验证：这一份列表就是「系统装了哪些密钥、连了哪套库」的清单，
+  // 与写操作同属敏感面。前端 SecurityGate 在验证前不渲染也不发请求，这里是最终判据。
+  requireSecuritySession,
   adminController.getEnvs,
 );
 

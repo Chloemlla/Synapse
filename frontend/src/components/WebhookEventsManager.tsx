@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -76,7 +77,8 @@ function authHeaders(json = false): HeadersInit {
 }
 
 function apiFetch(url: string, init?: RequestInit): Promise<Response> {
-  return fetch(url, { ...init, credentials: 'include' });
+  // 走 secureFetch：管理端接口要求安全会话，裸 fetch 不带 x-verification-token 会 403。
+  return secureFetch(url, { ...init, credentials: 'include' });
 }
 
 async function parseApiResponse(res: Response) {

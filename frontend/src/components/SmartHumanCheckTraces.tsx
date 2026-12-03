@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useCallback, useEffect, useMemo, useRef, useState, memo, useReducer } from 'react';
 import ReactDOM from 'react-dom';
 import { getApiBaseUrl } from '../api/api';
@@ -223,7 +224,7 @@ const SmartHumanCheckTraces: React.FC = () => {
       if (filters.ip) params.set('ip', filters.ip);
       if (filters.ua) params.set('ua', filters.ua);
 
-      const res = await fetch(`${getApiBaseUrl()}/api/human-check/traces?${params.toString()}`);
+      const res = await secureFetch(`${getApiBaseUrl()}/api/human-check/traces?${params.toString()}`);
       if (!res.ok) {
         // 原始状态码只进 console，用户侧只看到可行动的中文文案
         console.error('加载人机校验日志失败:', res.status, res.statusText);
@@ -303,7 +304,7 @@ const SmartHumanCheckTraces: React.FC = () => {
 
   const openDetail = async (id: string) => {
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/human-check/trace/${id}`);
+      const res = await secureFetch(`${getApiBaseUrl()}/api/human-check/trace/${id}`);
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || '获取详情失败');
       
@@ -475,7 +476,7 @@ const SmartHumanCheckTraces: React.FC = () => {
     // 使用 Promise.allSettled 进行并发请求
     const promises = ids.map(async (id) => {
       try {
-        const res = await fetch(`${getApiBaseUrl()}/api/human-check/trace/${id}`);
+        const res = await secureFetch(`${getApiBaseUrl()}/api/human-check/trace/${id}`);
         const data = await res.json();
         if (res.ok && data?.success && data?.item) return data.item;
         else return { traceId: id, error: data?.error || 'not_ok' };
@@ -556,7 +557,7 @@ const SmartHumanCheckTraces: React.FC = () => {
     if (!ok) return;
     setBatchLoading(true);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/human-check/traces`, {
+      const res = await secureFetch(`${getApiBaseUrl()}/api/human-check/traces`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json'

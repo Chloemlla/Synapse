@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useState, useEffect, useCallback } from 'react';
 import { FaDatabase, FaClock, FaTrash, FaSync, FaUsers, FaChartLine, FaEye, FaHdd, FaFire } from 'react-icons/fa';
 import { useNotification } from '../components/Notification';
@@ -78,7 +79,7 @@ const GitHubBillingCacheManager: React.FC = () => {
         setLoading(true);
         setLoadingStage('customers');
         try {
-            const res = await fetch(`${getApiBaseUrl()}/api/github-billing/customers`, { credentials: 'include' });
+            const res = await secureFetch(`${getApiBaseUrl()}/api/github-billing/customers`, { credentials: 'include' });
             const data = await res.json();
 
             if (res.ok && data.success) {
@@ -107,7 +108,7 @@ const GitHubBillingCacheManager: React.FC = () => {
         setMetricsError(null);
         try {
             const headers = await getVerificationHeaders();
-            const response = await fetch(`${getApiBaseUrl()}/api/github-billing/cache/metrics`, {
+            const response = await secureFetch(`${getApiBaseUrl()}/api/github-billing/cache/metrics`, {
                 headers,
                 credentials: 'include',
             });
@@ -155,7 +156,7 @@ const GitHubBillingCacheManager: React.FC = () => {
         setClearingCache(customerId);
         try {
             const headers = await getVerificationHeaders();
-            const res = await fetch(`${getApiBaseUrl()}/api/github-billing/cache/${customerId}`, {
+            const res = await secureFetch(`${getApiBaseUrl()}/api/github-billing/cache/${customerId}`, {
                 method: 'DELETE',
                 headers,
                 credentials: 'include',
@@ -192,7 +193,7 @@ const GitHubBillingCacheManager: React.FC = () => {
         setClearingExpired(true);
         try {
             const headers = await getVerificationHeaders();
-            const res = await fetch(`${getApiBaseUrl()}/api/github-billing/cache/expired`, {
+            const res = await secureFetch(`${getApiBaseUrl()}/api/github-billing/cache/expired`, {
                 method: 'DELETE',
                 headers,
                 credentials: 'include',

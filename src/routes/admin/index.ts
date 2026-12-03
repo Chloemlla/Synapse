@@ -8,6 +8,7 @@ import {
 import { authMiddlewareV2 as authMiddleware, isAdminRole } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
 import { isAdminUserSelfServicePath, requireAdminScope } from "../../middleware/adminScope";
+import { requireAdminSecuritySession } from "../../middleware/adminSecurityGate";
 import { wsService } from "../../services/wsService";
 import accountRiskRouter from "./accountRisk";
 import adminScopeRouter from "./adminScope";
@@ -61,6 +62,11 @@ router.get("/announcement", adminController.getAnnouncement);
 // codeql[js/missing-rate-limiting] admin subtree rate-limited at mount (/api/admin adminLimiter, preTamperModules G11-06); in-router copy would split quota
 router.use(authMiddleware);
 router.use(adminAuthMiddleware);
+
+// 管理端统一安全会话门禁：判定顺序是「管理员身份 + 页面授权（上一行）→ 安全会话」。
+// 默认拒绝，只放行 OPTIONS 预检、用户自助端点与两个管理员自检端点；新增管理端点自动受保护，
+// 不需要每加一个路由就记得补一次 requireSecuritySession（漏配的往往正是密钥/导出类端点）。
+router.use(requireAdminSecuritySession);
 
 // 在所有已认证/管理员路由上，若用户被标记为需要上报指纹，则通知前端（带去重 hash）
 // 复用 authMiddleware 已加载的 req.user，避免每个请求多打一次数据库

@@ -23,6 +23,7 @@ import {
 } from './studioTheme';
 import { StudioEmptyState, StudioErrorState, StudioLoadingState } from './studioFeedback';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { secureFetch } from '@/api/secureFetch';
 
 const API_URL = getApiBaseUrl() + '/api/admin/announcement';
 
@@ -46,7 +47,7 @@ const AnnouncementManager: React.FC = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch(API_URL, { credentials: 'include' });
+      const res = await secureFetch(API_URL, { credentials: 'include' });
       const data = await res.json();
       if (!res.ok) {
         switch (data.error) {
@@ -97,7 +98,7 @@ const AnnouncementManager: React.FC = () => {
     if (saving) return;
     setSaving(true);
     try {
-      const res = await fetch(API_URL, {
+      const res = await secureFetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -153,7 +154,7 @@ const AnnouncementManager: React.FC = () => {
     if (!ok) return;
     setDeleting(true);
     try {
-      const res = await fetch(API_URL, {
+      const res = await secureFetch(API_URL, {
         method: 'DELETE',
         credentials: 'include',
       });

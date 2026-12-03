@@ -6,6 +6,7 @@ import { auditLog } from "../middleware/auditLog";
 import { authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { createLimiter } from "../middleware/routeLimiters";
+import { requireSecuritySession } from "../utils/securitySession";
 
 const router = express.Router();
 
@@ -60,11 +61,11 @@ router.get("/nonce", humanCheckLimiter, SmartHumanCheckController.issueNonce);
 router.post("/verify", verifyLimiter, SmartHumanCheckController.verifyToken);
 
 // 获取统计信息（管理端点）
-router.get("/stats", adminLimiter, authenticateToken, adminOnly, requireAdminScope, SmartHumanCheckController.getStats);
+router.get("/stats", adminLimiter, authenticateToken, adminOnly, requireAdminScope, requireSecuritySession, SmartHumanCheckController.getStats);
 
 // 管理端：查询溯源记录（需要管理员权限）
-router.get("/traces", adminLimiter, authenticateToken, adminOnly, requireAdminScope, SmartHumanCheckController.listTraces);
-router.get("/trace/:id", adminLimiter, authenticateToken, adminOnly, requireAdminScope, SmartHumanCheckController.getTrace);
+router.get("/traces", adminLimiter, authenticateToken, adminOnly, requireAdminScope, requireSecuritySession, SmartHumanCheckController.listTraces);
+router.get("/trace/:id", adminLimiter, authenticateToken, adminOnly, requireAdminScope, requireSecuritySession, SmartHumanCheckController.getTrace);
 
 // 管理端：删除溯源记录（需要管理员权限）
 router.delete(
@@ -72,6 +73,7 @@ router.delete(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "humanCheck.traceDelete", extractDetail: (req) => ({ count: (req as any).body?.ids ? (req as any).body.ids.length : undefined }) }),
   SmartHumanCheckController.deleteTraces,
 );
@@ -80,6 +82,7 @@ router.delete(
   adminLimiter,
   authenticateToken,
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "other", action: "humanCheck.traceDeleteOne", extractTarget: (req) => ({ targetId: req.params.id }) }),
   SmartHumanCheckController.deleteTrace,
 );

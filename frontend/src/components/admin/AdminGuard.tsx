@@ -12,6 +12,11 @@ import {
 } from '@/utils/adminVerifyCache';
 import { SimpleLoadingSpinner } from '@/components/LoadingSpinner';
 import { InfoPanel, InfoPrimaryButton, InfoQueryShell } from '@/components/studioTheme';
+import { useSecuritySession } from '@/hooks/useSecuritySession';
+import { useLocation } from 'react-router-dom';
+import { getAdminNavGroups } from '@/navigation/navConfig';
+import { resolveActiveAdminItem } from '@/navigation/adminNavIndex';
+import { SecurityGate } from './SecurityGate';
 import { useNotification } from '@/components/Notification';
 import { FaShieldAlt, FaExclamationCircle } from 'react-icons/fa';
 
@@ -52,6 +57,22 @@ export const AdminGuard: React.FC<AdminGuardProps> = ({ children }) => {
   const { setNotification } = useNotification();
   const navigate = useNavigate();
   const cachedOk = hasFreshVerify(user?.id);
+  const { isActive: securitySessionActive } = useSecuritySession();
+  // 用导航里的中文名当标题，比「进入管理后台前请先验证身份」更具体；命中不到时回退为空。
+  const { pathname } = useLocation();
+  const pageLabel = React.useMemo(() => {
+    try {
+      const groups = getAdminNavGroups({
+        isAdmin: isAdminRole(user?.role),
+        isSuperAdmin: user?.role === 'superadmin',
+        canUseTranslation: user?.isTranslationEnabled !== false,
+        grantedAdminPages: [],
+      });
+      return resolveActiveAdminItem(pathname, groups)?.title ?? '';
+    } catch {
+      return '';
+    }
+  }, [pathname, user?.role, user?.isTranslationEnabled]);
   const [isAuthorized, setIsAuthorized] = useState(cachedOk);
   const [isLoading, setIsLoading] = useState(!cachedOk);
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -297,6 +318,21 @@ export const AdminGuard: React.FC<AdminGuardProps> = ({ children }) => {
             </div>
           </div>
         </InfoPanel>
+      </InfoQueryShell>
+    );
+  }
+
+  // 管理端统一安全会话门禁（RC-32 / RC-41）：角色与页面授权通过之后，还要有一次二次验证。
+  // 放在这里而不是每个页面各写一遍：`/admin/*` 全部经 AdminGuard，新增页面自动受保护；
+  // 验证之前**不挂载**子页面，因此环境变量、密钥、导出按钮这类内容不会被渲染、也不会各自发请求。
+  // 后端在同一批端点上有 requireAdminSecuritySession 兜底，这里只是把验证提前到用户眼前。
+  if (!securitySessionActive) {
+    return (
+      <InfoQueryShell>
+        <SecurityGate
+          title={`进入${pageLabel ? `「${pageLabel}」` : '管理后台'}前请先验证身份`}
+          description="管理端包含密钥、用户数据与系统开关。验证一次后会复用同一枚安全会话（几分钟内有效），验证前不会加载任何管理数据。"
+        />
       </InfoQueryShell>
     );
   }

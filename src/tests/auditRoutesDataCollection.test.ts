@@ -20,6 +20,11 @@ jest.mock("../middleware/auth", () => ({
   authenticateSuperAdmin: (_req: any, _res: any, next: () => void) => next(),
 }));
 jest.mock("../middleware/auditLog", () => ({ auditLog: () => (_req: any, _res: any, next: () => void) => next() }));
+// 采集数据管理端已统一要求安全会话（requireSecuritySession）。本套用例钉的是「数据库失败不外泄」，
+// 会话判定另有 adminSecurityGate.test.ts 专门覆盖，这里只要放行。
+jest.mock("../utils/securitySession", () => ({
+  requireSecuritySession: (_req: any, _res: any, next: () => void) => next(),
+}));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { error: jest.fn(), info: jest.fn() } }));
 
 describe("data collection admin route boundaries", () => {

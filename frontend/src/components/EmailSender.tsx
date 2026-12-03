@@ -23,6 +23,7 @@ import { buildEmailDeliveryNotice } from "../utils/emailDelivery";
 import { cn } from '../utils/cn';
 import { StudioErrorNote } from './studioFeedback';
 import { studioEyebrowPillClassName, studioFieldClassName, studioModalCardClassName, studioPageClassName, studioPanelClassName } from './studioTheme';
+import { secureFetch } from '@/api/secureFetch';
 
 interface EmailForm {
   from: string;
@@ -231,7 +232,7 @@ const EmailSender: React.FC = () => {
 
   const fetchOutemailStatus = async () => {
     try {
-      const response = await fetch(`${apiBaseUrl}/api/outemail/status`);
+      const response = await secureFetch(`${apiBaseUrl}/api/outemail/status`);
       const data = await response.json();
       setOutemailStatus({
         available: Boolean(data?.available),

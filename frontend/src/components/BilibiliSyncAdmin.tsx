@@ -34,6 +34,7 @@ import {
   studioSecondaryButtonClassName,
 } from './studioTheme';
 import { StudioErrorNote, StudioEmptyState, StudioLoadingState } from './studioFeedback';
+import { secureFetch } from '@/api/secureFetch';
 
 interface BilibiliSyncRecord {
   _id: string;
@@ -132,7 +133,7 @@ const BilibiliSyncAdmin: React.FC = () => {
     try {
       const params = new URLSearchParams({ page: String(page), limit: '20' });
       if (searchTerm) params.set('search', searchTerm);
-      const res = await fetch(`/api/admin/bilibili-sync?${params}`, { credentials: 'include' });
+      const res = await secureFetch(`/api/admin/bilibili-sync?${params}`, { credentials: 'include' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '请求失败');
@@ -164,7 +165,7 @@ const BilibiliSyncAdmin: React.FC = () => {
     setSearchRecordLoading(userId);
     setSearchRecordErrors(prev => { const next = { ...prev }; delete next[userId]; return next; });
     try {
-      const res = await fetch(`/api/admin/bilibili-sync/${encodeURIComponent(userId)}/search-records?page=${page}&limit=50`, { credentials: 'include' });
+      const res = await secureFetch(`/api/admin/bilibili-sync/${encodeURIComponent(userId)}/search-records?page=${page}&limit=50`, { credentials: 'include' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '请求失败');

@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { FaExclamationTriangle, FaSync, FaUpload } from 'react-icons/fa';
@@ -316,7 +317,7 @@ const RuntimeConfigSections: React.FC = () => {
     setIpqsSetting(null);
     setIpqsLoading(true);
     try {
-      const res = await fetch(IPQS_API, { credentials: 'include' });
+      const res = await secureFetch(IPQS_API, { credentials: 'include' });
       if (!res.ok) {
         await handleRequestError(res, '获取 IPQS 配置失败');
         return;
@@ -360,7 +361,7 @@ const RuntimeConfigSections: React.FC = () => {
     setLinuxdoSetting(null);
     setLinuxdoLoading(true);
     try {
-      const res = await fetch(LINUXDO_API, { credentials: 'include' });
+      const res = await secureFetch(LINUXDO_API, { credentials: 'include' });
       if (!res.ok) {
         await handleRequestError(res, '获取 LinuxDo 配置失败');
         return;
@@ -398,7 +399,7 @@ const RuntimeConfigSections: React.FC = () => {
     setNexaiSetting(null);
     setNexaiLoading(true);
     try {
-      const res = await fetch(NEXAI_API, { credentials: 'include' });
+      const res = await secureFetch(NEXAI_API, { credentials: 'include' });
       if (!res.ok) {
         await handleRequestError(res, '获取 NexAI 配置失败');
         return;
@@ -433,7 +434,7 @@ const RuntimeConfigSections: React.FC = () => {
     setGoogleAuthSetting(null);
     setGoogleAuthLoading(true);
     try {
-      const res = await fetch(GOOGLE_AUTH_API, { credentials: 'include' });
+      const res = await secureFetch(GOOGLE_AUTH_API, { credentials: 'include' });
       if (!res.ok) {
         await handleRequestError(res, '获取 Google Auth 配置失败');
         return;
@@ -462,7 +463,7 @@ const RuntimeConfigSections: React.FC = () => {
     setDeeplxSetting(null);
     setDeeplxLoading(true);
     try {
-      const res = await fetch(DEEPLX_API, { credentials: 'include' });
+      const res = await secureFetch(DEEPLX_API, { credentials: 'include' });
       if (!res.ok) {
         await handleRequestError(res, '获取 DeepLX 配置失败');
         return;
@@ -492,7 +493,7 @@ const RuntimeConfigSections: React.FC = () => {
     setAdminSecuritySetting(null);
     setAdminSecurityLoading(true);
     try {
-      const res = await fetch(ADMIN_SECURITY_API, { credentials: 'include' });
+      const res = await secureFetch(ADMIN_SECURITY_API, { credentials: 'include' });
       if (!res.ok) {
         await handleRequestError(res, '获取管理员安全配置失败');
         return;
@@ -559,7 +560,7 @@ const RuntimeConfigSections: React.FC = () => {
       if (ipqsApiKeysInput.trim()) {
         payload.apiKeys = parseApiKeys(ipqsApiKeysInput);
       }
-      const res = await fetch(IPQS_API, {
+      const res = await secureFetch(IPQS_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -592,7 +593,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!ok) return;
     setIpqsDeleting(true);
     try {
-      const res = await fetch(IPQS_API, {
+      const res = await secureFetch(IPQS_API, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -621,7 +622,7 @@ const RuntimeConfigSections: React.FC = () => {
       if (linuxdoSecretInput.trim()) {
         payload.clientSecret = linuxdoSecretInput.trim();
       }
-      const res = await fetch(LINUXDO_API, {
+      const res = await secureFetch(LINUXDO_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -654,7 +655,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!ok) return;
     setLinuxdoDeleting(true);
     try {
-      const res = await fetch(LINUXDO_API, {
+      const res = await secureFetch(LINUXDO_API, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -679,7 +680,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!canWrite) return;
     setGoogleAuthSaving(true);
     try {
-      const res = await fetch(GOOGLE_AUTH_API, {
+      const res = await secureFetch(GOOGLE_AUTH_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -712,7 +713,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!ok) return;
     setGoogleAuthDeleting(true);
     try {
-      const res = await fetch(GOOGLE_AUTH_API, {
+      const res = await secureFetch(GOOGLE_AUTH_API, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -748,7 +749,7 @@ const RuntimeConfigSections: React.FC = () => {
         throw new Error('Google OAuth JSON 格式无效');
       }
 
-      const res = await fetch(GOOGLE_AUTH_API, {
+      const res = await secureFetch(GOOGLE_AUTH_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -783,7 +784,7 @@ const RuntimeConfigSections: React.FC = () => {
       if (deeplxApiKeyInput.trim()) {
         payload.apiKey = deeplxApiKeyInput.trim();
       }
-      const res = await fetch(DEEPLX_API, {
+      const res = await secureFetch(DEEPLX_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -816,7 +817,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!ok) return;
     setDeeplxDeleting(true);
     try {
-      const res = await fetch(DEEPLX_API, {
+      const res = await secureFetch(DEEPLX_API, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -861,7 +862,7 @@ const RuntimeConfigSections: React.FC = () => {
           clientSecret: nexaiGithubSecretInput.trim(),
         };
       }
-      const res = await fetch(NEXAI_API, {
+      const res = await secureFetch(NEXAI_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -902,7 +903,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!ok) return;
     setNexaiDeleting(true);
     try {
-      const res = await fetch(NEXAI_API, {
+      const res = await secureFetch(NEXAI_API, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -941,7 +942,7 @@ const RuntimeConfigSections: React.FC = () => {
         payload.publicShortUrlPassword = publicShortUrlPasswordInput.trim();
       }
 
-      const res = await fetch(ADMIN_SECURITY_API, {
+      const res = await secureFetch(ADMIN_SECURITY_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -983,7 +984,7 @@ const RuntimeConfigSections: React.FC = () => {
     if (!ok) return;
     setAdminSecurityDeleting(true);
     try {
-      const res = await fetch(ADMIN_SECURITY_API, {
+      const res = await secureFetch(ADMIN_SECURITY_API, {
         method: 'DELETE',
         credentials: 'include',
       });

@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -133,7 +134,7 @@ const AUDIENCE_QUERY_KEY = 'broadcastAudience';
 // ========== 工具函数 ==========
 
 const api = (path: string, opts?: RequestInit) =>
-  fetch(`${getApiBaseUrl()}${path}`, { headers: { 'Content-Type': 'application/json' }, credentials: 'include', ...opts });
+  secureFetch(`${getApiBaseUrl()}${path}`, { headers: { 'Content-Type': 'application/json' }, credentials: 'include', ...opts });
 
 const parseUserIds = (value: string) =>
   Array.from(new Set(value.split(/[\s,;，；]+/).map(item => item.trim()).filter(Boolean))).slice(0, 100);

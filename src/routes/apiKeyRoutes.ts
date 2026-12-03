@@ -22,6 +22,7 @@ import { sendEmail } from "../services/emailSender";
 import { generateApiKeyCreatedEmailHtml } from "../templates/emailTemplates";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";
+import { requireSecuritySession } from "../utils/securitySession";
 
 const router = Router();
 const apiKeyManagementLimiter = createLimiter({
@@ -81,6 +82,7 @@ router.get("/billing/rates", (req: Request, res: Response) => {
 router.post(
   "/",
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({ module: "api", action: "apikey.create" }),
   async (req: Request, res: Response) => {
   try {
@@ -162,8 +164,8 @@ router.get("/mine", async (req: Request, res: Response) => {
   }
 });
 
-/** 列出所有 Key（管理员） */
-router.get("/all", async (req: Request, res: Response) => {
+/** 列出所有 Key（管理员）：返回全站 Key 的元数据，属于敏感面，读取也要安全会话。 */
+router.get("/all", requireSecuritySession, async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     if (!isAdminRole(user.role)) return res.status(403).json({ error: "需要管理员权限" });
@@ -199,6 +201,7 @@ router.get("/:keyId/billing/events", async (req: Request, res: Response) => {
 router.post(
   "/:keyId/billing/adjust",
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({
     module: "api",
     action: "apikey.billing.adjust",
@@ -234,6 +237,7 @@ router.post(
 router.put(
   "/:keyId",
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({
     module: "api",
     action: "apikey.update",
@@ -292,6 +296,7 @@ router.put(
 router.post(
   "/:keyId/revoke",
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({
     module: "api",
     action: "apikey.revoke",
@@ -316,6 +321,7 @@ router.post(
 router.post(
   "/:keyId/enable",
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({
     module: "api",
     action: "apikey.enable",
@@ -340,6 +346,7 @@ router.post(
 router.delete(
   "/:keyId",
   authenticateSuperAdmin,
+  requireSecuritySession,
   auditLog({
     module: "api",
     action: "apikey.delete",

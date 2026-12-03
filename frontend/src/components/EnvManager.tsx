@@ -5,6 +5,7 @@ import { LazyMotion, domAnimation, m, AnimatePresence, useReducedMotion } from '
 import { useNotification } from './Notification';
 import { useConfirm } from './confirm/ConfirmDialogProvider';
 import { useAuth } from '../hooks/useAuth';
+import { useSecuritySession } from '../hooks/useSecuritySession';
 import { isSuperAdmin, isAdminRole } from '../utils/rbac';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -40,6 +41,7 @@ import SelfContainedEcoEnchantsTokenSection from './env-manager/SelfContainedEco
 import SelfContainedEcoEnchantsWebhookSection from './env-manager/SelfContainedEcoEnchantsWebhookSection';
 import SelfContainedSecuritySecretSection from './env-manager/SelfContainedSecuritySecretSection';
 import RevealKeysSection from './env-manager/RevealKeysSection';
+import { SecurityGate } from './admin/SecurityGate';
 import SelfContainedProjectLumenConfigSection from './env-manager/SelfContainedProjectLumenConfigSection';
 import SelfContainedMediaToolConfigSection from './env-manager/SelfContainedMediaToolConfigSection';
 import SelfContainedLumenServerConfigSection from './env-manager/SelfContainedLumenServerConfigSection';
@@ -77,6 +79,8 @@ export { handleSourceClick, handleSourceModalClose };
 const EnvManager: React.FC = () => {
   const { user } = useAuth();
   const canWrite = isSuperAdmin(user?.role);
+  // 环境变量、密钥与运行时开关都在这页：会话建立之前不渲染任何配置、也不发任何读取请求。
+  const { isActive: securitySessionActive } = useSecuritySession();
   const { setNotification } = useNotification();
   const confirm = useConfirm();
   const prefersReducedMotion = useReducedMotion();
@@ -122,6 +126,8 @@ const EnvManager: React.FC = () => {
 
   // Env fetch
   const fetchEnvs = useCallback(async () => {
+    // 没有安全会话就不去撞接口：后端会 403，用户只会看到一句看不懂的错误。
+    if (!securitySessionActive) return;
     setLoading(true);
     setEnvsError('');
     try {
@@ -178,7 +184,7 @@ const EnvManager: React.FC = () => {
       setEnvsError('读取环境变量失败，请检查网络后重试。');
       setNotification({ message: '获取失败：' + (e instanceof Error ? e.message : '未知错误'), type: 'error' });
     } finally { setLoading(false); }
-  }, [setNotification, user?.id]);
+  }, [securitySessionActive, setNotification, user?.id]);
 
   // Lazy fetch when env section is expanded
   useEffect(() => {
@@ -377,6 +383,8 @@ const EnvManager: React.FC = () => {
           }
         />
 
+        {securitySessionActive ? (
+          <>
         {!canWrite ? (
           <InfoPanel className="border-amber-200 bg-amber-50/70">
             <div className="flex items-start gap-2 text-sm text-amber-800">
@@ -604,6 +612,14 @@ const EnvManager: React.FC = () => {
             <button type="button" onClick={handleSourceModalCloseWrapper} className={studioPrimaryButtonClassName}>确定</button>
           </div>
         </StudioModal>
+          </>
+        ) : (
+          <SecurityGate
+            title="环境变量与密钥需要先验证身份"
+            description="这一页能改系统密钥、数据库连接、邮件与支付通道。验证一次后复用同一枚安全会话（几分钟有效）；验证之前页面不会加载任何配置，也不会发起读取请求。"
+            onEstablished={() => setEnvSectionExpanded(true)}
+          />
+        )}
       </div>
     </LazyMotion>
   );

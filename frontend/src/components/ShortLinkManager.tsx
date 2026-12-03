@@ -20,6 +20,7 @@ import {
   studioSurfaceClassName,
 } from './studioTheme';
 import { StudioEmptyState, StudioErrorState, StudioLoadingState, StudioPager } from './studioFeedback';
+import { secureFetch } from '@/api/secureFetch';
 
 interface ShortLink {
   _id: string;
@@ -86,7 +87,7 @@ const ShortLinkManager: React.FC = () => {
     setLoading(true);
     setLoadError('');
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/admin/shortlinks?search=${encodeURIComponent(search)}&page=${page}&pageSize=${PAGE_SIZE}`, { credentials: 'include' });
+      const res = await secureFetch(`${getApiBaseUrl()}/api/admin/shortlinks?search=${encodeURIComponent(search)}&page=${page}&pageSize=${PAGE_SIZE}`, { credentials: 'include' });
       const data = await res.json();
 
       if (!res.ok || !Array.isArray(data.items) || typeof data.total !== 'number') throw new Error('列表响应无效');
@@ -119,7 +120,7 @@ const ShortLinkManager: React.FC = () => {
     if (!ok) return;
     setHighlightedId(id);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/admin/shortlinks/${id}`, {
+      const res = await secureFetch(`${getApiBaseUrl()}/api/admin/shortlinks/${id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -317,7 +318,7 @@ const ShortLinkManager: React.FC = () => {
     if (ok) {
       setBatchDeleting(true);
       try {
-        const response = await fetch(`${getApiBaseUrl()}/api/admin/shortlinks/batch-delete`, {
+        const response = await secureFetch(`${getApiBaseUrl()}/api/admin/shortlinks/batch-delete`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -358,7 +359,7 @@ const ShortLinkManager: React.FC = () => {
   const handleExportAll = async () => {
     setExportingAll(true);
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/shorturl/admin/export`, {
+      const response = await secureFetch(`${getApiBaseUrl()}/api/shorturl/admin/export`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json'

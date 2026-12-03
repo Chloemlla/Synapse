@@ -9,6 +9,7 @@ import { getEmailTraceStats } from "../services/emailTraceService";
 import { getClientIP } from "../utils/ipUtils";
 import { firstString } from "../utils/httpParam";
 import logger from "../utils/logger";
+import { requireSecuritySession } from "../utils/securitySession";
 
 const router = express.Router();
 
@@ -220,7 +221,7 @@ router.post("/batch-send", outEmailLimiter, async (req, res) => {
  * 内部发信（密码重置、邮箱验证、通知等）同样落在 outemail_records，`channel` 区分来源；
  * 正文可能包含验证码/重置链接等凭证，因此从 admin 收窄到 superadmin。
  */
-router.get("/records", statusQueryLimiter, authMiddleware, adminAuthMiddleware, requireAdminScope, authenticateSuperAdmin, async (req, res) => {
+router.get("/records", statusQueryLimiter, authMiddleware, adminAuthMiddleware, requireAdminScope, authenticateSuperAdmin, requireSecuritySession, async (req, res) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
     const pageSize = parseInt(req.query.pageSize as string) || 20;
@@ -253,6 +254,7 @@ router.get(
   authMiddleware,
   adminAuthMiddleware,
   requireAdminScope,
+  requireSecuritySession,
   async (req, res) => {
     try {
       const windowDays = Number(req.query.windowDays);
@@ -272,7 +274,7 @@ router.get(
  * GET /api/outemail/records/:id
  * 查询单条邮件记录的完整内容（仅超级管理员）
  */
-router.get("/records/:id", statusQueryLimiter, authMiddleware, adminAuthMiddleware, requireAdminScope, authenticateSuperAdmin, async (req, res) => {
+router.get("/records/:id", statusQueryLimiter, authMiddleware, adminAuthMiddleware, requireAdminScope, authenticateSuperAdmin, requireSecuritySession, async (req, res) => {
   try {
     const id = firstString(req.params.id);
     if (!id) {

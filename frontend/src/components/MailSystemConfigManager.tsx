@@ -1,3 +1,4 @@
+import { secureFetch } from '@/api/secureFetch';
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaRedo, FaSave, FaSync, FaTrash } from 'react-icons/fa';
@@ -183,7 +184,7 @@ const MailSystemConfigManager: React.FC = () => {
     setSetting(null);
     setLoadError(false);
     try {
-      const response = await fetch(MAIL_SYSTEM_API, { credentials: 'include' });
+      const response = await secureFetch(MAIL_SYSTEM_API, { credentials: 'include' });
       const data = (await response.json().catch(() => null)) as MailSystemResponse | null;
       if (!response.ok || !data?.success) {
         throw new Error(data?.error || '获取邮件系统配置失败');
@@ -244,7 +245,7 @@ const MailSystemConfigManager: React.FC = () => {
     if (!canWrite || saving || resetting || loading || !setting || loadError) return;
     setSaving(true);
     try {
-      const response = await fetch(MAIL_SYSTEM_API, {
+      const response = await secureFetch(MAIL_SYSTEM_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -279,7 +280,7 @@ const MailSystemConfigManager: React.FC = () => {
 
     setResetting(true);
     try {
-      const response = await fetch(MAIL_SYSTEM_API, {
+      const response = await secureFetch(MAIL_SYSTEM_API, {
         method: 'DELETE',
         credentials: 'include',
       });
