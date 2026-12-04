@@ -9,6 +9,7 @@ import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from ".
 import { USER_DELETED_FIELD, isSoftDeleted } from "../utils/softDeleteState";
 import { getClientIP } from "../utils/ipUtils";
 import { enforceAccountStepUp } from "./accountStepUpGuard";
+import { enforceSitePageAccess } from "./pageAccessGate";
 
 type JwtUserPayload = {
   userId?: string;
@@ -74,6 +75,9 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
     // 与审计 §4.4 的意图一致，且 routeKey 用的是 req.baseUrl + req.path（禁用 req.route）。
     // 默认关闭（accountRisk.stepUpEnabled=false）时这是一次布尔判断，无额外 I/O。
     if (await enforceAccountStepUp(req, res)) return;
+    // 站点页面权限（下线 / 未授权）在认证完成、业务之前判一次：
+    // 页面入口被关掉之后，旧书签直打接口同样拿不到数据。
+    if (await enforceSitePageAccess(req, res)) return;
     next();
   } catch (error) {
     if (error instanceof Error && (error.name === "AuthSessionError" || error.message.includes("会话不存在或已撤销"))) {

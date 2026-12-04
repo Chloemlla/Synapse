@@ -304,6 +304,24 @@ export const preTamperRouteModules: RouteModule[] = [
     },
   },
   {
+    name: "page-access-routes",
+    path: "/api/page-access",
+    router: pageAccessRoutes,
+    requiresAuth: true,
+    rateLimited: true,
+    isPublic: false,
+    authPolicy: {
+      mode: "router",
+      handlers: ["authenticateToken"],
+      note: "任何已登录账号读自己的页面可见性（导航与路由守卫依赖它）；写入在 /api/admin/page-access，仅超管。",
+    },
+    rateLimitPolicy: {
+      mode: "route",
+      limiters: ["pageAccessLimiter"],
+      note: "按账号计数的宽松限流：每次登录导航读一次，不参与 IP 指纹双桶。",
+    },
+  },
+  {
     name: "policy-routes",
     path: "/api/policy",
     router: policyRoutes,

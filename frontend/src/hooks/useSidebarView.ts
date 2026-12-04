@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import type { NavGroup, ResolvedSidebarView } from '@/layout/types';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminNavPrefs } from '@/hooks/useAdminNavPrefs';
+import { usePageAccess } from '@/hooks/usePageAccess';
 import { isAdminRole, isSuperAdmin as isSuperAdminRole } from '@/utils/rbac';
 
 import { buildAdminPrefGroups, resolveActiveAdminItem } from '@/navigation/adminNavIndex';
@@ -32,12 +33,14 @@ export function useSidebarView(): ResolvedSidebarView {
 
   const isAdmin = isAdminRole(user?.role);
   const isSuperAdmin = isSuperAdminRole(user?.role);
+  // 站点页面可见性（普通用户与普通管理员共用）：侧栏按它隐藏已下线/未授权的入口。
+  const { visiblePaths: visibleSitePaths, registryPaths: registrySitePaths } = usePageAccess();
   // 契约对齐：匿名用户（user 为 null）不得显示翻译入口；只有已登录且未被禁用翻译时才可用
   const canUseTranslation = Boolean(user) && user?.isTranslationEnabled !== false;
 
   const visibility = useMemo(
-    () => ({ isAdmin, isSuperAdmin, canUseTranslation }),
-    [canUseTranslation, isAdmin, isSuperAdmin],
+    () => ({ isAdmin, isSuperAdmin, canUseTranslation, visibleSitePaths, registrySitePaths }),
+    [canUseTranslation, isAdmin, isSuperAdmin, visibleSitePaths, registrySitePaths],
   );
 
   const rootNavGroups = useMemo<NavGroup[]>(

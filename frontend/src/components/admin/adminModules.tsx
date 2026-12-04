@@ -84,6 +84,8 @@ export const ADMIN_MODULE_LOADERS = {
   // 普通管理员页面授权：仅超管（navConfig requiredRole=superadmin，路由侧 adminScope.ts 硬校角色）。
   // 故意不进 src/config/adminPages.ts 的可授权清单，避免它自己被授给普通管理员。
   'admin-scope': () => import('@/components/admin/AdminScopeManager'),
+  // 页面可见性与上下线（全站页面：普通用户 / 普通管理员）——仅超管。
+  'page-access': () => import('@/components/admin/PageAccessManager'),
   'debug-console': () => import('@/components/admin/DebugConsole'),
   'bilibili-sync': () => import('@/components/BilibiliSyncAdmin'),
   'bilibili-data': () => import('@/components/BilibiliDataAdmin'),
@@ -94,6 +96,8 @@ export const ADMIN_MODULE_LOADERS = {
   'rate-limits': () => import('@/components/admin/RateLimitsPanel'),
   // 工单管理（分诊工作台 + 质量与 SLA + 客服工作量）：读 admin + 页面授权，写仍由服务端收口到超管。
   tickets: () => import('@/components/admin/TicketAdminPanel'),
+  // 支持中心（工单）：管理员入口，与用户侧 /support 同一个组件，只是挂在 /admin 下。
+  support: () => import('@/components/TicketSystem'),
   // 文档转换运维（跨用户任务/目录/清理）：只回元数据，清理需安全会话。
   'doc-tool': () => import('@/components/admin/DocToolAdminPanel'),
   'mobile-token-lineage': () => import('@/components/admin/MobileTokenLineagePanel'),

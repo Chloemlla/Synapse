@@ -17,6 +17,7 @@ import {
 } from 'react-icons/fa';
 import getApiBaseUrl from '../api';
 import { useAuth } from '../hooks/useAuth';
+import { usePageAccess } from '../hooks/usePageAccess';
 import { useConfirm } from './confirm/ConfirmDialogProvider';
 import { isAdminRole, isSuperAdmin as isSuperAdminRole } from '../utils/rbac';
 import {
@@ -189,29 +190,31 @@ const MobileNav: React.FC<MobileNavProps> = React.memo(({
   const canUseTranslation = user?.isTranslationEnabled !== false;
   const isAdmin = isAdminRole(user?.role);
   const isSuperAdmin = isSuperAdminRole(user?.role);
+  // 与桌面侧栏同一份可见性配置：手机端也不列出已下线/未授权的页面。
+  const { visiblePaths: visibleSitePaths, registryPaths: registrySitePaths } = usePageAccess();
 
   // Page IA from navConfig SSOT (accountOnly skips — AppSidebar owns desktop nav).
   const menuGroups = useMemo<NavGroup[]>(() => {
     if (accountOnly) return [];
-    return getMobileRootNavGroups({ isAdmin, isSuperAdmin, canUseTranslation }).map((group) => ({
+    return getMobileRootNavGroups({ isAdmin, isSuperAdmin, canUseTranslation, visibleSitePaths, registrySitePaths }).map((group) => ({
       id: group.id || group.title,
       title: group.title,
       items: group.items
         .map(toMobileNavItem)
         .filter((item): item is NavItem => item !== null),
     })).filter((g) => g.items.length > 0);
-  }, [accountOnly, canUseTranslation, isAdmin, isSuperAdmin]);
+  }, [accountOnly, canUseTranslation, isAdmin, isSuperAdmin, visibleSitePaths, registrySitePaths]);
 
   const adminGroups = useMemo<NavGroup[]>(() => {
     if (accountOnly || !isAdmin) return [];
-    return getMobileAdminNavGroups({ isAdmin, isSuperAdmin, canUseTranslation }).map((group) => ({
+    return getMobileAdminNavGroups({ isAdmin, isSuperAdmin, canUseTranslation, visibleSitePaths, registrySitePaths }).map((group) => ({
       id: group.id || group.title,
       title: group.title,
       items: group.items
         .map(toMobileNavItem)
         .filter((item): item is NavItem => item !== null),
     })).filter((g) => g.items.length > 0);
-  }, [accountOnly, isAdmin, isSuperAdmin, canUseTranslation]);
+  }, [accountOnly, isAdmin, isSuperAdmin, canUseTranslation, visibleSitePaths, registrySitePaths]);
 
   const accountsForDisplay = useMemo(() => {
     if (!user) return savedAccounts;

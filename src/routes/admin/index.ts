@@ -25,6 +25,7 @@ import geoGebraAdminRouter from "./geogebra";
 import pixelAdminRouter from "./pixelRoutes";
 import mobileTokensRouter from "./mobileTokens";
 import overviewRouter from "./overview";
+import pageAccessRouter from "./pageAccess";
 import policyConsentsRouter from "./policyConsents";
 import profileRouter from "./profile";
 import qqGuardRouter from "./qqGuard";
@@ -92,6 +93,8 @@ router.use(async (req: any, res: any, next: any) => {
 // `/api/admin/admin-scope/*`。少写这截前缀会让真实路径变成 `/api/admin/me`
 // （前端 404、白名单匹配不上），且 `/me` 这种短路径极易与后续新增路由撞车。
 router.use("/admin-scope", adminScopeRouter);
+// 页面可见性与上下线（仅超管；本页自身不参与授权与下线）。
+router.use("/page-access", pageAccessRouter);
 router.use(usersRouter);
 // 账户数据（用户管理页的「数据」弹窗）：摘要 = 超管；导出 = 超管 + 安全会话。
 router.use(userDataRouter);

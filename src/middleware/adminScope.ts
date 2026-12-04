@@ -9,6 +9,7 @@ import {
   resolveAdminPagesForPath,
 } from "../config/adminPages";
 import { getPagesForUser } from "../services/adminScopeConfigService";
+import { isAdminApiPathOffline } from "../services/pageAccessConfigService";
 
 /**
  * 普通管理员（role = "admin"）的管理端范围守卫。
@@ -107,6 +108,12 @@ export async function requireAdminScope(req: Request, res: Response, next: NextF
 
     if (user.role === "superadmin") {
       next();
+      return;
+    }
+
+    // 下线优先于授权：页面被超管整体停用后，即使账号仍持有该页授权也一律拒绝。
+    if (await isAdminApiPathOffline(fullPath, user.role)) {
+      res.status(403).json({ error: "该功能已暂停对外开放", code: "PAGE_OFFLINE" });
       return;
     }
 

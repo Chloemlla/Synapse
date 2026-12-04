@@ -78,6 +78,8 @@ const AdminModulePage = React.lazy(() =>
   import('./components/admin/AdminHub').then((m) => ({ default: m.AdminModulePage })),
 );
 const AdminGuard = React.lazy(() => import('./components/admin/AdminGuard'));
+// 站点页面深链守卫：受管页面被下线/未授权时，直接粘 URL 也进不去。
+const SitePageGuard = React.lazy(() => import('./components/SitePageGuard'));
 const SuperAdminGuard = React.lazy(() => import('./components/admin/SuperAdminGuard'));
 const OutEmail = React.lazy(() => import('./components/OutEmail'));
 const LotteryPage = React.lazy(() => import('./components/LotteryPage'));
@@ -688,7 +690,9 @@ const App: React.FC = () => {
   const renderAnimatedRoute = React.useCallback(
     (element: React.ReactNode) => (
       <AnimatedRoute transition={pageTransition}>
-        {element}
+        <Suspense fallback={<RouteLoadingShell />}>
+          <SitePageGuard>{element}</SitePageGuard>
+        </Suspense>
       </AnimatedRoute>
     ),
     [pageTransition],
@@ -859,6 +863,8 @@ const App: React.FC = () => {
       '/profile': 'Synapse - 个人资料',
       '/outemail': 'Synapse - 外部邮件',
       '/support': 'Synapse - 支持中心',
+      '/admin/support': 'Synapse - 支持中心（管理端）',
+      '/admin/page-access': 'Synapse - 页面可见性',
       '/modlist': 'Synapse - 模组列表',
       '/smart-human-check': 'Synapse - 智能人机验证',
       '/notification-test': 'Synapse - 通知测试',

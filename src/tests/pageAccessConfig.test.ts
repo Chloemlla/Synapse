@@ -1,0 +1,149 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+
+/**
+ * 站点页面可见性（普通用户 / 普通管理员）的判定契约。
+ *
+ * 这套用例钉的是「谁能看到什么」与「下线优先于授权」两条语义：
+ *  - 默认集合来自 `config/sitePages.ts` 的 `defaultRoles`；
+ *  - 配置里的 `rolePages` 是最终集合（不是增量），`perUser` 在其上做并集；
+ *  - `disabled` 对除超管外的所有账号生效——否则页面一旦下线就没人能重新打开。
+ */
+jest.mock("../models/pageAccessConfigModel", () => ({
+  getPageAccessConfigModel: jest.fn(),
+}));
+
+jest.mock("../services/mongoService", () => ({
+  mongoose: { connection: { readyState: 1 } },
+}));
+
+import { getPageAccessConfigModel } from "../models/pageAccessConfigModel";
+import {
+  checkApiPageAccess,
+  invalidatePageAccessCache,
+  isAdminApiPathOffline,
+  resolveSitePagesForAccount,
+  getPageAccessConfig,
+} from "../services/pageAccessConfigService";
+
+const mockModel = getPageAccessConfigModel as jest.MockedFunction<typeof getPageAccessConfigModel>;
+
+function withDoc(doc: Record<string, unknown> | null) {
+  mockModel.mockReturnValue({
+    findOne: () => ({ lean: async () => doc }),
+  } as never);
+}
+
+describe("页面可见性 · 默认集合", () => {
+  beforeEach(() => {
+    invalidatePageAccessCache();
+    withDoc(null);
+  });
+
+  it("普通用户默认看不到管理类页面，但能看到核心工具", async () => {
+    const config = await getPageAccessConfig({ bypassCache: true });
+    const pages = resolveSitePagesForAccount(config, { id: "u-1", role: "user" });
+    expect(pages).toContain("tts");
+    expect(pages).toContain("tianshi");
+    expect(pages).not.toContain("logshare");
+    expect(pages).not.toContain("outemail");
+  });
+
+  it("普通管理员默认拿到管理类页面，也拿到用户侧页面", async () => {
+    const config = await getPageAccessConfig({ bypassCache: true });
+    const pages = resolveSitePagesForAccount(config, { id: "a-1", role: "admin" });
+    expect(pages).toContain("tts");
+    expect(pages).toContain("logshare");
+    expect(pages).toContain("outemail");
+  });
+
+  it("超管拿到全部登记页面（不受配置限制，便于自查与恢复）", async () => {
+    const config = await getPageAccessConfig({ bypassCache: true });
+    const pages = resolveSitePagesForAccount(config, { id: "s-1", role: "superadmin" });
+    expect(pages).toContain("tts");
+    expect(pages).toContain("logshare");
+    expect(pages.length).toBeGreaterThan(20);
+  });
+});
+
+describe("页面可见性 · 配置覆盖", () => {
+  beforeEach(() => {
+    invalidatePageAccessCache();
+  });
+
+  it("rolePages 是最终集合：不在其中的页面不可见", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tts"], admin: ["tts", "logshare"] } });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+    expect(resolveSitePagesForAccount(config, { id: "a-1", role: "admin" })).toEqual(["tts", "logshare"]);
+  });
+
+  it("perUser 在角色集合之上做并集", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: [],
+      rolePages: { user: ["tts"], admin: ["tts"] },
+      perUser: { "u-1": ["tianshi"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts", "tianshi"]);
+    expect(resolveSitePagesForAccount(config, { id: "u-2", role: "user" })).toEqual(["tts"]);
+  });
+
+  it("下线优先于授权，对普通用户与普通管理员同时生效，超管例外", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: ["tts"],
+      rolePages: { user: ["tts", "tianshi"], admin: ["tts", "logshare"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tianshi"]);
+    expect(resolveSitePagesForAccount(config, { id: "a-1", role: "admin" })).toEqual(["logshare"]);
+    expect(resolveSitePagesForAccount(config, { id: "s-1", role: "superadmin" })).toContain("tts");
+  });
+
+  it("未知页面 key 会被过滤掉（fail-closed，不因拼写错误放出入口）", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tts", "nope"], admin: [] } });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+  });
+});
+
+describe("页面可见性 · 请求侧判定", () => {
+  beforeEach(() => {
+    invalidatePageAccessCache();
+  });
+
+  it("未授权页面的接口返回 forbidden", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tianshi"], admin: [] } });
+    invalidatePageAccessCache();
+    const denied = await checkApiPageAccess("/api/tts/generate", { id: "u-1", role: "user" });
+    expect(denied).toEqual({ pageKey: "tts", reason: "forbidden" });
+  });
+
+  it("已下线页面的接口返回 offline（即使是原本有权限的账号）", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: ["tianshi"], rolePages: { user: ["tianshi"], admin: [] } });
+    invalidatePageAccessCache();
+    const denied = await checkApiPageAccess("/api/tianshi/stage", { id: "u-1", role: "user" });
+    expect(denied).toEqual({ pageKey: "tianshi", reason: "offline" });
+  });
+
+  it("超管不受下线与授权限制", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: ["tianshi"], rolePages: { user: [], admin: [] } });
+    invalidatePageAccessCache();
+    expect(await checkApiPageAccess("/api/tianshi/stage", { id: "s-1", role: "superadmin" })).toBeNull();
+  });
+
+  it("未登记的前缀不拦截（公开接口与页面共用的前缀不能被误伤）", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: [], admin: [] } });
+    invalidatePageAccessCache();
+    expect(await checkApiPageAccess("/api/resources", { id: "u-1", role: "user" })).toBeNull();
+  });
+
+  it("管理页下线对普通管理员生效，对超管不生效", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: ["users"], rolePages: { user: [], admin: [] } });
+    invalidatePageAccessCache();
+    expect(await isAdminApiPathOffline("/api/admin/users", "admin")).toBe(true);
+    expect(await isAdminApiPathOffline("/api/admin/users", "superadmin")).toBe(false);
+    expect(await isAdminApiPathOffline("/api/admin/overview", "admin")).toBe(false);
+  });
+});

@@ -96,6 +96,8 @@ describe("RC-32 敏感操作的安全会话清单", () => {
     { label: "Pixel 主密钥重加密（含异步绑定）", file: "src/routes/admin/pixelRoutes.ts", guard: "assertSecuritySessionBinding" },
     // 2026-11-14：Bilibili 凭据明文解密（元数据列表仍是 admin，解密必须超管 + 安全会话）。
     { label: "Bilibili 凭据明文解密", file: "src/routes/admin/bilibiliCredentials.ts", guard: "requireSecuritySession" },
+    // 2026-12-04：全站页面可见性与下线（写操作），必须只剩超管能做。
+    { label: "页面可见性配置（仅超管）", file: "src/routes/admin/pageAccess.ts", guard: "isSuperAdmin" },
   ];
 
   it.each(sensitiveOps)("$label 仍要求安全会话", ({ file, guard }) => {

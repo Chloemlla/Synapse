@@ -12,6 +12,7 @@ import { getRootNavGroups } from '@/navigation/navConfig';
 import { isNavLink } from '@/layout/url-utils';
 import type { NavGroup, NavLink } from '@/layout/types';
 import { useAuth } from '@/hooks/useAuth';
+import { usePageAccess } from '@/hooks/usePageAccess';
 import { isAdminRole, isSuperAdmin } from '@/utils/rbac';
 import { cn } from '@/utils/cn';
 import { readRecentFeature } from '@/utils/recentFeature';
@@ -85,13 +86,16 @@ const FeatureGroup: React.FC<{ group: NavGroup; items: NavLink[] }> = ({ group, 
  */
 const HomeHubComponent: React.FC = () => {
   const { user } = useAuth();
+  const { visiblePaths: visibleSitePaths, registryPaths: registrySitePaths } = usePageAccess();
   const visibilityContext = useMemo(
     () => ({
       isAdmin: isAdminRole(user?.role),
       isSuperAdmin: isSuperAdmin(user?.role),
       canUseTranslation: user?.isTranslationEnabled !== false,
+      visibleSitePaths,
+      registrySitePaths,
     }),
-    [user?.role, user?.isTranslationEnabled],
+    [user?.role, user?.isTranslationEnabled, visibleSitePaths, registrySitePaths],
   );
 
   const groups = useMemo(

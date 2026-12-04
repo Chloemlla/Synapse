@@ -14,6 +14,7 @@ import {
   FaEnvelope,
   FaExchangeAlt,
   FaExclamationTriangle,
+  FaEyeSlash,
   FaFileAlt,
   FaFileSignature,
   FaFileWord,
@@ -62,6 +63,14 @@ export type NavVisibilityContext = {
    * `undefined` = 尚未拿到（按 `utils/rbac` 的回退集合判定）。超管不参与该判定。
    */
   grantedAdminPages?: readonly string[];
+  /**
+   * 站点页面可见性（`GET /api/page-access/me` 的 `paths`）。
+   * `undefined` = 尚未拿到，此时**不过滤**——导航不该因为配置服务抖动而变空；
+   * 请求侧的后端判定仍是最终判据。
+   */
+  visibleSitePaths?: readonly string[];
+  /** 登记表里全部受管路径（`registryPaths`）：不在其中的入口不受本配置影响。 */
+  registrySitePaths?: readonly string[];
 };
 
 /** 某个管理入口是否在授权范围内（超管由调用方短路）。 */
@@ -74,11 +83,30 @@ function isAdminItemGranted(item: NavItem, ctx: NavVisibilityContext): boolean {
   return normalizeGrantedPages(ctx.grantedAdminPages).includes(pageKey);
 }
 
+/**
+ * 入口是否被站点页面配置放行。
+ *
+ * 只对**登记过**的路径生效：`/admin/*`、页内子路由等不在登记表的入口保持原行为。
+ * 未拿到配置（`undefined`）时一律放行，避免一次请求失败把整条侧栏清空。
+ */
+function isSiteEntryVisible(url: string, ctx: NavVisibilityContext): boolean {
+  const registry = ctx.registrySitePaths;
+  const visible = ctx.visibleSitePaths;
+  if (!registry || !visible || !url) return true;
+  const matched = registry.filter((path) => url === path || url.startsWith(`${path}/`));
+  if (matched.length === 0) return true;
+  return matched.some((path) => visible.includes(path));
+}
+
 function filterByVisibility(
   items: NavItem[],
   ctx: NavVisibilityContext,
 ): NavItem[] {
   return items.filter((item) => {
+    // 站点页面可见性（普通用户与普通管理员共用一份配置）：下线或未授权时入口直接不出现。
+    if ('url' in item && typeof item.url === 'string' && !isSiteEntryVisible(item.url, ctx)) {
+      return false;
+    }
     if (item.requiredRole === 'admin' && !ctx.isAdmin) return false;
     if (item.requiredRole === 'superadmin' && !ctx.isSuperAdmin) return false;
     // 普通管理员能看到哪些管理页面，以**服务端授权**为准（`GET /api/admin/admin-scope/me`）；
@@ -449,6 +477,13 @@ export function getAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             requiredPage: 'tickets',
           },
           {
+            // 支持中心的管理端入口：与用户侧 /support 同一个工单组件。
+            title: '支持中心',
+            url: '/admin/support',
+            icon: FaHeadset as IconType,
+            requiredPage: 'support',
+          },
+          {
             title: '公告管理',
             url: '/admin/announcement',
             icon: FaFileAlt as IconType,
@@ -679,6 +714,12 @@ export function getAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             requiredRole: 'superadmin',
           },
           {
+            title: '支持中心',
+            url: '/admin/support',
+            icon: FaHeadset as IconType,
+            requiredPage: 'support',
+          },
+          {
             title: '系统管理',
             url: '/admin/system',
             icon: FaBars as IconType,
@@ -690,6 +731,14 @@ export function getAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             title: '页面授权',
             url: '/admin/admin-scope',
             icon: FaUserShield as IconType,
+            requiredRole: 'superadmin',
+          },
+          {
+            // 全站页面可见性与上下线（普通用户 / 普通管理员）：同样只给超管，
+            // 接口 /api/admin/page-access 在路由层硬校 superadmin。
+            title: '页面可见性',
+            url: '/admin/page-access',
+            icon: FaEyeSlash as IconType,
             requiredRole: 'superadmin',
           },
           {
@@ -865,6 +914,12 @@ export function getMobileAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             title: '页面授权',
             url: '/admin/admin-scope',
             icon: FaUserShield as IconType,
+            requiredRole: 'superadmin',
+          },
+          {
+            title: '页面可见性',
+            url: '/admin/page-access',
+            icon: FaEyeSlash as IconType,
             requiredRole: 'superadmin',
           },
         ],

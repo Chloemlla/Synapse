@@ -844,6 +844,12 @@ const LIMITER_DEFINITIONS = {
     category: "public-api",
     message: "追问过于频繁，请稍后再试",
   },
+  pageAccess: {
+    // 页面可见性：每个已登录账号的导航都会读一次，按账号计数即可。
+    profile: "relaxed",
+    category: "public-api",
+    message: "页面权限查询过于频繁，请稍后再试",
+  },
   status: {
     profile: "relaxed",
     category: "status",
@@ -1138,6 +1144,7 @@ export const geogebraLimiter = limiterFromDefinition("geogebra");
 export const tianshiLimiter = limiterFromDefinition("tianshi");
 export const tianshiAnswerLimiter = limiterFromDefinition("tianshiAnswer");
 export const tianshiAskLimiter = limiterFromDefinition("tianshiAsk");
+export const pageAccessLimiter = limiterFromDefinition("pageAccess");
 export const pixelVerifyLimiter = limiterFromDefinition("pixelVerify");
 export const pixelSubmitLimiter = limiterFromDefinition("pixelSubmit");
 export const pixelReadLimiter = limiterFromDefinition("pixelRead");

@@ -7,6 +7,7 @@ import { UserStorage } from "../utils/userStorage";
 import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/authSessionService";
 import { USER_DELETED_FIELD, isSoftDeleted } from "../utils/softDeleteState";
 import { getClientIP } from "../utils/ipUtils";
+import { enforceSitePageAccess } from "./pageAccessGate";
 
 // 管理员角色集合：admin（只读业务）与 superadmin（系统级写操作）均视为管理员
 export const ADMIN_ROLES = new Set(["admin", "superadmin"]);
@@ -182,6 +183,8 @@ export const authMiddlewareV2 = async (req: Request, res: Response, next: NextFu
       ip: req.ip,
     });
 
+    // 与管理端同一口径：页面被下线或未授权时，旧书签直打接口也直接拒绝。
+    if (await enforceSitePageAccess(req, res)) return;
     next();
   } catch (error: any) {
     if (error?.name === "AuthSessionError" || error?.message?.includes("会话不存在或已撤销")) {

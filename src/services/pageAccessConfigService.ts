@@ -1,0 +1,251 @@
+import logger from "../utils/logger";
+import {
+  SITE_PAGES,
+  defaultSitePagesForRole,
+  listSitePageKeys,
+  resolveSitePageForApiPath,
+  type SitePageDefinition,
+  type SiteRole,
+} from "../config/sitePages";
+import { getAdminPage, listAdminPageKeys, resolveAdminPagesForPath } from "../config/adminPages";
+import { getPageAccessConfigModel, type PageAccessConfigDoc } from "../models/pageAccessConfigModel";
+import { mongoose } from "./mongoService";
+
+const SCOPE_KEY = "site-pages";
+/** 每个已登录请求都会问一次，15 秒缓存足够让「改完立刻生效」与「不读库」同时成立。 */
+const CACHE_TTL_MS = 15_000;
+
+export interface PageAccessConfig {
+  /** 已下线页面（含管理页 key）。 */
+  disabled: string[];
+  /** 角色默认可见页面（未在配置里出现时用登记表默认值）。 */
+  rolePages: Record<"user" | "admin", string[]>;
+  /** 按用户追加的页面。 */
+  perUser: Record<string, string[]>;
+  updatedAt: string | null;
+  updatedBy: string;
+  isDefault: boolean;
+}
+
+export interface PageAccessView extends PageAccessConfig {
+  /** 配置界面用：站点页面清单（含默认角色与接口范围数量）。 */
+  sitePages: Array<SitePageDefinition & { apiScopeCount: number }>;
+  /** 可一并下线的管理页（key 来自 adminPages）。 */
+  adminPages: Array<{ key: string; label: string }>;
+}
+
+let cache: { value: PageAccessConfig; expiresAt: number } | null = null;
+
+function normalizeKeys(input: unknown, allowed: ReadonlySet<string>): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  for (const raw of input) {
+    if (typeof raw !== "string") continue;
+    const key = raw.trim();
+    if (!key || !allowed.has(key)) continue;
+    seen.add(key);
+  }
+  return [...seen];
+}
+
+const SITE_KEYS = new Set(listSitePageKeys());
+const ADMIN_KEYS = new Set(listAdminPageKeys());
+const DISABLEABLE_KEYS = new Set([...SITE_KEYS, ...ADMIN_KEYS]);
+
+function defaults(): PageAccessConfig {
+  return {
+    disabled: [],
+    rolePages: {
+      user: defaultSitePagesForRole("user"),
+      admin: defaultSitePagesForRole("admin"),
+    },
+    perUser: {},
+    updatedAt: null,
+    updatedBy: "",
+    isDefault: true,
+  };
+}
+
+function toRecord(perUser: PageAccessConfigDoc["perUser"]): Record<string, string[]> {
+  if (!perUser) return {};
+  const entries = perUser instanceof Map ? [...perUser.entries()] : Object.entries(perUser);
+  const record: Record<string, string[]> = {};
+  for (const [userId, pages] of entries) {
+    record[userId] = normalizeKeys(pages, SITE_KEYS);
+  }
+  return record;
+}
+
+async function loadFromStore(): Promise<PageAccessConfig> {
+  // 库没连上时直接走默认值：mongoose 默认会**缓冲**查询直到连接恢复（最长 10 秒），
+  // 而本判定在每个已登录请求上都会跑——缓冲会把「库抖动」放大成整站请求挂起。
+  if (mongoose.connection.readyState !== 1) return defaults();
+  try {
+    const doc = (await getPageAccessConfigModel().findOne({ scopeKey: SCOPE_KEY }).lean()) as PageAccessConfigDoc | null;
+    if (!doc) return defaults();
+    return {
+      disabled: normalizeKeys(doc.disabled, DISABLEABLE_KEYS),
+      rolePages: {
+        user: normalizeKeys(doc.rolePages?.user, SITE_KEYS),
+        admin: normalizeKeys(doc.rolePages?.admin, SITE_KEYS),
+      },
+      perUser: toRecord(doc.perUser),
+      updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
+      updatedBy: doc.updatedBy || "",
+      isDefault: false,
+    };
+  } catch (error) {
+    // 读不到配置时用登记表默认值：这是**收窄**而不是放宽，也不会因为库抖动把整站页面关掉。
+    logger.warn("[PageAccess] 读取页面可见性配置失败，暂用默认值", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return defaults();
+  }
+}
+
+export async function getPageAccessConfig(options: { bypassCache?: boolean } = {}): Promise<PageAccessConfig> {
+  if (!options.bypassCache && cache && cache.expiresAt > Date.now()) return cache.value;
+  const value = await loadFromStore();
+  cache = { value, expiresAt: Date.now() + CACHE_TTL_MS };
+  return value;
+}
+
+export function invalidatePageAccessCache(): void {
+  cache = null;
+}
+
+/** 某个账号最终可见的站点页面集合（超管不受配置限制，便于自查与恢复）。 */
+export function resolveSitePagesForAccount(
+  config: PageAccessConfig,
+  account: { id: string; role?: string | null },
+): string[] {
+  if (account.role === "superadmin") return [...SITE_KEYS];
+  const disabled = new Set(config.disabled);
+  const role: "user" | "admin" = account.role === "admin" ? "admin" : "user";
+  const merged = new Set([...config.rolePages[role], ...(config.perUser[account.id] ?? [])]);
+  return [...merged].filter((key) => SITE_KEYS.has(key) && !disabled.has(key));
+}
+
+/** 下线判据：非超管一律拒绝；超管放行，否则没人能把页面重新打开。 */
+export function isPageDisabled(config: PageAccessConfig, key: string, role?: string | null): boolean {
+  if (role === "superadmin") return false;
+  return config.disabled.includes(key);
+}
+
+export async function getPageAccessView(): Promise<PageAccessView> {
+  const config = await getPageAccessConfig({ bypassCache: true });
+  return {
+    ...config,
+    sitePages: SITE_PAGES.map((page) => ({ ...page, apiScopeCount: page.apiPrefixes.length })),
+    adminPages: listAdminPageKeys()
+      .map((key) => getAdminPage(key))
+      .filter((page): page is NonNullable<typeof page> => Boolean(page))
+      .map((page) => ({ key: page.key, label: page.label })),
+  };
+}
+
+export interface UpdatePageAccessInput {
+  disabled?: unknown;
+  rolePages?: unknown;
+  perUser?: unknown;
+}
+
+function sanitizeRolePages(input: unknown): { user?: string[]; admin?: string[] } {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
+  const record = input as Record<string, unknown>;
+  const result: { user?: string[]; admin?: string[] } = {};
+  if (record.user !== undefined) result.user = normalizeKeys(record.user, SITE_KEYS);
+  if (record.admin !== undefined) result.admin = normalizeKeys(record.admin, SITE_KEYS);
+  return result;
+}
+
+function sanitizePerUser(input: unknown): Record<string, string[]> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
+  const result: Record<string, string[]> = {};
+  for (const [rawId, pages] of Object.entries(input as Record<string, unknown>)) {
+    const id = rawId.trim();
+    if (!id || !Array.isArray(pages)) continue;
+    result[id] = normalizeKeys(pages, SITE_KEYS);
+  }
+  return result;
+}
+
+/**
+ * 覆盖式写入：未传的字段保持原值；`rolePages` 里只传一个角色时另一个角色也保持原值。
+ * 关键点：**配置一旦写入就不再有「默认值」**，因此更新前要把未传的角色集合补成当前生效值，
+ * 否则「只改普通用户」会把普通管理员的集合悄悄清空。
+ */
+export async function updatePageAccessConfig(
+  input: UpdatePageAccessInput,
+  actor: { userId: string },
+): Promise<PageAccessView> {
+  const current = await getPageAccessConfig({ bypassCache: true });
+  const updates: Record<string, unknown> = {
+    updatedAt: new Date(),
+    updatedBy: actor.userId,
+  };
+
+  if (input.disabled !== undefined) {
+    if (!Array.isArray(input.disabled)) throw new Error("disabled 必须是页面 key 数组");
+    updates.disabled = normalizeKeys(input.disabled, DISABLEABLE_KEYS);
+  }
+
+  if (input.rolePages !== undefined) {
+    const rolePages = sanitizeRolePages(input.rolePages);
+    updates.rolePages = {
+      user: rolePages.user ?? current.rolePages.user,
+      admin: rolePages.admin ?? current.rolePages.admin,
+    };
+  }
+
+  if (input.perUser !== undefined) {
+    updates.perUser = sanitizePerUser(input.perUser);
+  }
+
+  await getPageAccessConfigModel().updateOne({ scopeKey: SCOPE_KEY }, { $set: updates }, { upsert: true });
+  invalidatePageAccessCache();
+  logger.info("[PageAccess] 页面可见性配置已更新", {
+    actor: actor.userId,
+    keys: Object.keys(updates).filter((key) => key !== "updatedAt" && key !== "updatedBy"),
+  });
+  return getPageAccessView();
+}
+
+export async function resetPageAccessConfig(actor: { userId: string }): Promise<PageAccessView> {
+  // 单例配置行，「删除」的语义就是回到登记表默认值；配置不是用户数据，留墓碑反而让读取路径要过滤。
+  await getPageAccessConfigModel().deleteOne({ scopeKey: SCOPE_KEY }); // soft-delete-exempt: 单例配置回到默认值
+  invalidatePageAccessCache();
+  logger.info("[PageAccess] 页面可见性配置已恢复默认", { actor: actor.userId });
+  return getPageAccessView();
+}
+
+/**
+ * 请求侧判定：该路径是否属于一个「已下线」或「对该用户不可见」的页面。
+ * 返回原因码，null 表示放行。
+ */
+export async function checkApiPageAccess(
+  pathname: string,
+  account: { id: string; role?: string | null },
+): Promise<{ pageKey: string; reason: "offline" | "forbidden" } | null> {
+  const page = resolveSitePageForApiPath(pathname);
+  if (!page) return null;
+  const config = await getPageAccessConfig();
+  if (isPageDisabled(config, page.key, account.role)) return { pageKey: page.key, reason: "offline" };
+  if (account.role === "superadmin") return null;
+  const visible = resolveSitePagesForAccount(config, account);
+  if (!visible.includes(page.key)) return { pageKey: page.key, reason: "forbidden" };
+  return null;
+}
+
+/**
+ * 管理端接口是否命中「已下线」的管理页。
+ * 超管一律放行——否则页面一旦下线，就没有人能把它重新打开。
+ */
+export async function isAdminApiPathOffline(fullPath: string, role?: string | null): Promise<boolean> {
+  if (role === "superadmin") return false;
+  const config = await getPageAccessConfig();
+  if (!config.disabled.length) return false;
+  return resolveAdminPagesForPath(fullPath).some((key) => config.disabled.includes(key));
+}
+
+export type { SiteRole };

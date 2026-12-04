@@ -224,7 +224,7 @@ const OverviewSection: React.FC<{ stats: TicketStats | null; onJump: (tab: TabKe
           </button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link to="/support" className={cn(studioSecondaryButtonClassName, 'px-3 py-1.5 text-xs')}>
+          <Link to="/admin/support" className={cn(studioSecondaryButtonClassName, 'px-3 py-1.5 text-xs')}>
             <FiExternalLink className="mr-1 inline" />打开会话工作台
           </Link>
           <span className="text-xs text-slate-500">

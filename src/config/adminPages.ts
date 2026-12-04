@@ -127,6 +127,9 @@ export const ADMIN_PAGES: readonly AdminPageDefinition[] = [
   // 工单管理（页面 /admin/tickets）：读接口是 admin + requireAdminScope（/api/tickets/admin/*），
   // 写接口仍由路由层 authenticateSuperAdmin 收口，因此把前缀放进来不会放宽任何写操作。
   { key: "tickets", label: "工单管理", apiPrefixes: ["/api/tickets"] },
+  // 支持中心（/admin/support）：与用户侧同一个工单组件，供管理员在管理端直接处理自己的工单。
+  // API 前缀与 tickets 重叠是刻意的：两个入口共用 /api/tickets，授任一个都放开同一批接口。
+  { key: "support", label: "支持中心", apiPrefixes: ["/api/tickets"] },
 ];
 
 const ADMIN_PAGE_BY_KEY = new Map(ADMIN_PAGES.map((page) => [page.key, page]));
