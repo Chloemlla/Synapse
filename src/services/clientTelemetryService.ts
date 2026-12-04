@@ -427,21 +427,23 @@ export async function queryClientTelemetry(params: ClientTelemetryQuery) {
   }
   // 身份筛选：摘要与明文都认。明文用等值匹配（ipPlain / devicePlain 是迁移回填的字段），
   // 摘要用等值匹配（ipHash / deviceHash 建了索引）。
+  // 所有「必须同时成立」的条件都收进同一个 $and：keyword 用的是顶层的 $or，
+  // 两者拼在一起才是「(消息/来源/结果任一命中) 且 (身份/方法/状态码/耗时全部命中)」。
+  const andClauses: unknown[] = [];
+
   const ipFilter = buildIdentityEqualityFilter(params.ip, "ipHash", "ipPlain", normalizeIpForStorage);
-  if (ipFilter) filter.$and = [...((filter.$and as unknown[]) ?? []), ipFilter];
+  if (ipFilter) andClauses.push(ipFilter);
   const deviceFilter = buildIdentityEqualityFilter(
     params.deviceId,
     "deviceHash",
     "devicePlain",
     normalizeDeviceIdForStorage,
   );
-  if (deviceFilter) filter.$and = [...((filter.$and as unknown[]) ?? []), deviceFilter];
+  if (deviceFilter) andClauses.push(deviceFilter);
 
   if (typeof params.userAgent === "string" && params.userAgent.trim()) {
     filter.userAgent = { $regex: escapeRegex(params.userAgent.trim().slice(0, 120)), $options: "i" };
   }
-
-  const andClauses = (filter.$and as unknown[]) ?? [];
 
   // —— 与 audit-log 对齐的「操作面」筛选 ——
   const outcome = sanitizedQueryText(params.outcome, 120, /^[A-Za-z0-9_.:-]+$/);
