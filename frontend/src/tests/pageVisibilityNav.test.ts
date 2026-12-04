@@ -12,7 +12,10 @@ import { getMobileAdminNavGroups, getMobileRootNavGroups, getRootNavGroups } fro
 const base = { isAdmin: false, isSuperAdmin: false, canUseTranslation: true } as const;
 
 function urls(groups: ReturnType<typeof getRootNavGroups>): string[] {
-  return groups.flatMap((group) => group.items.map((item) => ('url' in item ? item.url : '')));
+  // `url` 在联合类型里可能是可选的：只收字符串，避免把 undefined 带进断言。
+  return groups.flatMap((group) =>
+    group.items.flatMap((item) => ('url' in item && typeof item.url === 'string' ? [item.url] : [])),
+  );
 }
 
 describe('站点页面可见性 → 导航', () => {
@@ -63,12 +66,12 @@ describe('站点页面可见性 → 导航', () => {
       grantedAdminPages: ['dashboard', 'support'],
     };
     const desktop = getMobileAdminNavGroups(ctx).flatMap((group) =>
-      group.items.map((item) => ('url' in item ? item.url : '')),
+      group.items.flatMap((item) => ('url' in item && typeof item.url === 'string' ? [item.url] : [])),
     );
     expect(desktop).toContain('/admin/support');
 
     const withoutGrant = getMobileAdminNavGroups({ ...ctx, grantedAdminPages: ['dashboard'] }).flatMap((group) =>
-      group.items.map((item) => ('url' in item ? item.url : '')),
+      group.items.flatMap((item) => ('url' in item && typeof item.url === 'string' ? [item.url] : [])),
     );
     expect(withoutGrant).not.toContain('/admin/support');
   });

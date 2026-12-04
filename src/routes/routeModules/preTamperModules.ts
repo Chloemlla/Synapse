@@ -12,6 +12,7 @@ import authRoutes from "../authRoutes";
 import frontendConfigRoutes from "../frontendConfigRoutes";
 import ipVerificationRoutes from "../ipVerificationRoutes";
 import oauthRoutes from "../oauthRoutes";
+import pageAccessRoutes from "../pageAccessRoutes";
 import policyRoutes from "../policyRoutes";
 import shortUrlRoutes, { shortUrlRedirectRoutes } from "../shortUrlRoutes";
 import statusRouter from "../status";
