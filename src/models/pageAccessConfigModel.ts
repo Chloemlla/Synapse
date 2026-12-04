@@ -22,6 +22,12 @@ const PageAccessConfigSchema = new mongoose.Schema(
     },
     /** 按 userId 追加的页面（在角色集合之上做并集）。 */
     perUser: { type: Map, of: [String], default: {} },
+    /**
+     * 按 userId 收回的页面（在角色集合之上做差集）。
+     * 单开一个 Map 而不是把 perUser 改成对象：老配置里的 `string[]` 继续按「追加」解释，
+     * 不需要迁移，也不会因为一次读取把别人已保存的授权读丢。
+     */
+    perUserRevoked: { type: Map, of: [String], default: {} },
     updatedAt: { type: Date, default: Date.now },
     updatedBy: { type: String, default: "" },
   },
@@ -33,6 +39,7 @@ export interface PageAccessConfigDoc {
   disabled?: string[];
   rolePages?: { user?: string[]; admin?: string[] };
   perUser?: Map<string, string[]> | Record<string, string[]>;
+  perUserRevoked?: Map<string, string[]> | Record<string, string[]>;
   updatedAt?: Date;
   updatedBy?: string;
 }

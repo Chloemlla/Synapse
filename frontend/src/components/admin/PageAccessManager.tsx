@@ -34,6 +34,7 @@ import {
 } from '@/components/studioTheme';
 import { StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
 import { SecurityGate } from './SecurityGate';
+import { PageAccessUserOverrides, type UserPageOverride } from './PageAccessUserOverrides';
 import { useSecuritySession } from '@/hooks/useSecuritySession';
 import { cn } from '@/lib/utils';
 
@@ -66,15 +67,31 @@ export const PageAccessManager: React.FC = () => {
   const [userPages, setUserPages] = useState<string[]>([]);
   const [adminPages, setAdminPages] = useState<string[]>([]);
   const [disabled, setDisabled] = useState<string[]>([]);
+  /** 单用户调整：在角色集合之上额外授予 / 额外收回。 */
+  const [perUser, setPerUser] = useState<Record<string, UserPageOverride>>({});
   const [dirty, setDirty] = useState(false);
+
+  /** 把后端的 perUser / perUserRevoked 两张表合并成「账号 → {授予, 收回}」的草稿结构。 */
+  const composeOverrides = useCallback((value: PageAccessSetting): Record<string, UserPageOverride> => {
+    const ids = new Set([...Object.keys(value.perUser ?? {}), ...Object.keys(value.perUserRevoked ?? {})]);
+    const result: Record<string, UserPageOverride> = {};
+    for (const id of ids) {
+      const grant = value.perUser?.[id] ?? [];
+      const revoke = value.perUserRevoked?.[id] ?? [];
+      if (grant.length === 0 && revoke.length === 0) continue;
+      result[id] = { grant: [...grant], revoke: [...revoke] };
+    }
+    return result;
+  }, []);
 
   const applySetting = useCallback((value: PageAccessSetting) => {
     setSetting(value);
     setUserPages([...value.rolePages.user]);
     setAdminPages([...value.rolePages.admin]);
     setDisabled([...value.disabled]);
+    setPerUser(composeOverrides(value));
     setDirty(false);
-  }, []);
+  }, [composeOverrides]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -109,9 +126,19 @@ export const PageAccessManager: React.FC = () => {
   const save = useCallback(async () => {
     setSaving(true);
     try {
+      // 只提交非空条目：全空的账号等于「没有单独调整」，留在库里只会让界面多一行空记录。
+      const grantMap: Record<string, string[]> = {};
+      const revokeMap: Record<string, string[]> = {};
+      for (const [userId, override] of Object.entries(perUser)) {
+        if (override.grant.length === 0 && override.revoke.length === 0) continue;
+        if (override.grant.length > 0) grantMap[userId] = override.grant;
+        if (override.revoke.length > 0) revokeMap[userId] = override.revoke;
+      }
       const next = await updatePageAccessSetting({
         rolePages: { user: userPages, admin: adminPages },
         disabled,
+        perUser: grantMap,
+        perUserRevoked: revokeMap,
       });
       applySetting(next);
       invalidatePageAccessCache();
@@ -121,7 +148,7 @@ export const PageAccessManager: React.FC = () => {
     } finally {
       setSaving(false);
     }
-  }, [adminPages, applySetting, disabled, setNotification, userPages]);
+  }, [adminPages, applySetting, disabled, perUser, setNotification, userPages]);
 
   const reset = useCallback(async () => {
     setSaving(true);
@@ -319,6 +346,23 @@ export const PageAccessManager: React.FC = () => {
                 </div>
               ))}
             </div>
+          </InfoPanel>
+
+          <InfoPanel>
+            <InfoSectionTitle
+              title="单用户调整"
+              description="在不改变整个角色的前提下，对个别账号额外授予或额外收回页面；收回优先于授予，已下线的页面不受影响。"
+              icon={FaUserShield}
+              tone="sky"
+            />
+            <PageAccessUserOverrides
+              sitePages={setting.sitePages}
+              overrides={perUser}
+              onChange={(next) => {
+                setPerUser(next);
+                setDirty(true);
+              }}
+            />
           </InfoPanel>
 
           <InfoPanel compact>

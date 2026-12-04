@@ -23,6 +23,7 @@ import {
   isAdminApiPathOffline,
   resolveSitePagesForAccount,
   getPageAccessConfig,
+  updatePageAccessConfig,
 } from "../services/pageAccessConfigService";
 
 const mockModel = getPageAccessConfigModel as jest.MockedFunction<typeof getPageAccessConfigModel>;
@@ -31,6 +32,20 @@ function withDoc(doc: Record<string, unknown> | null) {
   mockModel.mockReturnValue({
     findOne: () => ({ lean: async () => doc }),
   } as never);
+}
+
+/** 可写的替身：`$set` 落回同一份内存文档，模拟 updateOne + 重新读取。 */
+function withWritableDoc(initial: Record<string, unknown>) {
+  let doc: Record<string, unknown> | null = initial;
+  const updateOne = jest.fn(async (_filter: unknown, update: { $set?: Record<string, unknown> }) => {
+    doc = { ...(doc ?? {}), ...(update.$set ?? {}) };
+    return { acknowledged: true };
+  });
+  mockModel.mockReturnValue({
+    findOne: () => ({ lean: async () => doc }),
+    updateOne,
+  } as never);
+  return { updateOne, current: () => doc };
 }
 
 describe("页面可见性 · 默认集合", () => {
@@ -117,6 +132,73 @@ describe("页面可见性 · 配置覆盖", () => {
     withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tts", "nope"], admin: [] } });
     const config = await getPageAccessConfig({ bypassCache: true });
     expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+  });
+});
+
+describe("页面可见性 · 单用户调整", () => {
+  beforeEach(() => {
+    invalidatePageAccessCache();
+  });
+
+  it("perUser 额外授予能盖过角色集合里没有的页面", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: [],
+      rolePages: { user: ["tts"], admin: ["tts"] },
+      perUser: { "u-1": ["tianshi"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts", "tianshi"]);
+  });
+
+  it("perUserRevoked 能从角色集合里收回页面（同一账号只影响自己）", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: [],
+      rolePages: { user: ["tts", "tianshi"], admin: ["tts"] },
+      perUserRevoked: { "u-1": ["tianshi"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+    expect(resolveSitePagesForAccount(config, { id: "u-2", role: "user" })).toEqual(["tts", "tianshi"]);
+  });
+
+  it("同一页既被额外授予又被收回时，收回优先", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: [],
+      rolePages: { user: ["tts"], admin: ["tts"] },
+      perUser: { "u-1": ["tianshi"] },
+      perUserRevoked: { "u-1": ["tianshi"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+  });
+
+  it("单用户授予盖不过整页下线，也授不出管理员专属页面", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: ["tianshi"],
+      rolePages: { user: ["tts"], admin: ["tts"] },
+      perUser: { "u-1": ["tianshi", "logshare"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    // tianshi 已下线；logshare 是管理员专属，普通用户即使被写进 perUser 也过滤掉。
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+  });
+
+  it("写入时两张表分别规整：授予表只收普通用户可授予的页面，收回表收全站页面", async () => {
+    const store = withWritableDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: [], admin: [] } });
+    await updatePageAccessConfig(
+      {
+        perUser: { "u-1": ["tianshi", "logshare", "nope"] },
+        perUserRevoked: { "u-1": ["tts", "nope"] },
+      },
+      { userId: "s-1" },
+    );
+    const written = store.updateOne.mock.calls[0][1].$set as Record<string, unknown>;
+    expect(written.perUser).toEqual({ "u-1": ["tianshi"] });
+    expect(written.perUserRevoked).toEqual({ "u-1": ["tts"] });
   });
 });
 

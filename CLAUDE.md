@@ -182,7 +182,9 @@ frontend/src/
 - 与管理面板的 `adminPages.ts` 分工：那份管「普通管理员能进哪些管理页、对应哪些管理接口」，
   这份管「全站页面默认给谁看、哪些已经下线」。管理页 key 也可以写进下线清单，判定在 `requireAdminScope`。
 - **下线优先于授权**，且对除超管外的所有账号生效：超管不受限，否则页面一旦下线就没人能重新打开。
-- 判定口径：`rolePages` 是**最终集合**（不是增量），`perUser` 在其上做并集；未知 key 一律丢弃（fail-closed）。
+- 判定口径：`rolePages` 是**最终集合**（不是增量）；`perUser` 在其上做并集，`perUserRevoked` 做差集
+  （同一页两边都有时**收回优先**），未知 key 一律丢弃（fail-closed）。单用户授予盖不过整页下线，
+  也授不出管理员专属页面（服务层按登记表的 `defaultRoles` 收窄普通用户的可授予集合）。
 - 请求侧在 `authenticateToken` / `authMiddlewareV2` 里调用 `enforceSitePageAccess`：只有登记了
   `apiPrefixes` 的页面会被拦，公开接口与页面共用前缀的（商店、政策等）不参与；
   登录、会话、自助资料、健康检查在 `SITE_GATE_EXEMPT_PREFIXES` 里永远放行。

@@ -39,7 +39,12 @@ router.put("/setting", async (req: Request, res: Response) => {
   try {
     res.json(
       await updatePageAccessConfig(
-        { disabled: req.body?.disabled, rolePages: req.body?.rolePages, perUser: req.body?.perUser },
+        {
+          disabled: req.body?.disabled,
+          rolePages: req.body?.rolePages,
+          perUser: req.body?.perUser,
+          perUserRevoked: req.body?.perUserRevoked,
+        },
         { userId: user.id },
       ),
     );

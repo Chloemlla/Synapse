@@ -20,8 +20,10 @@ export interface PageAccessConfig {
   disabled: string[];
   /** 角色默认可见页面（未在配置里出现时用登记表默认值）。 */
   rolePages: Record<"user" | "admin", string[]>;
-  /** 按用户追加的页面。 */
+  /** 按用户追加的页面（在角色集合之上做并集）。 */
   perUser: Record<string, string[]>;
+  /** 按用户收回的页面（在角色集合之上做差集，优先于 perUser）。 */
+  perUserRevoked: Record<string, string[]>;
   updatedAt: string | null;
   updatedBy: string;
   isDefault: boolean;
@@ -68,18 +70,24 @@ function defaults(): PageAccessConfig {
       admin: defaultSitePagesForRole("admin"),
     },
     perUser: {},
+    perUserRevoked: {},
     updatedAt: null,
     updatedBy: "",
     isDefault: true,
   };
 }
 
-function toRecord(perUser: PageAccessConfigDoc["perUser"]): Record<string, string[]> {
+function toRecord(
+  perUser: PageAccessConfigDoc["perUser"],
+  allowed: ReadonlySet<string> = SITE_KEYS,
+): Record<string, string[]> {
   if (!perUser) return {};
   const entries = perUser instanceof Map ? [...perUser.entries()] : Object.entries(perUser);
   const record: Record<string, string[]> = {};
   for (const [userId, pages] of entries) {
-    record[userId] = normalizeKeys(pages, SITE_KEYS);
+    const key = userId.trim();
+    if (!key) continue;
+    record[key] = normalizeKeys(pages, allowed);
   }
   return record;
 }
@@ -98,7 +106,8 @@ async function loadFromStore(): Promise<PageAccessConfig> {
         user: normalizeKeys(doc.rolePages?.user, USER_GRANTABLE_KEYS),
         admin: normalizeKeys(doc.rolePages?.admin, SITE_KEYS),
       },
-      perUser: toRecord(doc.perUser),
+      perUser: toRecord(doc.perUser, USER_GRANTABLE_KEYS),
+      perUserRevoked: toRecord(doc.perUserRevoked, SITE_KEYS),
       updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
       updatedBy: doc.updatedBy || "",
       isDefault: false,
@@ -131,7 +140,10 @@ export function resolveSitePagesForAccount(
   if (account.role === "superadmin") return [...SITE_KEYS];
   const disabled = new Set(config.disabled);
   const role: "user" | "admin" = account.role === "admin" ? "admin" : "user";
+  // 顺序：角色集合 → 追加（perUser）→ 收回（perUserRevoked）。收回放在最后，
+  // 这样「先统一放开、再对个别账号关掉」不会被追加集合反超。
   const merged = new Set([...config.rolePages[role], ...(config.perUser[account.id] ?? [])]);
+  for (const key of config.perUserRevoked[account.id] ?? []) merged.delete(key);
   return [...merged].filter((key) => SITE_KEYS.has(key) && !disabled.has(key));
 }
 
@@ -157,6 +169,7 @@ export interface UpdatePageAccessInput {
   disabled?: unknown;
   rolePages?: unknown;
   perUser?: unknown;
+  perUserRevoked?: unknown;
 }
 
 function sanitizeRolePages(input: unknown): { user?: string[]; admin?: string[] } {
@@ -168,13 +181,18 @@ function sanitizeRolePages(input: unknown): { user?: string[]; admin?: string[] 
   return result;
 }
 
-function sanitizePerUser(input: unknown): Record<string, string[]> {
+function sanitizePerUser(
+  input: unknown,
+  allowed: ReadonlySet<string> = SITE_KEYS,
+): Record<string, string[]> {
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const result: Record<string, string[]> = {};
   for (const [rawId, pages] of Object.entries(input as Record<string, unknown>)) {
     const id = rawId.trim();
     if (!id || !Array.isArray(pages)) continue;
-    result[id] = normalizeKeys(pages, SITE_KEYS);
+    const keys = normalizeKeys(pages, allowed);
+    // 空数组显式保留：它是「把这位用户的追加/收回清空」的写法，不是「没配」。
+    result[id] = keys;
   }
   return result;
 }
@@ -208,7 +226,11 @@ export async function updatePageAccessConfig(
   }
 
   if (input.perUser !== undefined) {
-    updates.perUser = sanitizePerUser(input.perUser);
+    updates.perUser = sanitizePerUser(input.perUser, USER_GRANTABLE_KEYS);
+  }
+
+  if (input.perUserRevoked !== undefined) {
+    updates.perUserRevoked = sanitizePerUser(input.perUserRevoked, SITE_KEYS);
   }
 
   await getPageAccessConfigModel().updateOne({ scopeKey: SCOPE_KEY }, { $set: updates }, { upsert: true });

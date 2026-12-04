@@ -380,7 +380,7 @@ Synapse 是一个综合性 Web 应用平台，围绕文本转语音与语音转�
 | 用户管理 | 用户列表、角色分配、封禁/解封 | `UserManagement.tsx` |
 | 工单管理 | 分诊工作台、质量与 SLA（首响 / 解决分位、逾期与低满意度 Top10）、客服工作量 | `TicketAdminPanel.tsx` |
 | 限流与配额 | 在途并发、配额事件、阶梯与封禁、TTS 占用、资源闸门与限流器清单 | `RateLimitsPanel.tsx` |
-| 页面可见性 | 普通用户 / 普通管理员各自可见哪些页面；可一键下线页面（下线后导航隐藏、直链拦截、接口 403，超管不受影响） | `PageAccessManager.tsx` |
+| 页面可见性 | 普通用户 / 普通管理员各自可见哪些页面；可对单个账号额外授予或收回页面；可一键下线页面（下线后导航隐藏、直链拦截、接口 403，超管不受影响） | `PageAccessManager.tsx` |
 | 支持中心（管理端） | 在 `/admin/support` 处理工单，与用户侧 `/support` 同一个组件 | `TicketSystem.tsx` |
 | 文档转换运维 | 跨用户任务、目录占用、清理预演与执行；只回元数据，不提供跨用户下载 | `DocToolAdminPanel.tsx` |
 | 账户风险 | 风险档分布、账户信号、登录 IP 事实、处置记录与配置口径（PII 脱敏） | `AccountRiskPanel.tsx` |

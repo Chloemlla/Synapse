@@ -36,7 +36,10 @@ export interface PageAccessSitePage {
 export interface PageAccessSetting {
   disabled: string[];
   rolePages: { user: string[]; admin: string[] };
+  /** 按账号追加的页面（在角色集合之上做并集）。 */
   perUser: Record<string, string[]>;
+  /** 按账号收回的页面（在角色集合之上做差集，优先于追加）。 */
+  perUserRevoked: Record<string, string[]>;
   updatedAt: string | null;
   updatedBy: string;
   isDefault: boolean;
@@ -48,6 +51,7 @@ export interface PageAccessUpdatePayload {
   disabled?: string[];
   rolePages?: Partial<{ user: string[]; admin: string[] }>;
   perUser?: Record<string, string[]>;
+  perUserRevoked?: Record<string, string[]>;
 }
 
 function ensureNoError<T extends object>(payload: unknown, fallback: string): T {
