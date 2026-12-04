@@ -2,6 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import {
   CLIENT_TELEMETRY_KINDS,
   MAX_EVENTS_PER_REPORT,
+  getClientTelemetryCapabilities,
+  presentTelemetryItem,
   redactTelemetryText,
   sanitizeTelemetryPath,
 } from "../services/clientTelemetryService";
@@ -62,5 +64,50 @@ describe("客户端遥测上限", () => {
 
   it("单批上限固定，避免一次上报变成写入放大", () => {
     expect(MAX_EVENTS_PER_REPORT).toBe(30);
+  });
+});
+
+describe("筛选器能力清单（对齐 audit-log 的 /meta）", () => {
+  it("kind / level 带中文名，方法白名单与审计一致", () => {
+    const caps = getClientTelemetryCapabilities();
+    expect(caps.kinds.map((item) => item.value)).toEqual([...CLIENT_TELEMETRY_KINDS]);
+    expect(caps.kinds.every((item) => item.label.length > 0)).toBe(true);
+    expect(caps.levels.map((item) => item.value)).toEqual(["error", "warn", "info", "debug"]);
+    expect(caps.methods).toEqual(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
+    expect(caps.retentionDays).toBe(30);
+  });
+
+  it("把「没有 userId / role 筛选」的差异写进契约，而不是让调用方猜", () => {
+    expect(getClientTelemetryCapabilities().notes).toContain("不关联账号");
+  });
+});
+
+describe("读取侧的展示形态", () => {
+  it("剥掉密文与回填明文，只下发还原后的值", () => {
+    const presented = presentTelemetryItem({
+      _id: "1",
+      ipHash: "abc",
+      ipSealed: { ciphertext: "x", iv: "y", tag: "z", cryptoVersion: 1 },
+      ipPlain: "203.0.113.9",
+      devicePlain: "fp-1",
+    });
+    expect(presented.ip).toBe("203.0.113.9");
+    expect(presented.deviceId).toBe("fp-1");
+    expect(presented).not.toHaveProperty("ipSealed");
+    expect(presented).not.toHaveProperty("deviceSealed");
+    expect(presented).not.toHaveProperty("ipPlain");
+    expect(presented).not.toHaveProperty("devicePlain");
+    // 摘要保留：前端还要用它做「按此筛选」。
+    expect(presented.ipHash).toBe("abc");
+  });
+
+  it("解不开时返回 null，而不是把密文当值下发", () => {
+    const presented = presentTelemetryItem({
+      _id: "2",
+      ipHash: "abc",
+      ipSealed: { ciphertext: "not-real", iv: "AAAAAAAAAAAAAAAA", tag: "AAAAAAAAAAAAAAAAAAAAAA==", cryptoVersion: 1 },
+    });
+    expect(presented.ip).toBeNull();
+    expect(presented).not.toHaveProperty("ipSealed");
   });
 });
