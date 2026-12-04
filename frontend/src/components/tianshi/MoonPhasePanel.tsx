@@ -108,35 +108,48 @@ export function MoonPhasePanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-5">
-          <div
-            ref={discScrub.ref}
-            {...discScrub.handlers}
-            role="slider"
-            tabIndex={0}
-            aria-label="拖动月亮盘改变日期"
-            aria-valuemin={1}
-            aria-valuemax={total}
-            aria-valuenow={hoverDay ?? lunarMonth.days.find((day) => day.dateString === dateString)?.day ?? 1}
-            className={`rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
-          >
-            <div className="pointer-events-none">
-              <MoonDisc phaseAngle={phaseAngle} size={withHalo ? 176 : 120} halo={withHalo} label={phaseName} />
+      {/*
+        这一块同时出现在「动画剧场」（整页宽）和「补救面板」的 260px 动画栏里。
+        所以不能按视口宽度（sm:）切换成横排：补救栏在桌面上也只有 260px。
+        判据是**容器宽度**（@container），窄了就上下排、图自己缩小、文字换行。
+      */}
+      <div className="@container">
+        <div className="flex flex-col items-center gap-4 @md:flex-row @md:items-start @md:justify-between">
+          <div className="flex w-full min-w-0 flex-col items-center gap-4 text-center @md:w-auto @md:flex-row @md:items-start @md:text-left">
+            <div
+              ref={discScrub.ref}
+              {...discScrub.handlers}
+              role="slider"
+              tabIndex={0}
+              aria-label="拖动月亮盘改变日期"
+              aria-valuemin={1}
+              aria-valuemax={total}
+              aria-valuenow={hoverDay ?? lunarMonth.days.find((day) => day.dateString === dateString)?.day ?? 1}
+              className={`w-full max-w-[176px] shrink-0 rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName} @md:w-auto`}
+            >
+              <div className="pointer-events-none">
+                <MoonDisc phaseAngle={phaseAngle} size={withHalo ? 176 : 120} halo={withHalo} label={phaseName} />
+              </div>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold tracking-[0.24em] text-sky-700">这一天的月相</p>
+              <p className="mt-1 break-words text-2xl font-semibold text-slate-900">{phaseName}</p>
+              <p className="mt-1 text-sm text-slate-600">
+                照亮 {(illumination * 100).toFixed(1)}%
+                <span className="mx-1.5 text-slate-300">·</span>
+                相位角 {phaseAngle.toFixed(1)}°
+              </p>
+              <p className="mt-1 break-words text-xs leading-5 text-slate-400">
+                {dateString} · 观测时刻 20:00（北京时间）
+              </p>
             </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold tracking-[0.24em] text-sky-700">这一天的月相</p>
-            <p className="mt-1 break-words text-2xl font-semibold text-slate-900">{phaseName}</p>
-            <p className="mt-1 text-sm text-slate-600">
-              照亮 {(illumination * 100).toFixed(1)}%
-              <span className="mx-1.5 text-slate-300">·</span>
-              相位角 {phaseAngle.toFixed(1)}°
-            </p>
-            <p className="mt-1 text-xs text-slate-400">{dateString} · 观测时刻 20:00（北京时间）</p>
-          </div>
+          <ScrubHint
+            label="拖月亮盘绕一圈 = 一个农历月"
+            hint="或拖下方逐日条带"
+            className="shrink-0 justify-center @md:justify-end"
+          />
         </div>
-        <ScrubHint label="拖月亮盘绕一圈 = 一个农历月" hint="或拖下方逐日条带" />
       </div>
 
       {/* 八个标准相位：点一下跳到那一相，拖动改日期 */}

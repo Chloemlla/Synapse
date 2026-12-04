@@ -87,7 +87,13 @@ export function Gnomon({
 
   return (
     <div className={`flex flex-col items-center gap-4 ${className}`}>
-      <svg viewBox="-110 -80 220 160" width={size} height={size * 0.73} role="img" aria-label="圭表日影示意">
+      <svg
+        viewBox="-110 -80 220 160"
+        className="block h-auto w-full"
+        style={{ maxWidth: size }}
+        role="img"
+        aria-label="圭表日影示意"
+      >
         <rect x="-110" y="-80" width="220" height="160" fill="#f0f9ff" rx="10" />
 
         {/* 太阳 */}

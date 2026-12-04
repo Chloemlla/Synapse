@@ -114,7 +114,7 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
 
         {tab === 'solar' && (
           <div className="space-y-4">
-            <div className="flex justify-center">
+            <div className="mx-auto flex w-full max-w-[320px] justify-center">
               <SolarRing
                 solarLongitude={stage.solarLongitude}
                 currentTermName={stage.solarTerms.find((term) => term.isCurrent)?.name}
@@ -148,6 +148,7 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
         )}
 
         {tab === 'shichen' && (
+          <div className="mx-auto w-full max-w-[320px]">
           <ShichenClock
             hour={stage.shichen.hour}
             currentIndex={stage.shichen.currentIndex}
@@ -159,6 +160,7 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
             onScrubEnd={onScrubEnd}
             size={300}
           />
+          </div>
         )}
 
         {tab === 'lunar' && (

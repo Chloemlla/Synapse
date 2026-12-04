@@ -73,9 +73,9 @@ export function SolarRing({
         aria-valuemax={359}
         aria-valuenow={Math.round(normalized)}
         className={`relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
-        style={{ width: size, height: size }}
+        style={{ width: size, maxWidth: '100%' }}
       >
-        <svg viewBox="-130 -130 260 260" width={size} height={size} role="img" aria-label="二十四节气黄道环">
+        <svg viewBox="-130 -130 260 260" className="block h-auto w-full" role="img" aria-label="二十四节气黄道环">
           <defs>
             <linearGradient id="solar-ring-track" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#e2e8f0" />

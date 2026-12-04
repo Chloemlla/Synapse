@@ -15,7 +15,8 @@ import { cn } from '../../utils/cn';
 export const tianshiSerifFont =
   '"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif';
 
-export const tianshiPageClassName = 'relative mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10';
+export const tianshiPageClassName =
+  'relative mx-auto w-full max-w-6xl px-3 pb-16 pt-4 sm:px-6 sm:pt-10';
 
 export const tianshiPaperClassName =
   'relative overflow-hidden rounded-2xl border border-slate-200 bg-white/85 shadow-sm backdrop-blur-xl';

@@ -124,7 +124,7 @@ export function TermCalendar({ activeDate, onJumpDate }: TermCalendarProps) {
         </div>
         <button
           type="button"
-          className={cn(tianshiGhostButtonClassName, 'px-4 py-2.5 text-sm')}
+          className={cn(tianshiGhostButtonClassName, 'w-full px-4 py-2.5 text-sm sm:w-auto')}
           onClick={() => void subscribe()}
           disabled={downloading}
         >

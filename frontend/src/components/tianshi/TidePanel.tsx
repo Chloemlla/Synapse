@@ -93,7 +93,7 @@ export function TidePanel({
             潮差示意 {(amplitude * 100).toFixed(0)}%（以望日为 100%）
           </p>
         </div>
-        <ScrubHint label="左右拖动 = ±15 天" hint="看大潮小潮怎么切换" />
+        <ScrubHint label="左右拖动 = ±15 天" hint="看大潮小潮怎么切换" className="w-full sm:w-auto" />
       </div>
 
       <div

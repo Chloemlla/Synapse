@@ -89,9 +89,9 @@ export function Dipper({
         aria-valuemax={359}
         aria-valuenow={Math.round(normalized)}
         className={`relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
-        style={{ width: size, height: size }}
+        style={{ width: size, maxWidth: '100%' }}
       >
-        <svg viewBox="-130 -130 260 260" width={size} height={size} role="img" aria-label="北斗绕极示意">
+        <svg viewBox="-130 -130 260 260" className="block h-auto w-full" role="img" aria-label="北斗绕极示意">
           <circle cx="0" cy="0" r="118" fill="#0f172a" />
 
           {/* 星空底纹 */}

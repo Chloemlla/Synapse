@@ -468,10 +468,10 @@ export const TianshiPage: React.FC = () => {
               天时 · 中国传统时间认知
             </p>
             <h1 className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className="text-5xl font-semibold leading-none text-slate-900 sm:text-6xl" style={{ fontFamily: tianshiSerifFont }}>
+              <span className="text-4xl font-semibold leading-none text-slate-900 sm:text-6xl" style={{ fontFamily: tianshiSerifFont }}>
                 天时
               </span>
-              <span className="text-lg font-medium text-slate-500 sm:text-xl" style={{ fontFamily: tianshiSerifFont }}>
+              <span className="text-base font-medium text-slate-500 sm:text-xl" style={{ fontFamily: tianshiSerifFont }}>
                 观天时，知寒暑；问所学，补所惑
               </span>
             </h1>
@@ -501,7 +501,7 @@ export const TianshiPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-end gap-6 lg:shrink-0">
+          <div className="flex w-full items-end justify-between gap-4 sm:w-auto sm:justify-start lg:shrink-0">
             <div className="min-w-0 text-right">
               <p className="text-[10px] font-semibold tracking-[0.24em] text-slate-400">
                 {isToday ? '今日' : '所观之日'}

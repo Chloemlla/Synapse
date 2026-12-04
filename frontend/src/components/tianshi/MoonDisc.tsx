@@ -55,8 +55,13 @@ export function MoonDisc({
   const uid = React.useId().replace(/:/g, '');
 
   return (
-    <div className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
-      <svg viewBox="-120 -120 240 240" width={size} height={size} role="img" aria-label={label || '月相'}>
+    // size 是「设计尺寸上限」：外框用 max-width + aspect-square，SVG 用 w-full h-auto，
+    // 窄屏（手机、两列网格、补救面板 260px 动画栏）里会等比缩小，而不是被父容器裁掉。
+    <div
+      className={`relative inline-flex aspect-square items-center justify-center ${className}`}
+      style={{ width: size, maxWidth: '100%' }}
+    >
+      <svg viewBox="-120 -120 240 240" className="block h-auto w-full" role="img" aria-label={label || '月相'}>
         <defs>
           <radialGradient id={`moon-halo-${uid}`} cx="50%" cy="50%" r="50%">
             <stop offset="52%" stopColor="#38bdf8" stopOpacity="0.22" />

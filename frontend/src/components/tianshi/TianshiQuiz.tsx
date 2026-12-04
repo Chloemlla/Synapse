@@ -254,12 +254,13 @@ export function TianshiQuiz({
       <div className={cn(tianshiSunkClassName, 'p-4')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">答题卡</p>
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+          {/* 触屏设备上没有键盘可按键，这条提示只在有物理键盘的宽屏出现。 */}
+          <span className="hidden items-center gap-1.5 text-[10px] text-slate-400 sm:inline-flex">
             <FaKeyboard className="h-2.5 w-2.5" />
             数字键选项 · ← → 翻页 · Enter 下一题
           </span>
         </div>
-        <div className="mt-3 grid grid-cols-10 gap-1.5 sm:grid-cols-12">
+        <div className="mt-3 grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-12">
           {items.map((item, itemIndex) => {
             const answered = Boolean(answers[item.id]);
             const isCurrent = itemIndex === index;

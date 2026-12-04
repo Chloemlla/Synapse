@@ -105,7 +105,7 @@ export function LunarCalendarPanel({
           aria-valuemin={1}
           aria-valuemax={days.length}
           aria-valuenow={Math.max(1, days.findIndex((day) => day.dateString === dateString) + 1)}
-          className={`grid grid-cols-10 gap-1.5 rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubSurfaceClassName}`}
+          className={`grid grid-cols-7 gap-1.5 rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:grid-cols-10 ${scrubSurfaceClassName}`}
         >
           {days.map((day) => {
             const isCurrent = day.dateString === dateString;

@@ -103,9 +103,9 @@ export function ShichenClock({
         aria-valuemax={23}
         aria-valuenow={hour}
         className={`relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubRingClassName}`}
-        style={{ width: size, height: size }}
+        style={{ width: size, maxWidth: '100%' }}
       >
-        <svg viewBox="-120 -120 240 240" width={size} height={size} role="img" aria-label="十二时辰盘">
+        <svg viewBox="-120 -120 240 240" className="block h-auto w-full" role="img" aria-label="十二时辰盘">
           {/* 外圈：五更 */}
           {watches.map((watch, index) => {
             const from = hourAngle(watch.startHour) + 1.2;
