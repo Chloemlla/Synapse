@@ -529,6 +529,13 @@ describe("renderReportMarkdown", () => {
     expect(markdown).toContain("a\\|b");
     expect(markdown).toContain("PIPE\\|FAILED");
   });
+
+  it("原本就带反斜杠的单元格不会被二次转义撑破", () => {
+    // 只转义 `|` 会把 `a\|b` 写成 `a\\|b`：反斜杠自己成了转义符，竖线仍然断列。
+    const markdown = renderReportMarkdown(makeReport([caseResult("a\\|b")]));
+    // 期望值：a + 三个反斜杠 + 转义后的竖线 + b。
+    expect(markdown).toContain("a\\\\\\|b");
+  });
 });
 
 describe("评测层零服务耦合(X4 能被主 CI 离线跑的前提)", () => {

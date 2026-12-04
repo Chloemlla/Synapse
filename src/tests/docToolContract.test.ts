@@ -29,6 +29,8 @@ import {
   repairPlan,
   rewriteZip,
   verifyDocx,
+  stripXmlTags,
+  decodeXmlEntities,
 } from "../docTool/contract";
 import { insertChildXml, orderIndex } from "../docTool/contract/order";
 import { elements, isBalanced, scanTags } from "../docTool/contract/xmlScan";
@@ -204,6 +206,23 @@ describe("子元素顺序（OOXML 的 sequence 是硬约束）", () => {
 
   it("未知名字不会被插到中间（退回追加，且不破坏 XML）", () => {
     expect(orderIndex("w:pPr", "w:没这个")).toBeGreaterThan(orderIndex("w:pPr", "w:jc"));
+  });
+});
+
+describe("取文本：去标签与实体解码", () => {
+  it("去标签要去到不再变化为止（嵌套剥离会重新拼出标签）", () => {
+    // 单次替换 `<<b>x</b>>` 会先得到 `<b>x</b>`，再得到 `x`：必须循环。
+    expect(stripXmlTags("<<b>x</b>>")).toBe("x");
+    expect(stripXmlTags("<w:t xml:space=\"preserve\">正文</w:t>")).toBe("正文");
+  });
+
+  it("实体解码是单次扫描：&amp;lt; 不会再被解成标签", () => {
+    // 先解 `&amp;` 再解 `&lt;`（两次遍历）会把 `&amp;lt;` 变成 `<`——那正是要显示的文本。
+    expect(decodeXmlEntities("&amp;lt;")).toBe("&lt;");
+    expect(decodeXmlEntities("A &lt; B &amp; C")).toBe("A < B & C");
+    expect(decodeXmlEntities("&quot;q&quot;")).toBe('"q"');
+    // 数字实体不在解码表里：保持原样比猜错更安全（报告里看得见，不会被静默吃掉）。
+    expect(decodeXmlEntities("&#39;s&#39;")).toBe("&#39;s&#39;");
   });
 });
 

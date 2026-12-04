@@ -123,5 +123,14 @@ export { compileReferenceDoc, compileStyles, contractFromDocx } from "./compile"
 export { applyPasses, PASS_IMPL } from "./passes";
 export { readZip } from "./zipRead";
 export { rewriteZip } from "./zipRewrite";
-export { verifyDocx, repairPlan, countSourceMath, countSourceImages, CHECK_WEIGHTS, CHECK_NAMES } from "./verify";
+export {
+  verifyDocx,
+  repairPlan,
+  countSourceMath,
+  countSourceImages,
+  CHECK_WEIGHTS,
+  CHECK_NAMES,
+  stripXmlTags,
+  decodeXmlEntities,
+} from "./verify";
 export type { CheckId, CheckResult, Defect, Verdict } from "./verify";

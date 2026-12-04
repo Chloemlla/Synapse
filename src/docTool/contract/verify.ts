@@ -488,17 +488,36 @@ export function verifyDocx(docx: Buffer, opts: { contract: StyleContract; source
   return { score, grade, checks, defects, stats };
 }
 
+/**
+ * 去标签要**到不再变化为止**：单次 `replace(/<[^>]*>/g, "")` 遇到 `<<b>x</b>>` 会留下 `<b>`，
+ * 被剥掉的标记重新拼成一个标签。循环到稳定后再兜底清掉残余尖括号。
+ */
+export function stripXmlTags(value: string): string {
+  let previous = value;
+  // 正常 XML 的嵌套深度很小，5 轮足够；上限只是防止病态输入把这里变成死循环。
+  for (let i = 0; i < 5; i += 1) {
+    const next = previous.replace(/<[^>]*>/g, "");
+    if (next === previous) return next;
+    previous = next;
+  }
+  return previous.replace(/[<>]/g, "");
+}
+
+/**
+ * 实体解码必须**单次扫描**：先解 `&amp;` 会把 `&amp;lt;` 解成 `&lt;`、再解成 `<`（二次解码，
+ * 本该显示成 `&lt;` 的文本变成了真标签）。所以一个正则 + 映射表一次换掉所有实体。
+ */
+export function decodeXmlEntities(value: string): string {
+  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  return value.replace(/&(amp|lt|gt|quot|apos);/g, (_match, name: string) => named[name] ?? "");
+}
+
 /** run 里的文本（不含属性）。表格单元格里的段落也走这条路径，所以不需要额外分支。 */
 function runSelf(doc: string, run: Element): string {
   if (run.selfClosing) return "";
   const body = doc.slice(run.openEnd, run.closeStart);
   const texts = body.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? [];
-  return texts
-    .map((chunk) => chunk.replace(/<[^>]*>/g, ""))
-    .join("")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+  return decodeXmlEntities(texts.map((chunk) => stripXmlTags(chunk)).join(""));
 }
 
 /** 缺陷 → 可执行的修复 pass（同一 pass 只排一次，顺序固定，保证幂等）。 */

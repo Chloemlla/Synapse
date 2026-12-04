@@ -344,9 +344,15 @@ function verdictLabel(result: CaseResult): string {
   return result.abstained ? "弃权" : "未过";
 }
 
+/**
+ * Markdown 表格单元格转义。
+ *
+ * 反斜杠必须与竖线在**同一次替换**里处理：只转义 `|` 时，单元格里原本的 `\|`
+ * 会变成 `\\|`（表格照断列）；分两次替换（先 `|` 再 `\`）也会把刚加上的转义符再转义一遍。
+ */
 function cell(value: string | number | undefined | null): string {
   const text2 = value === undefined || value === null ? "" : String(value);
-  return text2.replace(/\|/g, "\\|") || "-";
+  return text2.replace(/[\\|]/g, (char) => `\\${char}`) || "-";
 }
 
 /** 报告渲染(X4-05):给人看的三段 —— 汇总、逐例、风险-覆盖率曲线。 */
