@@ -3,6 +3,7 @@ import { authenticateAdmin, authenticateSuperAdmin } from "../../middleware/auth
 import { auditLog } from "../../middleware/auditLog";
 import { ClientTelemetryEventModel } from "../../models/clientTelemetryModel";
 import {
+  getClientTelemetryCapabilities,
   getClientTelemetryStats,
   getClientTraceReplay,
   queryClientTelemetry,
@@ -45,6 +46,7 @@ router.get("/", ...guard, async (req: Request, res: Response) => {
       exclude: stringOf(q.exclude),
       // 与 audit-log 同口径的「操作面」：结果、方法、请求路径、状态码、耗时。
       outcome: stringOf(q.outcome),
+      source: stringOf(q.source),
       method: stringOf(q.method),
       requestPath: stringOf(q.requestPath),
       statusCode: stringOf(q.statusCode),
@@ -58,6 +60,11 @@ router.get("/", ...guard, async (req: Request, res: Response) => {
     });
     res.status(500).json({ success: false, error: "暂时无法读取客户端遥测。", code: "CLIENT_TELEMETRY_LIST_FAILED" });
   }
+});
+
+// GET /api/admin/client-errors/meta —— 筛选器可选项（与 audit-log 的 /meta 同口径）
+router.get("/meta", ...guard, (_req: Request, res: Response) => {
+  res.json({ success: true, ...getClientTelemetryCapabilities() });
 });
 
 // GET /api/admin/client-errors/stats —— 最近 24 小时按类型/级别/路径聚合

@@ -301,6 +301,7 @@ const ClientTelemetryManager: React.FC = () => {
   const [exclude, setExclude] = useState('');
   // 与审计日志同口径的「操作面」：结果 / 方法 / 请求路径 / 状态码 / 耗时。
   const [outcomeFilter, setOutcomeFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
   const [methodFilter, setMethodFilter] = useState('');
   const [requestPathFilter, setRequestPathFilter] = useState('');
   const [statusCodeFilter, setStatusCodeFilter] = useState('');
@@ -328,6 +329,7 @@ const ClientTelemetryManager: React.FC = () => {
             sort: sortOrder,
             exclude: exclude.trim() || undefined,
             outcome: outcomeFilter.trim() || undefined,
+            source: sourceFilter.trim() || undefined,
             method: methodFilter || undefined,
             requestPath: requestPathFilter.trim() || undefined,
             statusCode: statusCodeFilter.trim() || undefined,
@@ -352,7 +354,7 @@ const ClientTelemetryManager: React.FC = () => {
   }, [
     traceInput, kind, level, pathFilter, keyword,
     ipFilter, deviceFilter, uaFilter, sortOrder, exclude,
-    outcomeFilter, methodFilter, requestPathFilter, statusCodeFilter, minDurationFilter, maxDurationFilter,
+    outcomeFilter, sourceFilter, methodFilter, requestPathFilter, statusCodeFilter, minDurationFilter, maxDurationFilter,
     page,
   ]);
 
@@ -452,6 +454,7 @@ const ClientTelemetryManager: React.FC = () => {
             <input className={studioFieldClassName} placeholder="IP（明文或摘要）" value={ipFilter} onChange={(event) => setIpFilter(event.target.value)} aria-label="IP" />
             <input className={studioFieldClassName} placeholder="设备标识（明文或摘要）" value={deviceFilter} onChange={(event) => setDeviceFilter(event.target.value)} aria-label="设备标识" />
             <input className={studioFieldClassName} placeholder="UA 片段" value={uaFilter} onChange={(event) => setUaFilter(event.target.value)} aria-label="UA 片段" />
+            <input className={studioFieldClassName} placeholder="来源（如 api / console）" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)} aria-label="来源" />
             <input className={studioFieldClassName} placeholder="结果（如 success）" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.target.value)} aria-label="结果" />
             <select className={studioFieldClassName} value={methodFilter} onChange={(event) => { setMethodFilter(event.target.value); setPage(1); }} aria-label="请求方法">
               <option value="">全部方法</option>

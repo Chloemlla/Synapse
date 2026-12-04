@@ -32,6 +32,28 @@ export const CLIENT_TELEMETRY_KINDS = [
 ] as const;
 export const CLIENT_TELEMETRY_LEVELS = ["error", "warn", "info", "debug"] as const;
 export type ClientTelemetryKind = (typeof CLIENT_TELEMETRY_KINDS)[number];
+
+/** 与前端 `KIND_LABELS` 同口径；能力清单从这里下发，避免两处各写一份。 */
+const CLIENT_TELEMETRY_KIND_LABELS: Record<ClientTelemetryKind, string> = {
+  console: "控制台",
+  "window-error": "页面异常",
+  "unhandled-rejection": "未处理 Promise",
+  resource: "资源加载",
+  "security-policy": "安全策略拦截",
+  network: "接口失败",
+  verification: "人机验证",
+  performance: "性能",
+  navigation: "路由切换",
+  lifecycle: "页面生命周期",
+  manual: "手动上报",
+};
+
+const CLIENT_TELEMETRY_LEVEL_LABELS: Record<ClientTelemetryLevel, string> = {
+  error: "错误",
+  warn: "警告",
+  info: "信息",
+  debug: "调试",
+};
 export type ClientTelemetryLevel = (typeof CLIENT_TELEMETRY_LEVELS)[number];
 
 export interface ClientTelemetryEventInput {
@@ -352,6 +374,8 @@ export interface ClientTelemetryQuery {
   // —— 以下与 /admin/audit-log 同口径：失败请求的「操作面」 ——
   /** 结果（verification 事件的 success / 失败原因等）。 */
   outcome?: string;
+  /** 来源（对应审计日志的「操作」：如 api / console / verification）。 */
+  source?: string;
   /** 请求方法：匹配接口失败事件里的 `context.method`。 */
   method?: string;
   /** 请求路径：匹配 `context.path`（页面路径走 `path`）。 */
@@ -449,6 +473,9 @@ export async function queryClientTelemetry(params: ClientTelemetryQuery) {
   const outcome = sanitizedQueryText(params.outcome, 120, /^[A-Za-z0-9_.:-]+$/);
   if (outcome) filter.outcome = { $regex: escapeRegex(outcome), $options: "i" };
 
+  const source = sanitizedQueryText(params.source, 120, /^[A-Za-z0-9_.:-]+$/);
+  if (source) filter.source = { $regex: escapeRegex(source), $options: "i" };
+
   const method = typeof params.method === "string" ? params.method.trim().toUpperCase() : "";
   if (ALLOWED_METHODS.has(method)) andClauses.push({ "context.method": method });
 
@@ -512,6 +539,27 @@ export function presentTelemetryItem<T extends Record<string, any>>(
   // 把密文送到浏览器既没有用处，又平白多一份可被离线爆破的离线材料。
   const { ipSealed: _ipSealed, deviceSealed: _deviceSealed, ipPlain: _ipPlain, devicePlain: _devicePlain, ...rest } = item;
   return { ...rest, ip, deviceId };
+}
+
+/**
+ * 筛选器可选项（对齐审计日志的 `GET /admin/audit-log/meta`）。
+ * 前端不再各写一份枚举：新增 kind/level 时只改这里。
+ */
+export function getClientTelemetryCapabilities() {
+  return {
+    kinds: CLIENT_TELEMETRY_KINDS.map((value) => ({ value, label: CLIENT_TELEMETRY_KIND_LABELS[value] })),
+    levels: CLIENT_TELEMETRY_LEVELS.map((value) => ({ value, label: CLIENT_TELEMETRY_LEVEL_LABELS[value] })),
+    methods: [...ALLOWED_METHODS],
+    sortOptions: [
+      { value: "desc", label: "最新在前" },
+      { value: "asc", label: "最早在前" },
+    ],
+    maxPageSize: 100,
+    defaultPageSize: 30,
+    retentionDays: 30,
+    /** 遥测不记录账号：说明为什么没有 userId / username / role 这几个筛选项。 */
+    notes: "遥测按匿名会话记录，不关联账号，因此没有 userId / username / role 筛选；用问题追踪码串起审计。",
+  };
 }
 
 export async function getClientTelemetryStats() {
