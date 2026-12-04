@@ -565,7 +565,12 @@ export function getClientTelemetryCapabilities() {
 export async function getClientTelemetryStats() {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [total, byKind, byLevel, topPaths] = await Promise.all([
-    ClientTelemetryEventModel.countDocuments({ receivedAt: { $gte: since } }),
+    // 事件总数按 `count` 求和，而不是按文档数：同一 10 分钟窗口内的同一错误会合并成一条文档，
+    // 按文档数算会让「近 24 小时事件」恒小于下面各分类之和（数字互相打脸）。
+    ClientTelemetryEventModel.aggregate<{ total: number }>([
+      { $match: { receivedAt: { $gte: since } } },
+      { $group: { _id: null, total: { $sum: "$count" } } },
+    ]).then((rows) => Number(rows[0]?.total ?? 0)),
     ClientTelemetryEventModel.aggregate<{ _id: string; count: number }>([
       { $match: { receivedAt: { $gte: since } } },
       { $group: { _id: "$kind", count: { $sum: "$count" } } },
