@@ -85,10 +85,11 @@ function toRecord(perUser: PageAccessConfigDoc["perUser"]): Record<string, strin
 }
 
 async function loadFromStore(): Promise<PageAccessConfig> {
-  // 库没连上时直接走默认值：mongoose 默认会**缓冲**查询直到连接恢复（最长 10 秒），
-  // 而本判定在每个已登录请求上都会跑——缓冲会把「库抖动」放大成整站请求挂起。
-  if (mongoose.connection.readyState !== 1) return defaults();
   try {
+    // 库没连上时直接走默认值：mongoose 默认会**缓冲**查询直到连接恢复（最长 10 秒），
+    // 而本判定在每个已登录请求上都会跑——缓冲会把「库抖动」放大成整站请求挂起。
+    // 放在 try 里也顺便兜住测试替身只 stub 了部分 mongoService 的情况。
+    if (!mongoose?.connection || mongoose.connection.readyState !== 1) return defaults();
     const doc = (await getPageAccessConfigModel().findOne({ scopeKey: SCOPE_KEY }).lean()) as PageAccessConfigDoc | null;
     if (!doc) return defaults();
     return {
