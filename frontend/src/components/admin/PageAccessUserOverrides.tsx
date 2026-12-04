@@ -68,10 +68,11 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
   /** 已有单独调整的账号：没有用户资料时直接用 id 占位，至少能让超管看出「谁被调整过」。 */
   const overrideIds = useMemo(() => Object.keys(overrides).filter((id) => !isEmptyOverride(overrides[id])), [overrides]);
 
-  const mergedPicked = useMemo(() => {
+  /** 已知账号资料：搜索结果 + 已选中 + 曾在结果里出现过的，用来给「已调整」列表配名字。 */
+  const knownUsers = useMemo(() => {
     const byId = new Map<string, PickedUser>();
-    for (const user of [...picked, ...results]) byId.set(user.id, user);
-    return [...byId.values()];
+    for (const user of [...results, ...picked]) byId.set(user.id, user);
+    return byId;
   }, [picked, results]);
 
   useEffect(() => {
@@ -94,12 +95,14 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
           if (searchSeq.current !== seq) return;
           const users = (response.data?.users ?? []) as Array<Record<string, unknown>>;
           setResults(
-            users.map((user) => ({
-              id: String(user.id ?? ''),
-              username: String(user.username ?? user.email ?? user.id ?? ''),
-              email: typeof user.email === 'string' ? user.email : undefined,
-              role: typeof user.role === 'string' ? user.role : undefined,
-            })).filter((user) => user.id),
+            users
+              .map((user) => ({
+                id: String(user.id ?? ''),
+                username: String(user.username ?? user.email ?? user.id ?? ''),
+                email: typeof user.email === 'string' ? user.email : undefined,
+                role: typeof user.role === 'string' ? user.role : undefined,
+              }))
+              .filter((user) => user.id),
           );
         })
         .catch((error) => {
@@ -115,7 +118,9 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
   }, [keyword]);
 
   const pick = useCallback((user: PickedUser) => {
-    setPicked((previous) => (previous.some((item) => item.id === user.id) ? previous : [...previous, user].slice(0, MAX_PICKED)));
+    setPicked((previous) =>
+      previous.some((item) => item.id === user.id) ? previous : [...previous, user].slice(0, MAX_PICKED),
+    );
     setActiveUserId(user.id);
   }, []);
 
@@ -144,7 +149,7 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
   const overrideList = useMemo(
     () =>
       overrideIds.map((id) => {
-        const user = mergedPicked.find((item) => item.id === id);
+        const user = knownUsers.get(id);
         return {
           id,
           label: user ? user.username : `ID ${id}`,
@@ -154,7 +159,7 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
           revoke: overrides[id]?.revoke ?? [],
         };
       }),
-    [mergedPicked, overrideIds, overrides],
+    [knownUsers, overrideIds, overrides],
   );
 
   const labelOf = useCallback(
@@ -214,44 +219,41 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
         </div>
       )}
 
-      {mergedPicked.length > 0 && (
+      {picked.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {mergedPicked.map((user) => (
-            <button
+          {picked.map((user) => (
+            <div
               key={user.id}
-              type="button"
-              onClick={() => setActiveUserId(user.id)}
-              aria-pressed={activeUserId === user.id}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition',
+                'inline-flex items-center rounded-full border text-[11px] font-medium transition',
                 activeUserId === user.id
                   ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400',
+                  : 'border-slate-200 bg-white text-slate-600',
               )}
             >
-              {user.username}
-              {overrides[user.id] && (
-                <span className={activeUserId === user.id ? 'text-slate-300' : 'text-amber-600'}>已调整</span>
-              )}
-              <span
-                role="button"
-                tabIndex={0}
+              <button
+                type="button"
+                onClick={() => setActiveUserId(user.id)}
+                aria-pressed={activeUserId === user.id}
+                className="inline-flex items-center gap-1.5 rounded-l-full py-1 pl-3 pr-1.5"
+              >
+                {user.username}
+                {overrides[user.id] && (
+                  <span className={activeUserId === user.id ? 'text-slate-300' : 'text-amber-600'}>已调整</span>
+                )}
+              </button>
+              <button
+                type="button"
                 aria-label={`移除 ${user.username}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  dismiss(user.id);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' && event.key !== ' ') return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  dismiss(user.id);
-                }}
-                className="ml-0.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full opacity-70 hover:opacity-100"
+                onClick={() => dismiss(user.id)}
+                className={cn(
+                  'mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full',
+                  activeUserId === user.id ? 'text-slate-300 hover:text-white' : 'text-slate-400 hover:text-slate-700',
+                )}
               >
                 <FaTimes className="h-2.5 w-2.5" />
-              </span>
-            </button>
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -262,7 +264,7 @@ export const PageAccessUserOverrides: React.FC<PageAccessUserOverridesProps> = (
             <p className="text-[11px] text-slate-500">
               正在调整：
               <span className="font-semibold text-slate-800">
-                {mergedPicked.find((user) => user.id === activeUserId)?.username ?? activeUserId}
+                {knownUsers.get(activeUserId)?.username ?? activeUserId}
               </span>
             </p>
             <button
