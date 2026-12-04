@@ -261,6 +261,8 @@ export const PageAccessManager: React.FC = () => {
                     {entry.pages.map((page) => {
                       const granted = rolePages.includes(page.key);
                       const offline = offlineSet.has(page.key);
+                      // 普通用户不能持有管理员专属页面：后端有管理员闸门，授了只会「页面能开、请求全 403」。
+                      const notGrantable = roleTab === 'user' && !page.defaultRoles.includes('user');
                       return (
                         <div
                           key={page.key}
@@ -274,9 +276,12 @@ export const PageAccessManager: React.FC = () => {
                             aria-pressed={granted}
                             aria-label={`${granted ? '取消' : '授予'}${page.label}`}
                             onClick={() => togglePage(page.key)}
+                            disabled={notGrantable}
+                            title={notGrantable ? '管理员专属页面，不能授予普通用户' : undefined}
                             className={cn(
                               'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-2xl border transition',
                               granted ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-transparent',
+                              notGrantable && 'cursor-not-allowed opacity-40',
                             )}
                           >
                             <FaCheck className="h-2.5 w-2.5" />
@@ -288,6 +293,7 @@ export const PageAccessManager: React.FC = () => {
                               <span>{page.apiScopeCount > 0 ? `${page.apiScopeCount} 个接口前缀` : '无接口范围'}</span>
                               <span>·</span>
                               <span>默认：{page.defaultRoles.includes('user') ? '用户+管理员' : '仅管理员'}</span>
+                              {notGrantable && <span>· 不可授予普通用户</span>}
                               {offline && <InfoBadge tone="rose">已下线</InfoBadge>}
                             </p>
                           </div>

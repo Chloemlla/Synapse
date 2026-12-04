@@ -49,6 +49,14 @@ function normalizeKeys(input: unknown, allowed: ReadonlySet<string>): string[] {
 }
 
 const SITE_KEYS = new Set(listSitePageKeys());
+/**
+ * 普通用户**可能**被授予的页面：登记表里 `defaultRoles` 含 user 的那些。
+ * 管理员专属页面（日志分享、外部邮件等）即使写进 rolePages.user 也不接受——
+ * 它们的前端路由与后端接口都有管理员闸门，授了只会得到「页面能开、请求全 403」。
+ */
+const USER_GRANTABLE_KEYS = new Set(
+  SITE_PAGES.filter((page) => page.defaultRoles.includes("user")).map((page) => page.key),
+);
 const ADMIN_KEYS = new Set(listAdminPageKeys());
 const DISABLEABLE_KEYS = new Set([...SITE_KEYS, ...ADMIN_KEYS]);
 
@@ -86,7 +94,7 @@ async function loadFromStore(): Promise<PageAccessConfig> {
     return {
       disabled: normalizeKeys(doc.disabled, DISABLEABLE_KEYS),
       rolePages: {
-        user: normalizeKeys(doc.rolePages?.user, SITE_KEYS),
+        user: normalizeKeys(doc.rolePages?.user, USER_GRANTABLE_KEYS),
         admin: normalizeKeys(doc.rolePages?.admin, SITE_KEYS),
       },
       perUser: toRecord(doc.perUser),
@@ -154,7 +162,7 @@ function sanitizeRolePages(input: unknown): { user?: string[]; admin?: string[] 
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const record = input as Record<string, unknown>;
   const result: { user?: string[]; admin?: string[] } = {};
-  if (record.user !== undefined) result.user = normalizeKeys(record.user, SITE_KEYS);
+  if (record.user !== undefined) result.user = normalizeKeys(record.user, USER_GRANTABLE_KEYS);
   if (record.admin !== undefined) result.admin = normalizeKeys(record.admin, SITE_KEYS);
   return result;
 }

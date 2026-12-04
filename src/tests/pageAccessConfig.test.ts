@@ -101,6 +101,18 @@ describe("页面可见性 · 配置覆盖", () => {
     expect(resolveSitePagesForAccount(config, { id: "s-1", role: "superadmin" })).toContain("tts");
   });
 
+  it("管理员专属页面不能授予普通用户（授了也只有「页面能开、请求全 403」）", async () => {
+    withDoc({
+      scopeKey: "site-pages",
+      disabled: [],
+      // logshare 的 defaultRoles 只有 admin：写进 user 集合也应当被拒绝。
+      rolePages: { user: ["tts", "logshare"], admin: ["tts", "logshare"] },
+    });
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(resolveSitePagesForAccount(config, { id: "u-1", role: "user" })).toEqual(["tts"]);
+    expect(resolveSitePagesForAccount(config, { id: "a-1", role: "admin" })).toContain("logshare");
+  });
+
   it("未知页面 key 会被过滤掉（fail-closed，不因拼写错误放出入口）", async () => {
     withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tts", "nope"], admin: [] } });
     const config = await getPageAccessConfig({ bypassCache: true });
