@@ -40,8 +40,13 @@ const SQLI_HINT_PATTERN = /['"`]|--|\/\*/;
 // URL 编码检测：只在包含 % 时才做 decode，避免无意义的 decode 开销
 const HAS_PERCENT = /%/;
 
-const MAX_PARAM_LENGTH = 2048;
-// G1-01: 解码后长度上限，防止 "%2525..." 层层展开把 2048 字节放大成数十 KB 再做正则。
+// 单值扫描上限：**不是**「超过就判不安全」的闸门，只是「超过就不再逐层百分号解码」。
+// 长度本身不是攻击特征 —— 旧实现把超过 2048 字符的 body 值直接判为不安全，于是
+// 任何正常的大字段都被拦成 `400 请求内容包含非法字符`（生产事故：POST /api/geogebra/shares
+// 带封面必定失败，那张 150×297 的 PNG 封面 data URL 就有 2579 字符）。
+// 现在超长值仍跑同一组**线性**正则（G1-01/G1-20 已把回溯风险消掉），代价与 body 解析同阶。
+const MAX_SCAN_LENGTH = 1024 * 1024;
+// G1-01: 解码后长度上限，防止 "%2525..." 层层展开把输入放大成数十倍再做正则。
 const MAX_DECODED_LENGTH = 4096;
 
 // body 字段白名单（动态，可由其他模块注册）
@@ -144,6 +149,9 @@ export function addWafWhitelist(...fields: string[]): void {
 /** URL 解码（仅在含 % 时执行，最多 3 层，解码后长度超限即停） */
 function deepDecode(str: string): string {
   if (!HAS_PERCENT.test(str)) return str;
+  // 超长值（图片 data URL、长文本）不做解码：decodeURIComponent 是 O(n) 但会放大输入，
+  // 而这类字段本来就不该含百分号编码的载荷。原始文本仍会被下面的正则扫描。
+  if (str.length > MAX_SCAN_LENGTH) return str;
   let decoded = str;
   for (let i = 0; i < 3; i++) {
     try {
@@ -170,7 +178,7 @@ function matchesAttackPatterns(val: string): boolean {
 
 /** 检查单个字符串值是否安全（非白名单字段）。 */
 function isSafeValue(raw: string): boolean {
-  if (raw.length > MAX_PARAM_LENGTH) return false;
+  // 不按长度短路：长度由 body 解析器的 10MB 上限兜住，这里只管内容形貌。
   const val = deepDecode(raw);
   // G1-19: 命令注入 / 路径穿越是廉价线性正则，不依赖危险字符门槛，先跑。
   if (COMMAND_INJECTION_PATTERN.test(val) || PATH_TRAVERSAL_PATTERN.test(val)) return false;
@@ -372,4 +380,9 @@ addWafWhitelist(
   "description",
   "instructions",
   "keySequence",
+  // 图片 data URL（GeoGebra 分享封面等）：`data:image/png;base64,` 自带分号，
+  // 属于结构字符而非攻击特征，必须走 relaxed 档。攻击载荷（`<script>`、`; rm`、
+  // `../`）在 relaxed 档里仍被拦，且服务端只把它解码成 PNG 字节、以 image/png +
+  // nosniff 回传，不会当 HTML 渲染。
+  "coverDataUrl",
 );
