@@ -65,6 +65,7 @@ const MAX_CONTEXT_BYTES = 8 * 1024;
 const DEDUPE_BUCKET_MS = 10 * 60_000;
 
 const TRACE_ID_PATTERN = /^[A-Za-z0-9._~-]{1,128}$/;
+const ALLOWED_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 const PROVIDER_TRACE_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 const VERSION_PATTERN = /^[A-Za-z0-9._+-]{0,40}$/;
 
@@ -348,10 +349,37 @@ export interface ClientTelemetryQuery {
   sort?: "asc" | "desc";
   /** 否选：不看哪些请求，语法见 utils/pathExclusions.ts。 */
   exclude?: string;
+  // —— 以下与 /admin/audit-log 同口径：失败请求的「操作面」 ——
+  /** 结果（verification 事件的 success / 失败原因等）。 */
+  outcome?: string;
+  /** 请求方法：匹配接口失败事件里的 `context.method`。 */
+  method?: string;
+  /** 请求路径：匹配 `context.path`（页面路径走 `path`）。 */
+  requestPath?: string;
+  /** HTTP 状态码：匹配 `context.status`。 */
+  statusCode?: number | string;
+  /** 耗时下/上限（毫秒）：匹配 `context.durationMs`。 */
+  minDurationMs?: number | string;
+  maxDurationMs?: number | string;
 }
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** 只接受白名单字符集的查询文本：这些值会进正则，必须先收敛。 */
+function sanitizedQueryText(value: unknown, maxLength: number, pattern: RegExp): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim().slice(0, maxLength);
+  return pattern.test(trimmed) ? trimmed : "";
+}
+
+function parseBoundedInteger(value: unknown, min: number, max: number): number | undefined {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return undefined;
+  const rounded = Math.trunc(parsed);
+  if (rounded < min || rounded > max) return undefined;
+  return rounded;
 }
 
 /**
@@ -413,6 +441,33 @@ export async function queryClientTelemetry(params: ClientTelemetryQuery) {
     filter.userAgent = { $regex: escapeRegex(params.userAgent.trim().slice(0, 120)), $options: "i" };
   }
 
+  const andClauses = (filter.$and as unknown[]) ?? [];
+
+  // —— 与 audit-log 对齐的「操作面」筛选 ——
+  const outcome = sanitizedQueryText(params.outcome, 120, /^[A-Za-z0-9_.:-]+$/);
+  if (outcome) filter.outcome = { $regex: escapeRegex(outcome), $options: "i" };
+
+  const method = typeof params.method === "string" ? params.method.trim().toUpperCase() : "";
+  if (ALLOWED_METHODS.has(method)) andClauses.push({ "context.method": method });
+
+  const requestPath = sanitizedQueryText(params.requestPath, 200, /^[A-Za-z0-9/_.~:%+-]+$/);
+  if (requestPath) {
+    const regex = new RegExp(escapeRegex(sanitizeTelemetryPath(requestPath)), "i");
+    andClauses.push({ "context.path": regex });
+  }
+
+  const statusCode = parseBoundedInteger(params.statusCode, 100, 599);
+  if (statusCode !== undefined) andClauses.push({ "context.status": statusCode });
+
+  const minDurationMs = parseBoundedInteger(params.minDurationMs, 0, 60 * 60 * 1000);
+  const maxDurationMs = parseBoundedInteger(params.maxDurationMs, 0, 60 * 60 * 1000);
+  const durationFilter: Record<string, number> = {};
+  if (minDurationMs !== undefined) durationFilter.$gte = minDurationMs;
+  if (maxDurationMs !== undefined) durationFilter.$lte = maxDurationMs;
+  if (Object.keys(durationFilter).length > 0) andClauses.push({ "context.durationMs": durationFilter });
+
+  if (andClauses.length > 0) filter.$and = andClauses;
+
   const exclusions = parsePathExclusions(params.exclude);
   if (exclusions.length > 0) {
     filter.$nor = buildTelemetryExclusionClauses(exclusions);
@@ -440,7 +495,9 @@ export async function queryClientTelemetry(params: ClientTelemetryQuery) {
  *  - `ipHash` / `deviceHash` 原样保留：摘要仍可用于跨表关联与「按此筛选」。
  * 解密只在这里发生，调用方全部是管理端（挂在 /api/admin 子树，安全会话门禁之内）。
  */
-export function presentTelemetryItem<T extends Record<string, any>>(item: T): T & { ip: string | null; deviceId: string | null } {
+export function presentTelemetryItem<T extends Record<string, any>>(
+  item: T,
+): Omit<T, "ipSealed" | "deviceSealed" | "ipPlain" | "devicePlain"> & { ip: string | null; deviceId: string | null } {
   const ip =
     (typeof item.ipPlain === "string" && item.ipPlain) ||
     openIdentity(item.ipSealed) ||
@@ -449,7 +506,10 @@ export function presentTelemetryItem<T extends Record<string, any>>(item: T): T 
     (typeof item.devicePlain === "string" && item.devicePlain) ||
     openIdentity(item.deviceSealed) ||
     null;
-  return { ...item, ip, deviceId };
+  // 密文与回填明文都不下发：前端只需要「能显示的那个值」。
+  // 把密文送到浏览器既没有用处，又平白多一份可被离线爆破的离线材料。
+  const { ipSealed: _ipSealed, deviceSealed: _deviceSealed, ipPlain: _ipPlain, devicePlain: _devicePlain, ...rest } = item;
+  return { ...rest, ip, deviceId };
 }
 
 export async function getClientTelemetryStats() {

@@ -43,6 +43,13 @@ router.get("/", ...guard, async (req: Request, res: Response) => {
       userAgent: stringOf(q.userAgent),
       sort: stringOf(q.sort) === "asc" ? "asc" : "desc",
       exclude: stringOf(q.exclude),
+      // 与 audit-log 同口径的「操作面」：结果、方法、请求路径、状态码、耗时。
+      outcome: stringOf(q.outcome),
+      method: stringOf(q.method),
+      requestPath: stringOf(q.requestPath),
+      statusCode: stringOf(q.statusCode),
+      minDurationMs: stringOf(q.minDurationMs),
+      maxDurationMs: stringOf(q.maxDurationMs),
     });
     res.json({ success: true, ...result });
   } catch (error) {

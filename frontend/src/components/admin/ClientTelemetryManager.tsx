@@ -299,6 +299,13 @@ const ClientTelemetryManager: React.FC = () => {
   const [uaFilter, setUaFilter] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [exclude, setExclude] = useState('');
+  // 与审计日志同口径的「操作面」：结果 / 方法 / 请求路径 / 状态码 / 耗时。
+  const [outcomeFilter, setOutcomeFilter] = useState('');
+  const [methodFilter, setMethodFilter] = useState('');
+  const [requestPathFilter, setRequestPathFilter] = useState('');
+  const [statusCodeFilter, setStatusCodeFilter] = useState('');
+  const [minDurationFilter, setMinDurationFilter] = useState('');
+  const [maxDurationFilter, setMaxDurationFilter] = useState('');
   const [replay, setReplay] = useState<TraceReplay | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
 
@@ -320,6 +327,12 @@ const ClientTelemetryManager: React.FC = () => {
             userAgent: uaFilter.trim() || undefined,
             sort: sortOrder,
             exclude: exclude.trim() || undefined,
+            outcome: outcomeFilter.trim() || undefined,
+            method: methodFilter || undefined,
+            requestPath: requestPathFilter.trim() || undefined,
+            statusCode: statusCodeFilter.trim() || undefined,
+            minDurationMs: minDurationFilter.trim() || undefined,
+            maxDurationMs: maxDurationFilter.trim() || undefined,
             page,
             pageSize: PAGE_SIZE,
           },
@@ -336,7 +349,12 @@ const ClientTelemetryManager: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [traceInput, kind, level, pathFilter, keyword, ipFilter, deviceFilter, uaFilter, sortOrder, exclude, page]);
+  }, [
+    traceInput, kind, level, pathFilter, keyword,
+    ipFilter, deviceFilter, uaFilter, sortOrder, exclude,
+    outcomeFilter, methodFilter, requestPathFilter, statusCodeFilter, minDurationFilter, maxDurationFilter,
+    page,
+  ]);
 
   useEffect(() => {
     void load();
@@ -434,6 +452,17 @@ const ClientTelemetryManager: React.FC = () => {
             <input className={studioFieldClassName} placeholder="IP（明文或摘要）" value={ipFilter} onChange={(event) => setIpFilter(event.target.value)} aria-label="IP" />
             <input className={studioFieldClassName} placeholder="设备标识（明文或摘要）" value={deviceFilter} onChange={(event) => setDeviceFilter(event.target.value)} aria-label="设备标识" />
             <input className={studioFieldClassName} placeholder="UA 片段" value={uaFilter} onChange={(event) => setUaFilter(event.target.value)} aria-label="UA 片段" />
+            <input className={studioFieldClassName} placeholder="结果（如 success）" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.target.value)} aria-label="结果" />
+            <select className={studioFieldClassName} value={methodFilter} onChange={(event) => { setMethodFilter(event.target.value); setPage(1); }} aria-label="请求方法">
+              <option value="">全部方法</option>
+              {['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map((value) => (
+                <option key={value} value={value}>{value}</option>
+              ))}
+            </select>
+            <input className={studioFieldClassName} placeholder="接口路径，如 /api/tts" value={requestPathFilter} onChange={(event) => setRequestPathFilter(event.target.value)} aria-label="接口路径" />
+            <input className={studioFieldClassName} placeholder="状态码，如 500" inputMode="numeric" value={statusCodeFilter} onChange={(event) => setStatusCodeFilter(event.target.value)} aria-label="状态码" />
+            <input className={studioFieldClassName} placeholder="最小耗时 ms" inputMode="numeric" value={minDurationFilter} onChange={(event) => setMinDurationFilter(event.target.value)} aria-label="最小耗时（毫秒）" />
+            <input className={studioFieldClassName} placeholder="最大耗时 ms" inputMode="numeric" value={maxDurationFilter} onChange={(event) => setMaxDurationFilter(event.target.value)} aria-label="最大耗时（毫秒）" />
             <select className={studioFieldClassName} value={sortOrder} onChange={(event) => { setSortOrder(event.target.value === 'asc' ? 'asc' : 'desc'); setPage(1); }} aria-label="时间排序">
               <option value="desc">最新在前</option>
               <option value="asc">最早在前</option>
