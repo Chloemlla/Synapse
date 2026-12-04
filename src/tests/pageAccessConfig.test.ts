@@ -16,6 +16,40 @@ jest.mock("../services/mongoService", () => ({
   mongoose: { connection: { readyState: 1 } },
 }));
 
+/**
+ * 共享缓存（Redis）替身：本套用例只钉「判定语义」，不引入真实 Redis 连接。
+ * 状态放在工厂内部并经 `__store` / `__calls` 暴露，避免 jest.mock 提升后访问外层变量（TDZ）。
+ */
+jest.mock("../services/accessConfigCache", () => {
+  const store = new Map<string, unknown>();
+  const calls = { read: 0, write: 0, invalidate: 0 };
+  return {
+    ACCESS_CONFIG_REDIS_TTL_MS: 30 * 60 * 1000,
+    PAGE_ACCESS_CONFIG_CACHE_KEY: "cache:page-access:config:v1",
+    ADMIN_SCOPE_CONFIG_CACHE_KEY: "cache:admin-scope:plain-pages:v1",
+    readSharedConfig: async (key: string) => {
+      calls.read += 1;
+      return (store.get(key) as unknown) ?? null;
+    },
+    writeSharedConfig: async (key: string, value: unknown) => {
+      calls.write += 1;
+      store.set(key, value);
+    },
+    invalidateSharedConfig: async (key: string) => {
+      calls.invalidate += 1;
+      store.delete(key);
+    },
+    __store: store,
+    __calls: calls,
+  };
+});
+
+interface SharedCacheProbe {
+  __store: Map<string, unknown>;
+  __calls: { read: number; write: number; invalidate: number };
+}
+const sharedCache = jest.requireMock("../services/accessConfigCache") as unknown as SharedCacheProbe;
+
 import { getPageAccessConfigModel } from "../models/pageAccessConfigModel";
 import {
   checkApiPageAccess,
@@ -51,6 +85,7 @@ function withWritableDoc(initial: Record<string, unknown>) {
 describe("页面可见性 · 默认集合", () => {
   beforeEach(() => {
     invalidatePageAccessCache();
+    sharedCache.__store.clear();
     withDoc(null);
   });
 
@@ -138,6 +173,7 @@ describe("页面可见性 · 配置覆盖", () => {
 describe("页面可见性 · 单用户调整", () => {
   beforeEach(() => {
     invalidatePageAccessCache();
+    sharedCache.__store.clear();
   });
 
   it("perUser 额外授予能盖过角色集合里没有的页面", async () => {
@@ -205,6 +241,7 @@ describe("页面可见性 · 单用户调整", () => {
 describe("页面可见性 · 请求侧判定", () => {
   beforeEach(() => {
     invalidatePageAccessCache();
+    sharedCache.__store.clear();
   });
 
   it("未授权页面的接口返回 forbidden", async () => {
@@ -239,5 +276,49 @@ describe("页面可见性 · 请求侧判定", () => {
     expect(await isAdminApiPathOffline("/api/admin/users", "admin")).toBe(true);
     expect(await isAdminApiPathOffline("/api/admin/users", "superadmin")).toBe(false);
     expect(await isAdminApiPathOffline("/api/admin/overview", "admin")).toBe(false);
+  });
+});
+
+describe("页面可见性 · 共享缓存（Redis，30 分钟）", () => {
+  beforeEach(() => {
+    invalidatePageAccessCache();
+    sharedCache.__store.clear();
+  });
+
+  it("bypassCache 连共享缓存也跳过（超管设置页必须看到最新值）", async () => {
+    sharedCache.__store.set("cache:page-access:config:v1", {
+      rolePages: { user: ["stale"], admin: [] },
+      disabled: [],
+    });
+    withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tts"], admin: [] } });
+    const before = sharedCache.__calls.read;
+    const config = await getPageAccessConfig({ bypassCache: true });
+    expect(config.rolePages.user).toEqual(["tts"]);
+    expect(sharedCache.__calls.read).toBe(before);
+    // 回源后会把新值写回共享缓存，下一台实例不必再打 Mongo。
+    expect(sharedCache.__store.get("cache:page-access:config:v1")).toMatchObject({ rolePages: { user: ["tts"] } });
+  });
+
+  it("回源后写入共享缓存，第二次读命中缓存不再进 Mongo", async () => {
+    withDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: ["tts"], admin: [] } });
+    await getPageAccessConfig({ bypassCache: true });
+    expect(sharedCache.__store.has("cache:page-access:config:v1")).toBe(true);
+
+    // 进程内缓存清掉后，下一次读取应当命中共享缓存；此时把 Mongo 换成「空文档」也不影响结果。
+    invalidatePageAccessCache();
+    withDoc(null);
+    const config = await getPageAccessConfig();
+    expect(config.rolePages.user).toEqual(["tts"]);
+  });
+
+  it("保存配置会清掉共享缓存（否则其它实例要等 30 分钟）", async () => {
+    withWritableDoc({ scopeKey: "site-pages", disabled: [], rolePages: { user: [], admin: [] } });
+    sharedCache.__store.set("cache:page-access:config:v1", { rolePages: { user: ["tts"], admin: [] }, disabled: [] });
+    const before = sharedCache.__calls.invalidate;
+
+    await updatePageAccessConfig({ rolePages: { user: ["tianshi"], admin: [] } }, { userId: "s-1" });
+
+    expect(sharedCache.__calls.invalidate).toBeGreaterThan(before);
+    expect(sharedCache.__store.has("cache:page-access:config:v1")).toBe(false);
   });
 });

@@ -191,6 +191,11 @@ frontend/src/
 - 前端：`hooks/usePageAccess.ts` 提供可见路径，`navigation/navConfig.ts` 用它过滤侧栏与移动端，
   `components/SitePageGuard.tsx` 拦直链（配置未拿到时不过滤；后端 403 是最终判据）。
 - 配置接口：读 `/api/page-access/me`（任何登录账号），写 `/api/admin/page-access/setting`（超管 + 安全会话）。
+- **缓存分三层**（`services/accessConfigCache.ts`）：进程内 15 秒 → **Redis 30 分钟** → Mongo。
+  页面可见性与管理端页面授权共用这一层，key 为 `cache:page-access:config:v1` / `cache:admin-scope:plain-pages:v1`。
+  写入（更新/恢复默认）会把进程内与 Redis 一起清掉，所以其它实例最迟在进程内缓存过期后（≤15 秒）生效；
+  Redis 不可用、内容损坏或不是对象时一律回源，缓存不参与权限结论。`bypassCache: true`（超管配置页用）
+  跳过两层直接读库，避免在另一台实例上看到旧值。
 
 **按同意开放功能（feature consent gate）**：`src/middleware/featureConsent.ts` + `src/config/featureConsent.ts`。
 

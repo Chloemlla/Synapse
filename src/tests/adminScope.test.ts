@@ -9,6 +9,15 @@ import {
 } from "../middleware/adminScope";
 import { getPagesForUser } from "../services/adminScopeConfigService";
 
+// 共享缓存层真实实现会去连 Redis；这套用例只测授权判定，替身掉即可。
+jest.mock("../services/accessConfigCache", () => ({
+  ACCESS_CONFIG_REDIS_TTL_MS: 30 * 60 * 1000,
+  PAGE_ACCESS_CONFIG_CACHE_KEY: "cache:page-access:config:v1",
+  ADMIN_SCOPE_CONFIG_CACHE_KEY: "cache:admin-scope:plain-pages:v1",
+  readSharedConfig: async () => null,
+  writeSharedConfig: async () => undefined,
+  invalidateSharedConfig: async () => undefined,
+}));
 jest.mock("../services/adminScopeConfigService", () => ({
   // 展开真实导出再只替换需要 stub 的成员：替身缺件会让生产代码在调用点抛 TypeError，
   // 表现成「合法请求被 500/403」而不是断言失败。

@@ -5,6 +5,12 @@ import {
   normalizeGrantedPages,
 } from "../config/adminPages";
 import { getAdminScopeConfigModel, type AdminScopeConfigDoc } from "../models/adminScopeConfigModel";
+import {
+  ADMIN_SCOPE_CONFIG_CACHE_KEY,
+  invalidateSharedConfig,
+  readSharedConfig,
+  writeSharedConfig,
+} from "./accessConfigCache";
 
 const SCOPE_KEY = "plain-admin-pages";
 /** 进程内缓存：授权判定在每个管理端请求上都会跑，不能每请求读一次库。 */
@@ -70,12 +76,27 @@ async function loadFromStore(): Promise<PlainAdminScopeConfig> {
   }
 }
 
+/**
+ * 读取配置：进程内缓存（15 秒）→ Redis 共享缓存（30 分钟）→ Mongo。
+ * 与页面可见性共用同一套缓存层与失效策略（见 services/accessConfigCache.ts）。
+ */
 export async function getPlainAdminScopeConfig(options: { bypassCache?: boolean } = {}): Promise<PlainAdminScopeConfig> {
-  if (!options.bypassCache && cache && cache.expiresAt > Date.now()) {
-    return cache.value;
+  // bypassCache = 跳过进程内与共享两层，直接回源（超管配置页要求看到最新值）。
+  if (!options.bypassCache) {
+    if (cache && cache.expiresAt > Date.now()) {
+      return cache.value;
+    }
+
+    const shared = await readSharedConfig<PlainAdminScopeConfig>(ADMIN_SCOPE_CONFIG_CACHE_KEY);
+    if (shared) {
+      cache = { value: shared, expiresAt: Date.now() + CACHE_TTL_MS };
+      return shared;
+    }
   }
+
   const value = await loadFromStore();
   cache = { value, expiresAt: Date.now() + CACHE_TTL_MS };
+  await writeSharedConfig(ADMIN_SCOPE_CONFIG_CACHE_KEY, value);
   return value;
 }
 
@@ -149,6 +170,8 @@ export async function updatePlainAdminScopeConfig(
 
   await model.updateOne({ scopeKey: SCOPE_KEY }, { $set: updates }, { upsert: true });
   invalidatePlainAdminScopeCache();
+  // 同页面可见性：写入后必须删共享缓存，否则其它实例要等 30 分钟才看到新授权。
+  await invalidateSharedConfig(ADMIN_SCOPE_CONFIG_CACHE_KEY);
 
   logger.info("[AdminScope] 普通管理员页面授权已更新", {
     actor: actor.userId,
@@ -159,8 +182,10 @@ export async function updatePlainAdminScopeConfig(
 }
 
 export async function resetPlainAdminScopeConfig(actor: { userId: string }): Promise<PlainAdminScopeView> {
-  await getAdminScopeConfigModel().deleteOne({ scopeKey: SCOPE_KEY });
+  // 单例配置行：删除的语义就是回到默认授权；配置不是用户数据，留墓碑只会让读取路径多一层过滤。
+  await getAdminScopeConfigModel().deleteOne({ scopeKey: SCOPE_KEY }); // soft-delete-exempt: 单例配置回到默认值
   invalidatePlainAdminScopeCache();
+  await invalidateSharedConfig(ADMIN_SCOPE_CONFIG_CACHE_KEY);
   logger.info("[AdminScope] 普通管理员页面授权已恢复默认", { actor: actor.userId });
   return getPlainAdminScopeView();
 }

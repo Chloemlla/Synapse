@@ -10,6 +10,12 @@ import {
 import { getAdminPage, listAdminPageKeys, resolveAdminPagesForPath } from "../config/adminPages";
 import { getPageAccessConfigModel, type PageAccessConfigDoc } from "../models/pageAccessConfigModel";
 import { mongoose } from "./mongoService";
+import {
+  PAGE_ACCESS_CONFIG_CACHE_KEY,
+  invalidateSharedConfig,
+  readSharedConfig,
+  writeSharedConfig,
+} from "./accessConfigCache";
 
 const SCOPE_KEY = "site-pages";
 /** 每个已登录请求都会问一次，15 秒缓存足够让「改完立刻生效」与「不读库」同时成立。 */
@@ -121,10 +127,30 @@ async function loadFromStore(): Promise<PageAccessConfig> {
   }
 }
 
+/**
+ * 读取配置：进程内缓存（15 秒）→ Redis 共享缓存（30 分钟）→ Mongo。
+ *
+ * 为什么三层：进程内缓存把「同一实例上的每个请求」压成一次比较；Redis 让多实例只回源一次；
+ * Mongo 才是真相源。写入路径会把这两层一起清掉（见 updatePageAccessConfig / resetPageAccessConfig），
+ * 所以配置改完仍然在十几秒内生效，Redis 的 30 分钟只影响「没人改」的情况。
+ */
 export async function getPageAccessConfig(options: { bypassCache?: boolean } = {}): Promise<PageAccessConfig> {
-  if (!options.bypassCache && cache && cache.expiresAt > Date.now()) return cache.value;
+  // bypassCache = 「跳过**所有**缓存直接回源」：管理端的配置页用的就是它，
+  // 否则超管在另一台实例上打开设置页，可能看到 30 分钟前的旧值。
+  if (!options.bypassCache) {
+    if (cache && cache.expiresAt > Date.now()) return cache.value;
+
+    const shared = await readSharedConfig<PageAccessConfig>(PAGE_ACCESS_CONFIG_CACHE_KEY);
+    if (shared) {
+      cache = { value: shared, expiresAt: Date.now() + CACHE_TTL_MS };
+      return shared;
+    }
+  }
+
   const value = await loadFromStore();
   cache = { value, expiresAt: Date.now() + CACHE_TTL_MS };
+  // 回源结果立刻写回共享缓存：其它实例（或本实例重启后）不必再打 Mongo。
+  await writeSharedConfig(PAGE_ACCESS_CONFIG_CACHE_KEY, value);
   return value;
 }
 
@@ -235,6 +261,8 @@ export async function updatePageAccessConfig(
 
   await getPageAccessConfigModel().updateOne({ scopeKey: SCOPE_KEY }, { $set: updates }, { upsert: true });
   invalidatePageAccessCache();
+  // 共享缓存必须显式删：其它实例的进程内缓存过期后会先看 Redis，删掉才能读到新配置。
+  await invalidateSharedConfig(PAGE_ACCESS_CONFIG_CACHE_KEY);
   logger.info("[PageAccess] 页面可见性配置已更新", {
     actor: actor.userId,
     keys: Object.keys(updates).filter((key) => key !== "updatedAt" && key !== "updatedBy"),
@@ -246,6 +274,7 @@ export async function resetPageAccessConfig(actor: { userId: string }): Promise<
   // 单例配置行，「删除」的语义就是回到登记表默认值；配置不是用户数据，留墓碑反而让读取路径要过滤。
   await getPageAccessConfigModel().deleteOne({ scopeKey: SCOPE_KEY }); // soft-delete-exempt: 单例配置回到默认值
   invalidatePageAccessCache();
+  await invalidateSharedConfig(PAGE_ACCESS_CONFIG_CACHE_KEY);
   logger.info("[PageAccess] 页面可见性配置已恢复默认", { actor: actor.userId });
   return getPageAccessView();
 }
