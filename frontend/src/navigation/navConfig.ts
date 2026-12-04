@@ -714,12 +714,6 @@ export function getAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             requiredRole: 'superadmin',
           },
           {
-            title: '支持中心',
-            url: '/admin/support',
-            icon: FaHeadset as IconType,
-            requiredPage: 'support',
-          },
-          {
             title: '系统管理',
             url: '/admin/system',
             icon: FaBars as IconType,
@@ -901,6 +895,12 @@ export function getMobileAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             url: '/nexai-security',
             icon: FaShieldAlt as IconType,
             requiredPage: 'nexai-security',
+          },
+          {
+            title: '支持中心',
+            url: '/admin/support',
+            icon: FaHeadset as IconType,
+            requiredPage: 'support',
           },
           {
             title: '系统管理',
