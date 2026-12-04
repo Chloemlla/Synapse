@@ -64,6 +64,12 @@ interface TelemetryItem {
   appVersion: string;
   buildSha: string;
   userAgent: string;
+  /** 摘要（sha256 前 32 位）：无论能否解密都在，用于「按此筛选」。 */
+  ipHash?: string;
+  deviceHash?: string;
+  /** 服务端解密出来的明文；历史数据无法反查时为 null。 */
+  ip?: string | null;
+  deviceId?: string | null;
   count: number;
   firstSeenAt: string;
   lastSeenAt: string;
@@ -150,7 +156,9 @@ const TelemetryRow: React.FC<{
   item: TelemetryItem;
   onReplay: (traceId: string) => void;
   onDelete?: (id: string) => void;
-}> = ({ item, onReplay, onDelete }) => {
+  /** 点一下就把列表收敛到这一台设备 / 这个 IP（明文优先，没有明文时用摘要）。 */
+  onFilterBy?: (patch: { ip?: string; deviceId?: string }) => void;
+}> = ({ item, onReplay, onDelete, onFilterBy }) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const contextText = useMemo(() => {
@@ -205,6 +213,24 @@ const TelemetryRow: React.FC<{
             {copied ? '已复制追踪码' : '复制追踪码'}
           </button>
         ) : null}
+        {onFilterBy && (item.ip || item.ipHash) ? (
+          <button
+            type="button"
+            onClick={() => onFilterBy({ ip: item.ip ?? item.ipHash })}
+            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 hover:border-slate-300 hover:text-slate-700"
+          >
+            按此 IP 筛选
+          </button>
+        ) : null}
+        {onFilterBy && (item.deviceId || item.deviceHash) ? (
+          <button
+            type="button"
+            onClick={() => onFilterBy({ deviceId: item.deviceId ?? item.deviceHash })}
+            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 hover:border-slate-300 hover:text-slate-700"
+          >
+            按此设备筛选
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -231,6 +257,18 @@ const TelemetryRow: React.FC<{
           ) : null}
           <pre className="max-h-64 overflow-auto rounded-xl bg-slate-50 p-2 text-[11px] leading-5 text-slate-700">{contextText}</pre>
           {item.userAgent ? <p className="break-all text-[11px] text-slate-500">UA：{item.userAgent}</p> : null}
+          {item.ip || item.deviceId ? (
+            <p className="break-all text-[11px] text-slate-500">
+              {item.ip ? `IP：${item.ip}` : null}
+              {item.ip && item.deviceId ? ' · ' : ''}
+              {item.deviceId ? `设备：${item.deviceId}` : null}
+            </p>
+          ) : item.ipHash || item.deviceHash ? (
+            <p className="break-all text-[11px] text-slate-400">
+              身份仅存摘要（历史记录）{item.ipHash ? ` · IP ${item.ipHash}` : ''}
+              {item.deviceHash ? ` · 设备 ${item.deviceHash}` : ''}
+            </p>
+          ) : null}
           {item.providerTraceId ? <p className="break-all text-[11px] text-slate-500">验证溯源：{item.providerTraceId}</p> : null}
         </div>
       ) : null}
@@ -255,6 +293,12 @@ const ClientTelemetryManager: React.FC = () => {
   const [level, setLevel] = useState('');
   const [pathFilter, setPathFilter] = useState('');
   const [keyword, setKeyword] = useState('');
+  // 与审计日志对齐的筛选面：身份（明文或摘要）、UA、排序、否选。
+  const [ipFilter, setIpFilter] = useState('');
+  const [deviceFilter, setDeviceFilter] = useState('');
+  const [uaFilter, setUaFilter] = useState('');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [exclude, setExclude] = useState('');
   const [replay, setReplay] = useState<TraceReplay | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
 
@@ -271,6 +315,11 @@ const ClientTelemetryManager: React.FC = () => {
             level: level || undefined,
             path: pathFilter.trim() || undefined,
             keyword: keyword.trim() || undefined,
+            ip: ipFilter.trim() || undefined,
+            deviceId: deviceFilter.trim() || undefined,
+            userAgent: uaFilter.trim() || undefined,
+            sort: sortOrder,
+            exclude: exclude.trim() || undefined,
             page,
             pageSize: PAGE_SIZE,
           },
@@ -287,7 +336,7 @@ const ClientTelemetryManager: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [traceInput, kind, level, pathFilter, keyword, page]);
+  }, [traceInput, kind, level, pathFilter, keyword, ipFilter, deviceFilter, uaFilter, sortOrder, exclude, page]);
 
   useEffect(() => {
     void load();
@@ -382,6 +431,32 @@ const ClientTelemetryManager: React.FC = () => {
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
+            <input className={studioFieldClassName} placeholder="IP（明文或摘要）" value={ipFilter} onChange={(event) => setIpFilter(event.target.value)} aria-label="IP" />
+            <input className={studioFieldClassName} placeholder="设备标识（明文或摘要）" value={deviceFilter} onChange={(event) => setDeviceFilter(event.target.value)} aria-label="设备标识" />
+            <input className={studioFieldClassName} placeholder="UA 片段" value={uaFilter} onChange={(event) => setUaFilter(event.target.value)} aria-label="UA 片段" />
+            <select className={studioFieldClassName} value={sortOrder} onChange={(event) => { setSortOrder(event.target.value === 'asc' ? 'asc' : 'desc'); setPage(1); }} aria-label="时间排序">
+              <option value="desc">最新在前</option>
+              <option value="asc">最早在前</option>
+            </select>
+            <label className="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-5">
+              <span className="text-[11px] text-slate-400">排除请求（逗号分隔，可带方法；例如 GET /api/admin/user/fingerprint/status）</span>
+              <input
+                className={studioFieldClassName}
+                placeholder="GET /api/admin/user/fingerprint/status, POST /api/client-telemetry/report"
+                value={exclude}
+                onChange={(event) => setExclude(event.target.value)}
+                aria-label="排除请求"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-5">
+              <button
+                type="button"
+                className={studioSecondaryButtonClassName}
+                onClick={() => setExclude('GET /api/admin/user/fingerprint/status, POST /api/client-telemetry/report')}
+              >
+                排除探活与遥测上报
+              </button>
+            </div>
             <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-5">
               <button type="submit" className={studioPrimaryButtonClassName}>
                 <FaSearch aria-hidden /> 查询 / 复盘
@@ -422,7 +497,16 @@ const ClientTelemetryManager: React.FC = () => {
               ) : (
                 <ul className="mt-1 space-y-2">
                   {replay.verification.map((item) => (
-                    <TelemetryRow key={item._id} item={item} onReplay={(value) => void replayTrace(value)} />
+                    <TelemetryRow
+                      key={item._id}
+                      item={item}
+                      onReplay={(value) => void replayTrace(value)}
+                      onFilterBy={(patch) => {
+                        if (patch.ip !== undefined) setIpFilter(patch.ip);
+                        if (patch.deviceId !== undefined) setDeviceFilter(patch.deviceId);
+                        setPage(1);
+                      }}
+                    />
                   ))}
                 </ul>
               )}
@@ -434,7 +518,16 @@ const ClientTelemetryManager: React.FC = () => {
               ) : (
                 <ul className="mt-1 space-y-2">
                   {replay.browser.map((item) => (
-                    <TelemetryRow key={item._id} item={item} onReplay={(value) => void replayTrace(value)} />
+                    <TelemetryRow
+                      key={item._id}
+                      item={item}
+                      onReplay={(value) => void replayTrace(value)}
+                      onFilterBy={(patch) => {
+                        if (patch.ip !== undefined) setIpFilter(patch.ip);
+                        if (patch.deviceId !== undefined) setDeviceFilter(patch.deviceId);
+                        setPage(1);
+                      }}
+                    />
                   ))}
                 </ul>
               )}

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { NextFunction, Request, Response } from "express";
 import { AuditLogModel, AUDIT_LOG_RETENTION_DAYS as AUDIT_LOG_RETENTION_DAYS_FROM_SCHEMA, type IAuditLog } from "../models/auditLogModel";
 import { isSensitiveAuditField } from "../utils/auditRedaction";
+import { buildAuditExclusionClauses, parsePathExclusions } from "../utils/pathExclusions";
 import { escapeRegexLiteral } from "../utils/regexEscape";
 import logger from "../utils/logger";
 import { registerShutdownStep, installShutdownHandlers } from "./shutdown";
@@ -250,6 +251,11 @@ export interface AuditLogQueryParams {
   maxDurationMs?: number | string;
   /** 时间排序：默认 `desc`（最新在前）。 */
   sort?: "desc" | "asc";
+  /**
+   * 否选：不要看哪些请求。逗号分隔，条目形如 `GET /api/x` 或 `/api/x`。
+   * 最常用于排除探活/轮询与遥测上报本身的噪音，见 utils/pathExclusions.ts。
+   */
+  exclude?: string;
 }
 
 function safePageNumber(value: unknown, fallback: number): number {
@@ -376,6 +382,7 @@ export class AuditLogService {
     statusCode?: number | string;
     minDurationMs?: number | string;
     maxDurationMs?: number | string;
+    exclude?: string;
   }): Record<string, any> {
     const filter: Record<string, any> = {};
 
@@ -442,6 +449,12 @@ export class AuditLogService {
     }
     if (Object.keys(durationFilter).length > 0) {
       filter["detail.durationMs"] = durationFilter;
+    }
+
+    // 否选放在最后：它是「减法」，与上面所有「加法」条件正交（$nor 各自独立成立即可）。
+    const exclusions = parsePathExclusions(params.exclude);
+    if (exclusions.length > 0) {
+      filter.$nor = buildAuditExclusionClauses(exclusions);
     }
 
     if (params.startDate || params.endDate) {

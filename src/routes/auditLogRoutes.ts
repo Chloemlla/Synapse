@@ -32,6 +32,8 @@ function buildAuditLogQuery(req: Request): AuditLogQueryParams {
     minDurationMs: firstString(req.query.minDurationMs),
     maxDurationMs: firstString(req.query.maxDurationMs),
     sort: firstString(req.query.sort) === "asc" ? "asc" : "desc",
+    // 否选：排除探活/轮询与遥测上报这类噪音，语法见 utils/pathExclusions.ts。
+    exclude: firstString(req.query.exclude),
   };
 }
 

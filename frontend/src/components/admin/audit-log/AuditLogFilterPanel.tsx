@@ -271,6 +271,44 @@ export const AuditLogFilterPanel: React.FC<AuditLogFilterPanelProps> = ({
         />
       </div>
 
+      {/*
+        否选独立占一行：它是「减法」，与上面所有「只看什么」的条件正交。
+        常用组合做成两个按钮，避免每次都手打路径（探活轮询与遥测上报是最常见的两类噪音）。
+      */}
+      <div className="flex flex-col gap-1.5">
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] text-slate-400">排除请求（逗号分隔，可带方法）</span>
+          <input
+            value={filters.exclude ?? ''}
+            onChange={(event) => onChange('exclude', event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="GET /api/admin/user/fingerprint/status, POST /api/client-telemetry/report"
+            aria-label="排除请求"
+            className={FIELD_CLASS}
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() =>
+              onApply({
+                exclude: 'GET /api/admin/user/fingerprint/status, GET /api/admin/user/fingerprint/require/status',
+              })
+            }
+            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-slate-400 hover:text-slate-900"
+          >
+            只看业务（排除指纹探活）
+          </button>
+          <button
+            type="button"
+            onClick={() => onApply({ exclude: 'POST /api/client-telemetry/report' })}
+            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-slate-400 hover:text-slate-900"
+          >
+            排除遥测上报
+          </button>
+        </div>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex min-w-0 flex-col gap-1">
           <span className="text-[11px] text-slate-400">开始时间</span>

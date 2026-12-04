@@ -37,6 +37,12 @@ router.get("/", ...guard, async (req: Request, res: Response) => {
       until: stringOf(q.until),
       page: Number(q.page),
       pageSize: Number(q.pageSize),
+      // 与 audit-log 对齐的筛选面：身份（明文或摘要）、UA、排序，以及「不要看哪些请求」。
+      ip: stringOf(q.ip),
+      deviceId: stringOf(q.deviceId),
+      userAgent: stringOf(q.userAgent),
+      sort: stringOf(q.sort) === "asc" ? "asc" : "desc",
+      exclude: stringOf(q.exclude),
     });
     res.json({ success: true, ...result });
   } catch (error) {

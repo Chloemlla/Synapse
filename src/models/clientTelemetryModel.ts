@@ -1,4 +1,5 @@
 import { mongoose } from "../services/mongoService";
+import type { SealedIdentity } from "../services/telemetryIdentity";
 
 /**
  * 客户端遥测事件（前端控制台报错 / 未捕获异常 / 首访验证结果）。
@@ -9,7 +10,8 @@ import { mongoose } from "../services/mongoService";
  * 这里只回答一个问题：**用户报给管理员的追踪码，对应那一刻浏览器与验证链路发生了什么**。
  *
  * 隐私口径：
- *  - 不存原始 IP / 设备指纹，只存 sha256 短摘要（可关联、不可回放）；
+ *  - IP / 设备标识存三份：sha256 短摘要（筛选与关联）、AES-256-GCM 密封值（溯源时按需解）、
+ *    以及迁移回填出来的 `ipPlain` / `devicePlain`（旧数据只能靠摘要索引反查，见 telemetryIdentity.ts）；
  *  - 不存请求体、query、cookie、localStorage；
  *  - 栈与消息有长度上限，服务端写入前再脱敏一次（不信任客户端）。
  */
@@ -46,8 +48,15 @@ export interface IClientTelemetryEvent {
   appVersion: string;
   buildSha: string;
   userAgent: string;
+  /** sha256 短摘要（32 位 hex）：等值筛选与跨表关联用。 */
   deviceHash: string;
   ipHash: string;
+  /** AES-256-GCM 密封的明文；只有持有主密钥的后端能解。旧文档没有这两个字段。 */
+  ipSealed?: SealedIdentity | null;
+  deviceSealed?: SealedIdentity | null;
+  /** 迁移回填的明文（历史数据没有密封值，只能先从摘要索引反查再写回）。 */
+  ipPlain?: string;
+  devicePlain?: string;
   count: number;
   firstSeenAt: Date;
   lastSeenAt: Date;
@@ -88,8 +97,14 @@ const ClientTelemetryEventSchema = new mongoose.Schema<IClientTelemetryEvent>(
     appVersion: { type: String, default: "", maxlength: 40 },
     buildSha: { type: String, default: "", maxlength: 40 },
     userAgent: { type: String, default: "", maxlength: 300 },
-    deviceHash: { type: String, default: "", maxlength: 64 },
-    ipHash: { type: String, default: "", maxlength: 64 },
+    deviceHash: { type: String, default: "", maxlength: 64, index: true },
+    ipHash: { type: String, default: "", maxlength: 64, index: true },
+    // 密封值：{ ciphertext, iv, tag, cryptoVersion }；不给默认值，空表示「这一侧没有标识」。
+    ipSealed: { type: Object, default: null },
+    deviceSealed: { type: Object, default: null },
+    // 回填的明文：只由迁移脚本写入，读取侧与密封值同等对待（同样要权限）。
+    ipPlain: { type: String, default: "", maxlength: 64 },
+    devicePlain: { type: String, default: "", maxlength: 200 },
     count: { type: Number, default: 1, min: 1 },
     firstSeenAt: { type: Date, required: true },
     lastSeenAt: { type: Date, required: true },

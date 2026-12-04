@@ -38,6 +38,9 @@ export const KL = {
   // 归位的好处：解密侧从此走 legacyDecryptKeys 的候选链，轮换 AES_KEY 后旧密文仍可解。
   PIXEL_UPSTREAM_CDK: "pixel-upstream-cdk-v1",
   PIXEL_ACCOUNT_EVIDENCE: "pixel-account-evidence-v1",
+  // 客户端遥测里可溯源的 IP / 设备标识密封值：与其它用途相互独立，
+  // 轮换或撤回这一把不会影响任何签名/卡密/取证数据。
+  CLIENT_TELEMETRY_IDENTITY: "client-telemetry-identity",
 } as const;
 
 export type KeyLabel = (typeof KL)[keyof typeof KL];

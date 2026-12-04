@@ -60,6 +60,7 @@ const DEFAULT_FILTERS: AuditLogQuery = {
   startDate: '',
   endDate: '',
   sort: 'desc',
+  exclude: '',
 };
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100];
@@ -85,6 +86,7 @@ const readAuditLogFilters = (params: URLSearchParams): AuditLogQuery => ({
   startDate: params.get('startDate') ?? '',
   endDate: params.get('endDate') ?? '',
   sort: params.get('sort') === 'asc' ? 'asc' : 'desc',
+  exclude: params.get('exclude') ?? '',
 });
 
 const readPageSize = (params: URLSearchParams): number => {
@@ -212,6 +214,7 @@ const AuditLogViewer: React.FC = () => {
       maxDurationMs: '最大耗时',
       startDate: '开始日期',
       endDate: '结束日期',
+      exclude: '排除',
     };
 
     return Object.entries(appliedFilters)

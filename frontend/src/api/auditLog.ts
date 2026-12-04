@@ -43,6 +43,11 @@ export interface AuditLogQuery {
   maxDurationMs?: string | number;
   /** 时间排序：默认最新在前。 */
   sort?: 'desc' | 'asc';
+  /**
+   * 否选：不要看哪些请求。逗号分隔，条目形如 `GET /api/x` 或 `/api/x`。
+   * 用于一次性躲开探活/轮询与遥测上报这类噪音，而不是反复改「只看」条件。
+   */
+  exclude?: string;
 }
 
 export interface AuditLogResponse {

@@ -172,6 +172,13 @@ frontend/src/
   新增管理端点不需要逐条补守卫；要放宽某个端点，改那张放行表并写清理由。
   散落在 `/api/admin` 之外的敏感路由（数据采集、邮件溯源、GitHub 计费、人机验证溯源、短链管理、API Key）
   各自在守卫上叠加 `requireSecuritySession`，不要只靠角色判定。
+- **遥测里的身份字段是可溯源的**：`client_telemetry_events` 同时存摘要（`ipHash`/`deviceHash`，用于筛选与关联）
+  与 AES-GCM 密封明文（`ipSealed`/`deviceSealed`，子密钥 `KL.CLIENT_TELEMETRY_IDENTITY`）。解密只发生在
+  `services/clientTelemetryService.ts` 的读取路径（`presentTelemetryItem`），而读取全部挂在 `/api/admin` 之下。
+  历史文档的明文只能靠 `scripts/migrations/backfill-client-telemetry-identity.js` 从其它仍存明文的集合反查回填
+  （摘要→明文字典匹配，猜不出的留空）。
+- **列表的「否选」条件**：审计日志与客户端遥测都支持 `exclude=GET /api/x,POST /api/y`（`utils/pathExclusions.ts`），
+  用来一次躲开探活/轮询与遥测上报这类噪音；解析失败只丢条目、不报 400。
 - 前端对应两道闸：`components/admin/AdminGuard.tsx` 在验证前**不挂载**任何管理页面（页面级请求也就不会发出），
   `components/admin/SecurityGate.tsx` 是统一的验证卡片；用原生 `fetch` 调管理接口时走
   `api/secureFetch.ts`（共享 axios 会自动带头，裸 `fetch` 不会，漏了就是「页面能进、点保存 403」）。

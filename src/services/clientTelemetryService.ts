@@ -2,6 +2,14 @@ import crypto from "node:crypto";
 import { ClientTelemetryEventModel, type IClientTelemetryEvent } from "../models/clientTelemetryModel";
 import { mongoose } from "./mongoService";
 import logger from "../utils/logger";
+import {
+  buildIdentityFields,
+  hashIdentityValue,
+  normalizeDeviceIdForStorage,
+  normalizeIpForStorage,
+  openIdentity,
+} from "./telemetryIdentity";
+import { buildTelemetryExclusionClauses, parsePathExclusions } from "../utils/pathExclusions";
 
 // 客户端遥测的写入与读取。写入路径必须对客户端数据保持不信任：
 // 长度、枚举、URL、正则字符集全部在服务端重新收敛，Mongo 只接受收敛后的值。
@@ -119,12 +127,6 @@ function sanitizeContext(value: unknown, depth = 0): Record<string, unknown> {
   return out;
 }
 
-function hashIdentity(value: unknown): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) return "";
-  return crypto.createHash("sha256").update(text).digest("hex").slice(0, 32);
-}
-
 function normalizeKind(value: unknown): ClientTelemetryKind {
   return (CLIENT_TELEMETRY_KINDS as readonly string[]).includes(String(value))
     ? (String(value) as ClientTelemetryKind)
@@ -170,8 +172,9 @@ export async function recordClientTelemetryEvents(
   if (mongoose.connection.readyState !== 1) return { accepted: 0 };
   const now = new Date();
   const userAgent = sanitizeText(meta.userAgent, 300);
-  const deviceHash = hashIdentity(meta.deviceId);
-  const ipHash = hashIdentity(meta.ipAddress);
+  // 摘要（筛选/关联）+ 密封明文（溯源展示）一次算好：两者必须同源，否则会出现
+  // 「按 IP 筛到一条，点开却显示另一个 IP」这种难查的一致性事故。
+  const identity = buildIdentityFields({ ipAddress: meta.ipAddress, deviceId: meta.deviceId });
   const fallbackTraceId = typeof meta.traceId === "string" && TRACE_ID_PATTERN.test(meta.traceId) ? meta.traceId : "";
 
   // 逐条收敛再收集：用显式循环而不是 map + 类型谓词过滤，
@@ -210,8 +213,10 @@ export async function recordClientTelemetryEvents(
       appVersion: typeof event.appVersion === "string" && VERSION_PATTERN.test(event.appVersion) ? event.appVersion : "",
       buildSha: typeof event.buildSha === "string" && VERSION_PATTERN.test(event.buildSha) ? event.buildSha : "",
       userAgent,
-      deviceHash,
-      ipHash,
+      deviceHash: identity.deviceHash,
+      ipHash: identity.ipHash,
+      ipSealed: identity.ipSealed,
+      deviceSealed: identity.deviceSealed,
       count: 1,
       firstSeenAt: now,
       lastSeenAt: now,
@@ -259,6 +264,8 @@ export async function recordClientTelemetryEvents(
               userAgent: entry.userAgent,
               deviceHash: entry.deviceHash,
               ipHash: entry.ipHash,
+              ipSealed: entry.ipSealed,
+              deviceSealed: entry.deviceSealed,
               firstSeenAt: entry.firstSeenAt,
               receivedAt: entry.receivedAt,
             },
@@ -331,10 +338,42 @@ export interface ClientTelemetryQuery {
   until?: string;
   page?: number;
   pageSize?: number;
+  /** 明文 IP 或 32 位摘要：两者都认（管理端可能拿到的是其中之一）。 */
+  ip?: string;
+  /** 明文设备标识或 32 位摘要。 */
+  deviceId?: string;
+  /** UA 片段（包含匹配）。 */
+  userAgent?: string;
+  /** 时间排序，默认 desc。 */
+  sort?: "asc" | "desc";
+  /** 否选：不看哪些请求，语法见 utils/pathExclusions.ts。 */
+  exclude?: string;
 }
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * 身份等值条件：32 位十六进制按摘要匹配，其余按规范化后的明文匹配。
+ * 返回 `$or` 而不是单个条件，因为同一个值可能存在于两种存储形态里（历史数据只有摘要，
+ * 回填后多出明文；迁移区间内两种都要能筛到）。
+ */
+function buildIdentityEqualityFilter(
+  raw: unknown,
+  hashField: "ipHash" | "deviceHash",
+  plainField: "ipPlain" | "devicePlain",
+  normalize: (value: unknown) => string,
+): Record<string, unknown> | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const value = raw.trim();
+  if (/^[0-9a-f]{32}$/i.test(value)) {
+    return { [hashField]: value.toLowerCase() };
+  }
+  const normalized = normalize(value);
+  if (!normalized) return null;
+  const hash = hashIdentityValue(normalized);
+  return { $or: [{ [hashField]: hash }, { [plainField]: normalized }] };
 }
 
 export async function queryClientTelemetry(params: ClientTelemetryQuery) {
@@ -358,6 +397,27 @@ export async function queryClientTelemetry(params: ClientTelemetryQuery) {
       { outcome: { $regex: escapeRegex(keyword), $options: "i" } },
     ];
   }
+  // 身份筛选：摘要与明文都认。明文用等值匹配（ipPlain / devicePlain 是迁移回填的字段），
+  // 摘要用等值匹配（ipHash / deviceHash 建了索引）。
+  const ipFilter = buildIdentityEqualityFilter(params.ip, "ipHash", "ipPlain", normalizeIpForStorage);
+  if (ipFilter) filter.$and = [...((filter.$and as unknown[]) ?? []), ipFilter];
+  const deviceFilter = buildIdentityEqualityFilter(
+    params.deviceId,
+    "deviceHash",
+    "devicePlain",
+    normalizeDeviceIdForStorage,
+  );
+  if (deviceFilter) filter.$and = [...((filter.$and as unknown[]) ?? []), deviceFilter];
+
+  if (typeof params.userAgent === "string" && params.userAgent.trim()) {
+    filter.userAgent = { $regex: escapeRegex(params.userAgent.trim().slice(0, 120)), $options: "i" };
+  }
+
+  const exclusions = parsePathExclusions(params.exclude);
+  if (exclusions.length > 0) {
+    filter.$nor = buildTelemetryExclusionClauses(exclusions);
+  }
+
   const since = params.since ? new Date(params.since) : null;
   const until = params.until ? new Date(params.until) : null;
   if (since && !Number.isNaN(since.getTime())) filter.receivedAt = { ...(filter.receivedAt as object), $gte: since };
@@ -366,12 +426,30 @@ export async function queryClientTelemetry(params: ClientTelemetryQuery) {
   const [total, items] = await Promise.all([
     ClientTelemetryEventModel.countDocuments(filter),
     ClientTelemetryEventModel.find(filter)
-      .sort({ receivedAt: -1 })
+      .sort({ receivedAt: params.sort === "asc" ? 1 : -1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean(),
   ]);
-  return { total, page, pageSize, items };
+  return { total, page, pageSize, items: items.map((item) => presentTelemetryItem(item as Record<string, any>)) };
+}
+
+/**
+ * 读取侧的展示形态：把「密封值 / 回填明文 / 只有摘要」三种情况统一成两个字段。
+ *  - `ip` / `deviceId`：能还原就还原，还原不了返回 null（前端显示「仅摘要」）；
+ *  - `ipHash` / `deviceHash` 原样保留：摘要仍可用于跨表关联与「按此筛选」。
+ * 解密只在这里发生，调用方全部是管理端（挂在 /api/admin 子树，安全会话门禁之内）。
+ */
+export function presentTelemetryItem<T extends Record<string, any>>(item: T): T & { ip: string | null; deviceId: string | null } {
+  const ip =
+    (typeof item.ipPlain === "string" && item.ipPlain) ||
+    openIdentity(item.ipSealed) ||
+    null;
+  const deviceId =
+    (typeof item.devicePlain === "string" && item.devicePlain) ||
+    openIdentity(item.deviceSealed) ||
+    null;
+  return { ...item, ip, deviceId };
 }
 
 export async function getClientTelemetryStats() {
@@ -410,8 +488,9 @@ export async function getClientTraceReplay(traceId: string) {
     .sort({ receivedAt: -1 })
     .limit(100)
     .lean();
-  const verification = items.filter((item) => item.kind === "verification");
-  const browser = items.filter((item) => item.kind !== "verification");
+  const presented = items.map((item) => presentTelemetryItem(item as Record<string, any>));
+  const verification = presented.filter((item) => item.kind === "verification");
+  const browser = presented.filter((item) => item.kind !== "verification");
   return {
     traceId,
     found: items.length > 0,
