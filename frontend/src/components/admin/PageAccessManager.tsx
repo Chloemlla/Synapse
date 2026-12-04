@@ -189,7 +189,7 @@ export const PageAccessManager: React.FC = () => {
         meta={
           <>
             <InfoBadge tone="slate">超管专属</InfoBadge>
-            <InfoBadge tone="emerald">保存后 15 秒内全站生效</InfoBadge>
+            <InfoBadge tone="emerald">保存后 15 秒内全站生效（配置在 Redis 缓存 30 分钟，写入即失效）</InfoBadge>
             <InfoBadge tone="amber">下线的页面请求侧同样会被拒绝</InfoBadge>
           </>
         }
