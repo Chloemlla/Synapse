@@ -79,10 +79,14 @@ describe('MarkdownArticlePage 目录与工具栏', () => {
     expect(nav.parentElement?.className).toContain('max-h-[calc(100dvh-10rem)]');
 
     // 层级缩进：h3 比 h2 多缩进一级。
-    const level2 = within(nav).getByText('第一节');
-    const level3 = within(nav).getByText('第一节的子条目');
-    expect(level3.className).toContain('pl-2');
-    expect(level2.className).not.toContain('pl-2');
+    // 缩进类挂在目录**链接**上（不是里面的文字 span）：悬停底色要跟着整行一起缩进，
+    // 挂在 span 上会让浅色底从错误的位置开始。所以断言取最近的 <a>。
+    const level2 = within(nav).getByText('第一节').closest('a');
+    const level3 = within(nav).getByText('第一节的子条目').closest('a');
+    expect(level3).not.toBeNull();
+    expect(level2).not.toBeNull();
+    expect(level3!.className).toContain('pl-2');
+    expect(level2!.className).not.toContain('pl-2');
   });
 
   it('reports a copied link in place instead of failing silently', async () => {
