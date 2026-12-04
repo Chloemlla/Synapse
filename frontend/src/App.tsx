@@ -25,7 +25,7 @@ import { fetchWithTimeout } from './utils/fetchWithTimeout';
 import { afterFirstPaintIdle } from './utils/scheduleAfterPaint';
 import ArticleCommandPalette from './components/ArticleCommandPalette';
 import { isAdminRole } from './utils/rbac';
-import { useBrand, setBrand, parseBrandPayload } from './utils/brand';
+import { useBrand, applyServerBrand } from './utils/brand';
 import { cn } from './utils/cn';
 import { studioModalOverlayClassName, studioPrimaryButtonClassName } from './components/studioTheme';
 
@@ -939,7 +939,7 @@ const App: React.FC = () => {
           const nextEnableFirstVisitVerification = Boolean(data.enableFirstVisitVerification ?? true);
           setFirstVisitVerificationEnabled(nextEnableFirstVisitVerification);
           setEnableFirstVisitVerification(nextEnableFirstVisitVerification);
-          setBrand(parseBrandPayload(data.brand));
+          applyServerBrand({ brand: data.brand, brandOptions: data.brandOptions });
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -978,7 +978,7 @@ const App: React.FC = () => {
         });
         if (!response.ok) return;
         const data = await response.json();
-        setBrand(parseBrandPayload(data.brand));
+        applyServerBrand({ brand: data.brand, brandOptions: data.brandOptions });
       } catch {
         // 取不到就保持当前品牌：默认品牌是安全回落，不为一次失败清空界面。
       }

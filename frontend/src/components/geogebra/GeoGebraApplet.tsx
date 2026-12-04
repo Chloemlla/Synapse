@@ -4,6 +4,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import {
   GEO_GEBRA_MAX_EXECUTION_MS,
@@ -11,6 +12,7 @@ import {
   type GeoGebraPointState,
 } from "./script";
 import { studioGhostButtonClassName, studioPanelClassName } from "../studioTheme";
+import { cn } from "../../utils/cn";
 
 export type GeoGebraApi = {
   evalCommand?: (command: string) => boolean | string;
@@ -146,15 +148,22 @@ export type GeoGebraHandle = {
 
 type Props = {
   mode: GeoGebraMode;
+  /** 固定高度。`fill` 为真时忽略它，改由容器实际高度决定（全屏画布用）。 */
   height: number;
   locked: boolean;
+  /** 填满父容器：面板自身撑满高度、标题栏收窄，画布高度随容器测量。 */
+  fill?: boolean;
+  /** 隐藏面板标题栏（全屏时把整屏让给画布本身）。 */
+  hideHeader?: boolean;
+  /** 标题栏右侧的附加操作（如「全屏画布」按钮）。 */
+  headerAction?: ReactNode;
   onReady?: () => void;
   onError?: (message: string) => void;
   onPointsMoved?: (names: string[]) => void;
 };
 
 const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet(
-  { mode, height, locked, onReady, onError, onPointsMoved },
+  { mode, height, locked, fill = false, hideHeader = false, headerAction, onReady, onError, onPointsMoved },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -168,14 +177,21 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
   callbacksRef.current = { onReady, onError, onPointsMoved };
   const [containerId] = useState(() => `geogebra-${Math.random().toString(36).slice(2, 10)}`);
   const [width, setWidth] = useState(0);
+  // 填满模式下画布高度由容器决定（全屏时就是整屏），交给同一个 ResizeObserver 测量。
+  const [measuredHeight, setMeasuredHeight] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
+  const canvasHeight = fill ? Math.max(320, Math.round(measuredHeight)) : height;
+
   useEffect(() => {
     const element = containerRef.current;
     if (!element) return undefined;
-    const resize = () => setWidth(element.clientWidth);
+    const resize = () => {
+      setWidth(element.clientWidth);
+      setMeasuredHeight(element.clientHeight);
+    };
     resize();
     if (typeof ResizeObserver === "undefined") {
       window.addEventListener("resize", resize);
@@ -187,8 +203,8 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
   }, []);
 
   useEffect(() => {
-    if (width > 0) instanceRef.current?.setSize?.(Math.round(width), height);
-  }, [height, width]);
+    if (width > 0 && canvasHeight > 0) instanceRef.current?.setSize?.(Math.round(width), canvasHeight);
+  }, [canvasHeight, width]);
 
   useEffect(() => {
     if (!containerRef.current) return undefined;
@@ -205,7 +221,7 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
         const applet = new AppletConstructor({
           appName: mode,
           width: Math.round(containerRef.current.clientWidth || 800),
-          height,
+          height: fill ? Math.max(320, Math.round(containerRef.current.clientHeight || 480)) : height,
           showToolBar: false,
           showMenuBar: false,
           showAlgebraInput: false,
@@ -398,15 +414,35 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
   }), [locked]);
 
   return (
-    <section className={`${studioPanelClassName} relative min-w-0 overflow-hidden`}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Live Canvas</p>
-          <h2 className="mt-1 text-lg font-semibold text-slate-900">GeoGebra 画布</h2>
+    <section className={cn(
+      studioPanelClassName,
+      "relative min-w-0 overflow-hidden",
+      fill && "flex h-full min-h-0 flex-col",
+      fill && hideHeader && "p-0",
+    )}>
+      {!hideHeader && (
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Live Canvas</p>
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">GeoGebra 画布</h2>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">{modeLabel(mode)}</span>
+            {headerAction}
+          </div>
         </div>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">{modeLabel(mode)}</span>
-      </div>
-      <div ref={containerRef} className="relative min-h-[360px] overflow-hidden rounded-2xl border border-slate-200 bg-white" style={{ height }}>
+      )}
+      <div
+        ref={containerRef}
+        className={cn(
+          "relative overflow-hidden bg-white",
+          // 固定高度模式给一个最小高度；填满模式反过来必须允许收缩（min-h-0），
+          // 否则 flex 子项按内容撑高，全屏时画布反而溢出去。
+          fill ? "min-h-0 flex-1" : "min-h-[360px]",
+          !hideHeader && "rounded-2xl border border-slate-200",
+        )}
+        style={fill ? undefined : { height }}
+      >
         <div id={containerId} className="h-full w-full" />
         {loading && (
           <div className="absolute inset-0 grid place-items-center bg-white/90 p-6 text-center" role="status" aria-live="polite">

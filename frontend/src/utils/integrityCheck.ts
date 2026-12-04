@@ -780,7 +780,7 @@ class IntegrityChecker {
     }
 
     // 检查关键文本是否被替换
-    const criticalTexts = ["SynapticArch", "Synapse", "Happy"];
+    const criticalTexts = this.protectedBrandTexts();
     const missingTexts: string[] = [];
 
     criticalTexts.forEach((text) => {
@@ -1127,9 +1127,11 @@ class IntegrityChecker {
       return;
     }
 
+    // 「被替换成就该恢复成什么」：Synapse 那一档取当前品牌名（双品牌下可能是「数理天工」），
+    // 否则旧世界名被换成任意文本时会把页面改回一个用户此刻根本看不到的名字。
     const protectedPatterns = [
       { original: "SynapticArch", pattern: /Happy[-]?clo/gi },
-      { original: "Synapse", pattern: /Happy\s*TTS/gi },
+      { original: getBrand().name, pattern: /Happy\s*TTS/gi },
       { original: "Happy", pattern: /Happy(?![-\s]?(clo|tts))/gi },
     ];
 
@@ -1312,7 +1314,7 @@ class IntegrityChecker {
 
   private performRecovery(): void {
     // 恢复所有被保护的文本
-    const protectedTexts = ["SynapticArch", "Synapse", "Happy"];
+    const protectedTexts = this.protectedBrandTexts();
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -1433,7 +1435,7 @@ class IntegrityChecker {
   }
 
   private checkTextIntegrity(): void {
-    const protectedTexts = ["SynapticArch", "Synapse", "Happy"];
+    const protectedTexts = this.protectedBrandTexts();
     const bodyText = document.body.innerText;
 
     protectedTexts.forEach((text) => {
@@ -2272,12 +2274,24 @@ class IntegrityChecker {
     };
   }
 
+  /**
+   * 「必须出现在页面里」的品牌文本。
+   *
+   * 品牌名不能写死：双品牌下匿名/普通用户看到的是「数理天工」，写死 "Synapse" 会让
+   * 整站被判成「品牌文本被删除」。这里取当前生效的品牌名，去重后与固定标识一起返回。
+   */
+  private protectedBrandTexts(): string[] {
+    const brandName = getBrand().name;
+    const texts = ["SynapticArch", brandName, "Happy"];
+    return texts.filter((text, index) => texts.indexOf(text) === index);
+  }
+
   private checkCriticalTexts(): {
     checkedTexts: string[];
     missingTexts: string[];
     message: string;
   } {
-    const protectedTexts = ["SynapticArch", "Synapse", "Happy"];
+    const protectedTexts = this.protectedBrandTexts();
     const bodyText = document.body.innerText;
     const missingTexts: string[] = [];
 

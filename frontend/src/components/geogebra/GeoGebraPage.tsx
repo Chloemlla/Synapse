@@ -6,6 +6,7 @@ import {
   FaCopy,
   FaDownload,
   FaExpand,
+  FaCompress,
   FaLock,
   FaPlay,
   FaRedo,
@@ -128,6 +129,10 @@ export default function GeoGebraPage() {
   const [lecturePlaying, setLecturePlaying] = useState(false);
   const lectureTokenRef = useRef(0);
   const [presentationMode, setPresentationMode] = useState(false);
+  // 画布全屏：只把画布本身铺满屏幕（不是整个页面）。浏览器不支持 Fullscreen API 时
+  // 退回 CSS 覆盖层，表现一致、只是不占系统全屏。
+  const [canvasFullscreen, setCanvasFullscreen] = useState(false);
+  const canvasStageRef = useRef<HTMLDivElement | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [workbenchTab, setWorkbenchTab] = useState<GeoGebraWorkbenchTabId>(() => resolveGeoGebraWorkbenchTab(searchParams.get("tab")));
@@ -659,6 +664,52 @@ export default function GeoGebraPage() {
     }
   };
 
+  // 真实全屏走 Fullscreen API（画布容器自身成为全屏元素）；不支持或调用被拒时用 CSS 覆盖层，
+  // 两种情况下 `canvasFullscreen` 都驱动同一套「画布铺满屏幕」的样式。
+  const applyCanvasFullscreen = async (next: boolean) => {
+    const stage = canvasStageRef.current;
+    if (next) {
+      setCanvasFullscreen(true);
+      if (stage?.requestFullscreen) {
+        try {
+          await stage.requestFullscreen();
+        } catch {
+          // 用户拒绝或浏览器策略限制：保留覆盖层模式，画布同样是全屏铺满。
+        }
+      }
+      return;
+    }
+    setCanvasFullscreen(false);
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // 退出失败时状态已经复位，覆盖层已经收起。
+      }
+    }
+  };
+
+  const toggleCanvasFullscreen = () => void applyCanvasFullscreen(!canvasFullscreen);
+
+  // ESC / 浏览器自带退出全屏时同步状态，否则界面会停在「已全屏」的样子。
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setCanvasFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  // 全屏期间锁滚动，退出后恢复（覆盖层模式下页面本来还能滚）。
+  useEffect(() => {
+    if (!canvasFullscreen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [canvasFullscreen]);
+
   const projectFileBase = () => currentProject?.title.trim().replace(/\s+/g, "-") || "geogebra";
 
   const exportData = (dataUrl: string | null, filename: string) => {
@@ -787,18 +838,55 @@ export default function GeoGebraPage() {
             </section>
           )}
 
-          <section className={cn("min-w-0 space-y-4", compact && mobileCodeTab && !presentationMode && "hidden", !compact && !presentationMode && "xl:sticky xl:top-4 xl:self-start")}>
-            <GeoGebraApplet
-              key={currentProject?.canvasMode ?? "geometry"}
-              ref={appletRef}
-              mode={currentProject?.canvasMode ?? "geometry"}
-              height={phone ? 390 : presentationMode ? Math.max(480, window.innerHeight - 120) : 560}
-              locked={locked}
-              onReady={() => { setNotice("画布已准备好。"); setError(""); }}
-              onError={setError}
-              onPointsMoved={handlePointsMoved}
-            />
-            {!presentationMode && canvasDrift && (
+          <section
+            ref={canvasStageRef}
+            aria-label="GeoGebra 画布区域"
+            className={cn(
+              "min-w-0",
+              // 全屏与常规布局是两套互斥的容器样式，所以用三元而不是叠加 class：
+              // space-y / sticky 这类工具类没有固定优先级，叠加会按样式表顺序决定胜负。
+              canvasFullscreen
+                ? "fixed inset-0 z-[60] flex h-full w-full flex-col bg-white"
+                : "space-y-4",
+              !canvasFullscreen && compact && mobileCodeTab && !presentationMode && "hidden",
+              !canvasFullscreen && !compact && !presentationMode && "xl:sticky xl:top-4 xl:self-start",
+            )}
+          >
+            <div className={cn("min-w-0", canvasFullscreen && "flex min-h-0 flex-1 flex-col")}>
+              <GeoGebraApplet
+                key={currentProject?.canvasMode ?? "geometry"}
+                ref={appletRef}
+                mode={currentProject?.canvasMode ?? "geometry"}
+                height={phone ? 390 : presentationMode ? Math.max(480, window.innerHeight - 120) : 560}
+                fill={canvasFullscreen}
+                hideHeader={canvasFullscreen}
+                headerAction={(
+                  <button
+                    type="button"
+                    onClick={() => void toggleCanvasFullscreen()}
+                    className={cn(studioGhostButtonClassName, "min-h-8 px-2.5 py-1 text-xs")}
+                    aria-label="全屏展示画布"
+                  >
+                    <FaExpand size={12} /> 全屏
+                  </button>
+                )}
+                locked={locked}
+                onReady={() => { setNotice("画布已准备好。"); setError(""); }}
+                onError={setError}
+                onPointsMoved={handlePointsMoved}
+              />
+            </div>
+            {canvasFullscreen && (
+              <button
+                type="button"
+                onClick={() => void toggleCanvasFullscreen()}
+                className={cn(studioGhostButtonClassName, "absolute right-3 top-3 z-10 shadow-sm backdrop-blur")}
+                aria-label="退出全屏画布"
+              >
+                <FaCompress /> 退出全屏
+              </button>
+            )}
+            {!presentationMode && !canvasFullscreen && canvasDrift && (
               <section className={studioPanelClassName}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">画布调整</p><h2 className="mt-1 text-sm font-semibold text-slate-900">选择要保存的点位</h2><p className="mt-1 text-xs text-slate-500">未保存的点位会在重新运行或切换画布时恢复到脚本中的位置。</p></div>

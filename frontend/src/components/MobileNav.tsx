@@ -20,6 +20,7 @@ import { useAuth } from '../hooks/useAuth';
 import { usePageAccess } from '../hooks/usePageAccess';
 import { useConfirm } from './confirm/ConfirmDialogProvider';
 import { isAdminRole, isSuperAdmin as isSuperAdminRole } from '../utils/rbac';
+import { setBrandOverride, useBrand, useBrandOptions } from '../utils/brand';
 import {
   getMobileAdminNavGroups,
   getMobileRootNavGroups,
@@ -190,6 +191,9 @@ const MobileNav: React.FC<MobileNavProps> = React.memo(({
   const canUseTranslation = user?.isTranslationEnabled !== false;
   const isAdmin = isAdminRole(user?.role);
   const isSuperAdmin = isSuperAdminRole(user?.role);
+  // 品牌切换只对管理角色开放：候选清单由后端下发（普通账号拿到空数组）。
+  const brand = useBrand();
+  const brandOptions = useBrandOptions();
   // 与桌面侧栏同一份可见性配置：手机端也不列出已下线/未授权的页面。
   const { visiblePaths: visibleSitePaths, registryPaths: registrySitePaths } = usePageAccess();
 
@@ -661,7 +665,34 @@ const MobileNav: React.FC<MobileNavProps> = React.memo(({
                   )}
                 </div>
 
-                <div className="shrink-0 border-t border-slate-200/70 bg-white/70 p-4">
+                <div className="shrink-0 space-y-3 border-t border-slate-200/70 bg-white/70 p-4">
+                  {brandOptions.length > 1 && (
+                    <div className="space-y-2" role="group" aria-label="界面品牌">
+                      <p className={studioEyebrowClassName}>界面品牌</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {brandOptions.map((option) => {
+                          const active = option.key === brand.key;
+                          return (
+                            <button
+                              key={option.key}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setBrandOverride(option.key)}
+                              className={cn(
+                                'flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-2xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2',
+                                active
+                                  ? 'border-slate-900 bg-slate-900 text-white'
+                                  : 'border-slate-200 bg-white/80 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-800',
+                              )}
+                            >
+                              {active && <FaCheckCircle size={12} aria-hidden="true" />}
+                              <span className="truncate">{option.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={handleLogoutCurrent}

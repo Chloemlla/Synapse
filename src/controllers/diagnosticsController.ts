@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import { config } from "../config/config";
 import { getServerStatusSnapshot, isServerStatusPasswordValid } from "../services/operationalStatusService";
 import { sessionAdmin } from "../middleware/optionalAdminAuth";
-import { resolveBrandForRole } from "../config/brandAssets";
+import { canOverrideBrandForRole, listSelectableBrands, resolveBrandForRole } from "../config/brandAssets";
 import { asAuthenticatedRequest } from "../types/authRequest";
 import logger from "../utils/logger";
 
@@ -31,21 +31,28 @@ export class DiagnosticsController {
     const enableIpVerification =
       config.enableFirstVisitVerification && (config.ipqs.enabled || config.proxycheck.enabled);
 
-    // 品牌随角色下发：admin / superadmin 得到「数理天工」，其余得到 Synapse。
-    // 图片 URL 只在 config/brandAssets.ts 落地，前端不持有副本；匿名请求同样返回默认品牌。
-    const brand = resolveBrandForRole(asAuthenticatedRequest(req).user?.role);
+    // 品牌随角色下发：匿名与普通用户得到「数理天工」，admin / superadmin 得到 Synapse。
+    // 图片 URL 只在 config/brandAssets.ts 落地，前端不持有副本。
+    const role = asAuthenticatedRequest(req).user?.role;
+    const brand = resolveBrandForRole(role);
+    const canOverride = canOverrideBrandForRole(role);
+
+    const toPayload = (assets: typeof brand) => ({
+      key: assets.key,
+      name: assets.name,
+      tagline: assets.tagline,
+      iconUrl: assets.iconUrl,
+      logoUrl: assets.logoUrl,
+    });
 
     res.json({
       enableFirstVisitVerification: enableIpVerification,
       enableIpVerification,
       ipVerificationTtlMinutes: config.ipqs.tokenTtlMinutes,
-      brand: {
-        key: brand.key,
-        name: brand.name,
-        tagline: brand.tagline,
-        iconUrl: brand.iconUrl,
-        logoUrl: brand.logoUrl,
-      },
+      // canOverride 由服务端裁定：只有管理角色能换品牌，本地残留的偏好对普通账号不生效。
+      brand: { ...toPayload(brand), canOverride },
+      // 可切换清单只在允许切换时下发；普通账号拿到空数组，前端就不会渲染切换入口。
+      brandOptions: canOverride ? listSelectableBrands(role).map(toPayload) : [],
     });
   }
 
