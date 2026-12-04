@@ -35,24 +35,33 @@ function isSafePath(value: string): boolean {
   return /^[A-Za-z0-9/_.~:%+-]+$/.test(value);
 }
 
+/**
+ * 把 `GET /api/x` 拆成方法与前缀。
+ *
+ * 刻意不用 `^([A-Za-z]+)\s+(.+)$` 这类嵌套量词正则：排除条件是**用户可控的查询串**，
+ * 遇到一长串没有空格的字母时，`[A-Za-z]+` 与后续失败会逐位回溯（多项式复杂度）。
+ * 这里先定位第一个空白、再对已切出的短片段做单层校验，全程线性。
+ */
+function splitMethodAndPath(entry: string): { method: string | null; pathPart: string } {
+  const spaceIndex = entry.search(/\s/);
+  if (spaceIndex <= 0) return { method: null, pathPart: entry };
+  const head = entry.slice(0, spaceIndex);
+  // 单层字符类、限长片段：不会回溯。
+  if (head.length > 8 || !/^[A-Za-z]+$/.test(head)) return { method: null, pathPart: entry };
+  const candidate = head.toUpperCase();
+  if (!ALLOWED_METHODS.has(candidate)) return { method: null, pathPart: entry };
+  return { method: candidate, pathPart: entry.slice(spaceIndex).trim() };
+}
+
 export function parsePathExclusions(raw: unknown): PathExclusion[] {
   if (typeof raw !== "string" || !raw.trim()) return [];
   const result: PathExclusion[] = [];
   const seen = new Set<string>();
   for (const chunk of raw.split(",")) {
-    const entry = chunk.trim();
+    const entry = chunk.trim().slice(0, MAX_PATH_LENGTH + 16);
     if (!entry) continue;
 
-    let method: string | null = null;
-    let pathPart = entry;
-    const withMethod = /^([A-Za-z]+)\s+(.+)$/.exec(entry);
-    if (withMethod) {
-      const candidate = withMethod[1].toUpperCase();
-      if (ALLOWED_METHODS.has(candidate)) {
-        method = candidate;
-        pathPart = withMethod[2];
-      }
-    }
+    const { method, pathPart } = splitMethodAndPath(entry);
 
     const path = normalizePath(pathPart);
     if (!path || !isSafePath(path)) continue;

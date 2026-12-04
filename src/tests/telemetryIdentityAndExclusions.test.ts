@@ -36,6 +36,18 @@ describe("parsePathExclusions", () => {
     expect(parsePathExclusions(undefined)).toEqual([]);
   });
 
+  it("超长且无空格的输入不会触发回溯爆炸（先前是多量词正则）", () => {
+    const started = Date.now();
+    const parsed = parsePathExclusions("a".repeat(200_000));
+    // 只断言「很快返回且不抛」：具体值取决于长度上限，不是这里要钉的东西。
+    expect(parsed).toEqual([]);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it("方法与前缀之间多余空白也能正确切分", () => {
+    expect(parsePathExclusions("GET   /api/x")).toEqual([{ method: "GET", path: "/api/x" }]);
+  });
+
   it("去重并封顶条目数", () => {
     const duplicated = Array.from({ length: 30 }, () => "/api/x").join(",");
     expect(parsePathExclusions(duplicated)).toHaveLength(1);
