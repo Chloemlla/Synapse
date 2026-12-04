@@ -98,6 +98,7 @@ pnpm run smoke:obfuscated         # 混淆产物的生产启动冒烟
 pnpm run migrate:legal-hold-ttl   # 摘除六个关键集合的物理 TTL 索引（裁决三）
 pnpm run migrate:rc47-indexes     # blocked_identities 部分唯一索引
 pnpm run migrate:lumen-ttl        # Lumen 会话集合 TTL
+pnpm run migrate:client-telemetry-identity  # 遥测历史记录的 IP/设备明文反查回填（从仍存明文的集合摘要对齐）
 ```
 
 ---
