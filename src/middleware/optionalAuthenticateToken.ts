@@ -9,7 +9,7 @@ import { enforceSitePageAccess } from "./pageAccessGate";
 // 可选认证中间件：
 // - 若携带合法JWT，则解析并注入 req.user
 // - 若未携带或解析失败，则不报错，继续作为游客
-export const optionalAuthenticateToken = async (req: Request, _res: Response, next: NextFunction) => {
+export const optionalAuthenticateToken = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const authedReq = asAuthenticatedRequest(req);
     if (authedReq.auth || ((authedReq.apiKey || authedReq.oauthToken) && authedReq.user)) {
