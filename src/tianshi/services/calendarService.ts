@@ -150,8 +150,16 @@ function foldIcsLine(line: string): string {
   return parts.join("\r\n ");
 }
 
-function vevent(lines: string[]): string {
-  return ["BEGIN:VEVENT", ...lines, "END:VEVENT"].join("\r\n");
+/** 一个事件是若干行；返回值不拼接，交给最后的统一折行步骤处理。 */
+function vevent(lines: string[]): string[] {
+  return ["BEGIN:VEVENT", ...lines, "END:VEVENT"];
+}
+
+/** `2025-02-03` + 1 天。全天事件的 DTEND 是**开区间**，与 DTSTART 同日等于零长度，部分客户端会吞掉。 */
+function nextDateString(dateString: string): string {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return next.toISOString().slice(0, 10);
 }
 
 /**
@@ -164,12 +172,14 @@ function vevent(lines: string[]): string {
 export function buildIcsCalendar(year: number): string {
   const calendar = buildYearCalendar(year);
   const stamp = formatIcsUtc(new Date().toISOString());
-  const events: string[] = [];
+  // 先把所有行收集成一维数组，再逐行折行：折行是**按行**的（RFC 5545 §3.1），
+  // 对已经拼好的多行块调用会把续行空格插进别的属性中间。
+  const body: string[] = [];
 
   for (const term of calendar.terms) {
     const summary = `${term.name}（${term.isMajor ? "中气" : "节气"}）`;
-    events.push(
-      vevent([
+    body.push(
+      ...vevent([
         `UID:tianshi-term-${year}-${term.angle}@synapse`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${formatIcsUtc(term.isoUtc)}`,
@@ -183,12 +193,13 @@ export function buildIcsCalendar(year: number): string {
   }
 
   for (const newMoon of calendar.newMoons) {
-    events.push(
-      vevent([
+    body.push(
+      ...vevent([
         `UID:tianshi-newmoon-${newMoon.dateString}@synapse`,
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${formatIcsDate(newMoon.dateString)}`,
-        `DTEND;VALUE=DATE:${formatIcsDate(newMoon.dateString)}`,
+        // 全天事件：DTEND 为开区间，取次日；与 DTSTART 同日会被理解成零长度事件。
+        `DTEND;VALUE=DATE:${formatIcsDate(nextDateString(newMoon.dateString))}`,
         `SUMMARY:${escapeIcsText(`朔 · ${newMoon.lunarMonthName}初一`)}`,
         `DESCRIPTION:${escapeIcsText(`农历${newMoon.lunarYear}年${newMoon.lunarMonthName}初一。朔发生于 ${newMoon.dateString} ${newMoon.timeString}（北京时间）。`)}`,
         "CATEGORIES:朔望",
@@ -198,13 +209,13 @@ export function buildIcsCalendar(year: number): string {
   }
 
   for (const fullMoon of calendar.fullMoons) {
-    events.push(
-      vevent([
+    body.push(
+      ...vevent([
         `UID:tianshi-fullmoon-${fullMoon.dateString}@synapse`,
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${formatIcsDate(fullMoon.dateString)}`,
-        `DTEND;VALUE=DATE:${formatIcsDate(fullMoon.dateString)}`,
-        `SUMMARY:望 · 满月`,
+        `DTEND;VALUE=DATE:${formatIcsDate(nextDateString(fullMoon.dateString))}`,
+        `SUMMARY:${escapeIcsText("望 · 满月")}`,
         `DESCRIPTION:${escapeIcsText(`望发生于 ${fullMoon.dateString} ${fullMoon.timeString}（北京时间）。`)}`,
         "CATEGORIES:朔望",
         "TRANSP:TRANSPARENT",
@@ -225,5 +236,5 @@ export function buildIcsCalendar(year: number): string {
     "X-PUBLISHED-TTL:P1D",
   ];
 
-  return [...header, ...events, "END:VCALENDAR", ""].map(foldIcsLine).join("\r\n");
+  return [...header, ...body, "END:VCALENDAR", ""].map(foldIcsLine).join("\r\n");
 }

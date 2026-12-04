@@ -89,6 +89,22 @@ describe("日历订阅 · RFC 5545 形态", () => {
     }
   });
 
+  it("全天事件（朔/望）的 DTEND 取次日，不会退化成零长度", () => {
+    const lines = feed.split("\r\n");
+    const startLines = lines.filter((line) => line.startsWith("DTSTART;VALUE=DATE:"));
+    const endLines = lines.filter((line) => line.startsWith("DTEND;VALUE=DATE:"));
+    expect(startLines.length).toBeGreaterThan(0);
+    expect(startLines.length).toBe(endLines.length);
+
+    for (let i = 0; i < startLines.length; i += 1) {
+      const parse = (line: string) => {
+        const value = line.split(":")[1];
+        return Date.UTC(Number(value.slice(0, 4)), Number(value.slice(4, 6)) - 1, Number(value.slice(6, 8)));
+      };
+      expect(parse(endLines[i]) - parse(startLines[i])).toBe(86_400_000);
+    }
+  });
+
   it("越界年份的行为由调用方校验（这里只钉 1900/2100 边界可算）", () => {
     expect(() => buildYearCalendar(1900)).not.toThrow();
     expect(() => buildYearCalendar(2100)).not.toThrow();

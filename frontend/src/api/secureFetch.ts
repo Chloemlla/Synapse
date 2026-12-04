@@ -1,5 +1,5 @@
 import { getSecuritySessionToken } from '../hooks/useSecuritySession';
-import getApiBaseUrl from './api';
+import { getApiBaseUrl } from './api';
 
 /**
  * 带安全会话的 `fetch`。

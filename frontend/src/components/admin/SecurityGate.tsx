@@ -15,8 +15,11 @@ import { InfoBadge, InfoPanel } from '../studioTheme';
  * 让用户不会先看到一堆 403 才发现需要二次验证。后端拒绝仍是最终判据。
  */
 export const SecurityGate: React.FC<{
-  /** 会话已建立（且满足二因素要求时）后渲染的内容。 */
-  children: React.ReactNode;
+  /**
+   * 会话已建立（且满足二因素要求时）后渲染的内容。
+   * 可省略：调用方自己决定验证后再渲染什么时（例如整个页面由外层守卫控制），这里只当验证卡片用。
+   */
+  children?: React.ReactNode;
   /** 要求用 TOTP / Passkey 建立会话（配置双因素、密钥轮换这类操作）。 */
   requireTwoFactor?: boolean;
   /** 标题，说明这一页要验的是什么。 */
