@@ -25,6 +25,7 @@ import { fetchWithTimeout } from './utils/fetchWithTimeout';
 import { afterFirstPaintIdle } from './utils/scheduleAfterPaint';
 import ArticleCommandPalette from './components/ArticleCommandPalette';
 import { isAdminRole } from './utils/rbac';
+import { useBrand, setBrand, parseBrandPayload } from './utils/brand';
 import { cn } from './utils/cn';
 import { studioModalOverlayClassName, studioPrimaryButtonClassName } from './components/studioTheme';
 
@@ -403,27 +404,33 @@ const LoadingCard: React.FC<{
   </div>
 );
 
-const RouteLoadingShell: React.FC<{ label?: string }> = ({ label = '正在加载页面内容…' }) => (
-  <div
-    role="status"
-    aria-live="polite"
-    aria-busy="true"
-    className="mx-auto flex min-h-[46vh] max-w-3xl items-center justify-center px-4 py-10"
-  >
-    <LoadingCard eyebrow="Synapse Route" detail={label} />
-  </div>
-);
+const RouteLoadingShell: React.FC<{ label?: string }> = ({ label = '正在加载页面内容…' }) => {
+  const brand = useBrand();
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="mx-auto flex min-h-[46vh] max-w-3xl items-center justify-center px-4 py-10"
+    >
+      <LoadingCard eyebrow={`${brand.name} Route`} detail={label} />
+    </div>
+  );
+};
 
-const AppLoadingScreen: React.FC<{ title: string; detail: string }> = ({ title, detail }) => (
-  <div className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.22),_transparent_34%),linear-gradient(180deg,#f8fbff_0%,#eef2ff_55%,#f8fafc_100%)]">
-    <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.3)_0%,transparent_52%)]" />
-    <div className="relative mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4 py-10">
-      <div role="status" aria-live="polite" className="w-full">
-        <LoadingCard eyebrow="Synapse Runtime" title={title} detail={detail} />
+const AppLoadingScreen: React.FC<{ title: string; detail: string }> = ({ title, detail }) => {
+  const brand = useBrand();
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.22),_transparent_34%),linear-gradient(180deg,#f8fbff_0%,#eef2ff_55%,#f8fafc_100%)]">
+      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.3)_0%,transparent_52%)]" />
+      <div className="relative mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4 py-10">
+        <div role="status" aria-live="polite" className="w-full">
+          <LoadingCard eyebrow={`${brand.name} Runtime`} title={title} detail={detail} />
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const NavSlotLoadingBadge: React.FC = () => (
   <div
@@ -435,20 +442,23 @@ const NavSlotLoadingBadge: React.FC = () => (
   </div>
 );
 
-const FooterLoadingShell: React.FC = () => (
-  <div
-    role="status"
-    aria-label="底栏加载中"
-    className="mx-auto mt-10 flex max-w-7xl items-center justify-center px-4 pb-8"
-  >
-    <div className="inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white/88 px-4 py-1.5 shadow-sm backdrop-blur-xl">
-      <SimpleLoadingSpinner size={0.5} />
-      <span className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">
-        Synapse Edge
-      </span>
+const FooterLoadingShell: React.FC = () => {
+  const brand = useBrand();
+  return (
+    <div
+      role="status"
+      aria-label="底栏加载中"
+      className="mx-auto mt-10 flex max-w-7xl items-center justify-center px-4 pb-8"
+    >
+      <div className="inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white/88 px-4 py-1.5 shadow-sm backdrop-blur-xl">
+        <SimpleLoadingSpinner size={0.5} />
+        <span className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">
+          {brand.name} Edge
+        </span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const NotFoundPage: React.FC<{ path: string }> = ({ path }) => {
   const handleBack = React.useCallback(() => {
@@ -578,6 +588,7 @@ const AUTH_FLOW_PATHS = new Set([
 
 const App: React.FC = () => {
   const { user, loading, logout } = useAuth();
+  const brand = useBrand();
   useConfigurationNoticeTrigger();
   const location = useLocation();
   const [isInitialized, setIsInitialized] = useState(false);
@@ -928,6 +939,7 @@ const App: React.FC = () => {
           const nextEnableFirstVisitVerification = Boolean(data.enableFirstVisitVerification ?? true);
           setFirstVisitVerificationEnabled(nextEnableFirstVisitVerification);
           setEnableFirstVisitVerification(nextEnableFirstVisitVerification);
+          setBrand(parseBrandPayload(data.brand));
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -941,6 +953,39 @@ const App: React.FC = () => {
     fetchConfig();
     return () => controller.abort();
   }, []);
+
+  // 品牌随角色变化：登录 / 登出 / 切换账号都是 SPA 内切换，后端按会话下发的品牌
+  // 不会自动刷新，所以角色一变就重取一次（只更新品牌，不碰首访验证那组状态）。
+  // 首次挂载交给上面的主配置请求，避免同一时刻发两遍。
+  const brandRoleRef = useRef<string | null | undefined>(undefined);
+  const skipFirstBrandRefreshRef = useRef(true);
+  useEffect(() => {
+    const role = user?.role ?? null;
+    if (brandRoleRef.current === role) return undefined;
+    brandRoleRef.current = role;
+    if (skipFirstBrandRefreshRef.current) {
+      // 挂载那一次由上面的主配置请求负责（它自己带 cookie，服务端已按角色判定）。
+      skipFirstBrandRefreshRef.current = false;
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const refreshBrand = async () => {
+      try {
+        const response = await fetchWithTimeout(`${getApiBaseUrl()}/api/frontend-config`, {
+          credentials: 'include',
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        setBrand(parseBrandPayload(data.brand));
+      } catch {
+        // 取不到就保持当前品牌：默认品牌是安全回落，不为一次失败清空界面。
+      }
+    };
+    void refreshBrand();
+    return () => controller.abort();
+  }, [user?.role]);
 
   // 服务端一旦回 IP_VERIFICATION_REQUIRED，就说明闸门此刻确实开着——而前端这份开关只是
   // 页面加载时取的快照。开闸之前打开的页面（配置/环境变量/运行时开关变化、镜像里换了判据）
@@ -971,8 +1016,13 @@ const App: React.FC = () => {
       }
     }
 
+    // 标题前缀跟随当前品牌：管理员（数理天工）看到的标签页标题也是自己的名字。
+    // 路由表里的标题仍以 Synapse 书写，这里只替换最前面那一段，避免逐条改四十多个字面量。
+    const toBrandTitle = (value: string) =>
+      brand.key === 'synapse' ? value : value.replace(/^Synapse/, brand.name);
+
     // 设置页面标题，如果没有匹配则使用默认标题
-    document.title = title || 'Synapse - 智能语音合成平台';
+    document.title = toBrandTitle(title || 'Synapse - 智能语音合成平台');
 
     // 获取页面描述
     const descriptions = routeConfig.descriptions as Record<string, string>;
@@ -1000,11 +1050,11 @@ const App: React.FC = () => {
       (meta as any).content = content;
     };
 
-    updateOrCreateMeta('og:title', title || 'Synapse - 智能语音合成平台');
+    updateOrCreateMeta('og:title', toBrandTitle(title || 'Synapse - 智能语音合成平台'));
     updateOrCreateMeta('og:description', description);
     updateOrCreateMeta('og:type', 'website');
-    updateOrCreateMeta('og:site_name', 'Synapse');
-  }, [location.pathname, routeConfig]);
+    updateOrCreateMeta('og:site_name', brand.name);
+  }, [location.pathname, routeConfig, brand.key, brand.name]);
 
   useEffect(() => {
     if (!loading) {
@@ -1664,8 +1714,8 @@ const App: React.FC = () => {
                         <m.img
                           id="app-brand-icon"
                           className="h-8 w-8 rounded-xl"
-                          src="/favicon.ico"
-                          alt="Synapse Logo"
+                          src={brand.logoUrl}
+                          alt={`${brand.name} Logo`}
                           animate={prefersReducedMotion ? undefined : { rotate: [0, 4, -4, 0] }}
                           transition={prefersReducedMotion ? undefined : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
                           data-integrity="critical"
@@ -1677,10 +1727,10 @@ const App: React.FC = () => {
                           className="text-xl font-bold tracking-tight text-slate-900 transition-colors hover:text-slate-700"
                           data-integrity="critical"
                           data-protection="brand-text"
-                          data-critical-text="Synapse"
-                          data-original-text="Synapse"
+                          data-critical-text={brand.name}
+                          data-original-text={brand.name}
                         >
-                          Synapse
+                          {brand.name}
                         </Link>
                       </m.div>
 

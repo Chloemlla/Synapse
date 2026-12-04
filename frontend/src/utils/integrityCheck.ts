@@ -2,6 +2,7 @@ import CryptoJS from "crypto-js";
 import { getApiBaseUrl } from "../api/api";
 import { signedFetch } from "./requestSigner";
 import { createClientIntegrityCheck } from "./integrityDiagnostics";
+import { getBrand } from "./brand";
 
 /**
  * RC-34：警告浮层里的**插值**一律转义。
@@ -2372,14 +2373,16 @@ class IntegrityChecker {
   private restoreBrandElement(elementId: string, element: Element): void {
     try {
       switch (elementId) {
-        case "app-brand-text":
-          // 恢复品牌文本
-          if (element.textContent !== "Synapse") {
-            element.textContent = "Synapse";
-            element.setAttribute("data-original-text", "Synapse");
-            element.setAttribute("data-critical-text", "Synapse");
+        case "app-brand-text": {
+          // 恢复品牌文本：按当前品牌恢复，不能写死 Synapse
+          const brandName = getBrand().name;
+          if (element.textContent !== brandName) {
+            element.textContent = brandName;
+            element.setAttribute("data-original-text", brandName);
+            element.setAttribute("data-critical-text", brandName);
           }
           break;
+        }
 
         case "app-brand-icon":
           // 恢复品牌图标路径
@@ -2412,20 +2415,18 @@ class IntegrityChecker {
    * 恢复品牌容器内容
    */
   private restoreBrandContainerContent(container: Element): void {
+    const brand = getBrand();
+
     // 检查品牌文本
     const brandTextElement = container.querySelector("#app-brand-text");
-    if (brandTextElement && brandTextElement.textContent !== "Synapse") {
-      brandTextElement.textContent = "Synapse";
+    if (brandTextElement && brandTextElement.textContent !== brand.name) {
+      brandTextElement.textContent = brand.name;
     }
 
-    // 检查品牌图标
-    const brandIcon = container.querySelector("#app-brand-icon path");
-    if (brandIcon) {
-      const expectedPath =
-        "M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z";
-      if (brandIcon.getAttribute("d") !== expectedPath) {
-        brandIcon.setAttribute("d", expectedPath);
-      }
+    // 检查品牌图标（图标是 <img src>，不是 SVG path；这里只比 src）
+    const brandIcon = container.querySelector("#app-brand-icon");
+    if (brandIcon && brandIcon.getAttribute("src") !== brand.logoUrl) {
+      brandIcon.setAttribute("src", brand.logoUrl);
     }
   }
 
@@ -2524,7 +2525,9 @@ class IntegrityChecker {
     // 检查品牌文本
     const brandTextElement = document.getElementById("app-brand-text");
     if (brandTextElement) {
-      const expectedText = "Synapse";
+      // 双品牌：期望值取当前品牌（管理员是「数理天工」、其余是 Synapse），
+      // 写死 "Synapse" 会把正常的品牌切换当成篡改并把文字改回去。
+      const expectedText = getBrand().name;
       if (brandTextElement.textContent !== expectedText) {
         if (this.debugMode) {
           this.safeLog("warn", " 品牌文本被篡改:", {
@@ -2540,7 +2543,7 @@ class IntegrityChecker {
     // 旧校验期待 `#app-brand-icon path` 永远命中不了，属死校验）
     const brandIcon = document.getElementById("app-brand-icon");
     if (brandIcon) {
-      const expectedSrc = "/favicon.ico";
+      const expectedSrc = getBrand().logoUrl;
       const actualSrc = brandIcon.getAttribute("src");
       if (actualSrc !== expectedSrc) {
         if (this.debugMode) {
@@ -2652,7 +2655,7 @@ class IntegrityChecker {
       case "app-brand-logo":
         element.setAttribute("data-integrity", "critical");
         element.setAttribute("data-protection", "brand-identity");
-        element.setAttribute("data-critical-text", "Synapse");
+        element.setAttribute("data-critical-text", getBrand().name);
         break;
 
       case "app-brand-icon":
@@ -2663,8 +2666,8 @@ class IntegrityChecker {
       case "app-brand-text":
         element.setAttribute("data-integrity", "critical");
         element.setAttribute("data-protection", "brand-text");
-        element.setAttribute("data-critical-text", "Synapse");
-        element.setAttribute("data-original-text", "Synapse");
+        element.setAttribute("data-critical-text", getBrand().name);
+        element.setAttribute("data-original-text", getBrand().name);
         break;
     }
 

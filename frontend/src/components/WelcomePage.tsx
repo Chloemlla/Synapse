@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fa';
 import { useAuth, type SavedAccount } from '../hooks/useAuth';
 import { cn } from '../utils/cn';
+import { useBrand } from '../utils/brand';
 import {
   studioAccentBlobBlueClassName,
   studioAccentBlobSkyClassName,
@@ -171,6 +172,7 @@ const AccountSwitchCard = memo(function AccountSwitchCard({
 
 function WelcomePageComponent(): React.ReactElement<any> {
   const { user, savedAccounts, switchAccount, removeAccountFromList } = useAuth();
+  const brand = useBrand();
   const prefersReducedMotion = useReducedMotion();
 
   const effectiveHeaderVariants = React.useMemo(
@@ -220,13 +222,13 @@ function WelcomePageComponent(): React.ReactElement<any> {
               <div className="max-w-2xl min-w-0">
                 <div className={studioEyebrowAccentPillClassName}>
                   <FaVolumeUp />
-                  Synapse Access
+                  {brand.name} Access
                 </div>
                 <h1
                   className="mt-4 text-[2rem] font-semibold leading-[1.05] text-slate-900 sm:text-5xl sm:leading-tight"
                   style={{ fontFamily: studioDisplayFont }}
                 >
-                  欢迎使用 Synapse
+                  欢迎使用 {brand.name}
                 </h1>
                 <p className="mt-3 max-w-xl text-[13px] leading-6 text-slate-600 sm:text-base sm:leading-7">
                   进入语音合成工作台，继续管理账号、生成音频并查看历史记录。

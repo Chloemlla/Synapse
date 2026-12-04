@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { isAdminRole } from '../utils/rbac';
+import { useBrand } from '../utils/brand';
 import type { AuthRequestError } from '../hooks/useAuth';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
@@ -118,6 +119,7 @@ const buildLoginAttemptStatus = (error: AuthRequestError): LoginAttemptStatus | 
 };
 
 export const LoginPage: React.FC = () => {
+    const brand = useBrand();
     const providerError = useAuthProviderStore(state => state.error);
     const providerLoading = useAuthProviderStore(state => state.loading);
     const refreshProviders = useAuthProviderStore(state => state.refresh);
@@ -373,9 +375,9 @@ export const LoginPage: React.FC = () => {
                     <m.div className={authBrandBlockClassName} variants={effectiveCardVariants} initial="hidden" animate="visible" transition={{ duration: 0.5 }}>
                         <div className={authBrandPillClassName}>
                             <FaVolumeUp />
-                            Synapse Access
+                            {brand.name} Access
                         </div>
-                        <h1 className={authBrandTitleClassName}>Synapse</h1>
+                        <h1 className={authBrandTitleClassName}>{brand.name}</h1>
                         <p className={authBrandSubtitleClassName}>欢迎回来</p>
                     </m.div>
 

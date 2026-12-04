@@ -137,7 +137,7 @@ export interface PolicyDocument {
 }
 
 export const POLICY_EFFECTIVE_DATE = "2026-10-03";
-export const POLICY_LAST_UPDATED = "2026-10-03";
+export const POLICY_LAST_UPDATED = "2026-12-04";
 
 // ---- 数据清单：由隐私数据地图生成，页面与条文共用同一份事实 ----
 
@@ -230,6 +230,7 @@ export const POLICY_SECTIONS: PolicySection[] = [
       "你需要年满 13 周岁；未满 18 周岁应在监护人同意与指导下使用本服务。",
       "平台可能因合规、安全或业务调整变更条款，变更机制见「条款变更与通知」。",
       "本协议适用于网站、接口、移动客户端及平台提供的其他接入方式。",
+      "平台以「Synapse」与「数理天工（校园跨学科学习工作台）」两个名称对外呈现：管理角色登录后看到的界面、图标与页面标题可能显示为「数理天工」。两个名称指向同一运营方、同一套服务与同一份协议，数据处理方式、用户权利与义务完全相同。",
     ],
   },
   {
@@ -686,7 +687,7 @@ export const POLICY_DOCUMENT: PolicyDocument = {
   title: "服务条款与隐私政策",
   eyebrow: "Terms And Privacy",
   description:
-    "Synapse - 综合服务平台的使用规则、数据处理方式、用户权利、安全限制与联系方式，集中说明于本页。",
+    "Synapse（数理天工）- 综合服务平台的使用规则、数据处理方式、用户权利、安全限制与联系方式，集中说明于本页。",
   effectiveDate: POLICY_EFFECTIVE_DATE,
   lastUpdated: POLICY_LAST_UPDATED,
   historyNote: POLICY_HISTORY_NOTE,

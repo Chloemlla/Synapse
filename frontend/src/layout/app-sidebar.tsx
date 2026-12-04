@@ -13,6 +13,7 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { useBrand } from '@/utils/brand';
 
 import { NavGroup } from './nav-group';
 import { SidebarViewHeader } from './sidebar-view-header';
@@ -39,6 +40,7 @@ export function AppSidebar({
   variant = 'sidebar',
 }: AppSidebarProps) {
   const { key, view, navGroups } = viewState;
+  const brand = useBrand();
   const shouldReduce = useReducedMotion();
 
   return (
@@ -55,7 +57,7 @@ export function AppSidebar({
             <SidebarMenuItem>
               <SidebarMenuButton
                 size='lg'
-                tooltip='Synapse'
+                tooltip={brand.name}
                 className={cn(
                   'h-11 gap-2.5 px-2 data-active:bg-transparent',
                   'hover:bg-slate-100 hover:ring-1 hover:ring-slate-300/70',
@@ -64,7 +66,7 @@ export function AppSidebar({
               >
                 <span className='flex size-8 shrink-0 items-center justify-center'>
                   <img
-                    src='/favicon.ico'
+                    src={brand.iconUrl}
                     alt=''
                     className='h-[18px] w-[18px]'
                     width={18}
@@ -73,10 +75,10 @@ export function AppSidebar({
                 </span>
                 <span className='grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden'>
                   <span className='truncate text-sm font-semibold tracking-tight text-slate-900'>
-                    Synapse
+                    {brand.name}
                   </span>
                   <span className='text-slate-500 truncate text-[11px] font-medium'>
-                    工作台
+                    {brand.tagline}
                   </span>
                 </span>
               </SidebarMenuButton>

@@ -6,6 +6,7 @@ import {
   FaMapMarkerAlt
 } from 'react-icons/fa';
 import getApiBaseUrl from '../api';
+import { useBrand } from '../utils/brand';
 import { buildInfo } from '../config/buildInfo';
 
 interface IPInfo {
@@ -111,6 +112,7 @@ const UptimeClock: React.FC = () => {
 
 const Footer: React.FC = () => {
   const year = new Date().getFullYear();
+  const brand = useBrand();
   const [ipInfo, setIpInfo] = useState<IPInfo | null>(() => readFooterCache<IPInfo>(IP_CACHE_KEY));
   const [ipLoading, setIpLoading] = useState(() => readFooterCache<IPInfo>(IP_CACHE_KEY) === null);
   // 拉取失败时用自增令牌重跑上面的 effect，给页脚一个原地重试的出路（否则只能整页刷新）。
@@ -241,7 +243,7 @@ const Footer: React.FC = () => {
   return (
     <footer className="text-center text-slate-500 mt-8 mb-2 text-sm select-none flex flex-col items-center gap-2">
       <div>
-        Copyright ©{year} Synapse. All rights reserved.
+        Copyright ©{year} {brand.name}. All rights reserved.
       </div>
       {/* 四块信息不再死板地一列堆叠：按可用宽度自动 1 / 2 / 4 列重排（窄屏竖排，宽屏横排）。
           每块都是「拉伸等高 + 内容居中」：内容包一层单一子节点，

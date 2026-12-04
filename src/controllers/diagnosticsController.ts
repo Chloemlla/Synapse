@@ -3,6 +3,8 @@ import type { IncomingHttpHeaders } from "node:http";
 import { config } from "../config/config";
 import { getServerStatusSnapshot, isServerStatusPasswordValid } from "../services/operationalStatusService";
 import { sessionAdmin } from "../middleware/optionalAdminAuth";
+import { resolveBrandForRole } from "../config/brandAssets";
+import { asAuthenticatedRequest } from "../types/authRequest";
 import logger from "../utils/logger";
 
 // G4-11: 日志只记录白名单请求头，禁止把整个 req.headers（含 cookie/authorization）写进日志。
@@ -22,17 +24,28 @@ function pickLogHeaders(headers: IncomingHttpHeaders): Record<string, string> {
 }
 
 export class DiagnosticsController {
-  static getFrontendConfig(_req: Request, res: Response): void {
+  static getFrontendConfig(req: Request, res: Response): void {
     // 闸门是否生效 = 首访验证开着，且至少有一个风险源（IPQS 或 proxycheck）开着。
     // 只认 IPQS 会让 proxycheck-only 部署被前端当成"首访验证已关闭"：前端据此不发
     // /api/ip-verification/session，后端 evaluateIpRisk 永远不会被调用。
     const enableIpVerification =
       config.enableFirstVisitVerification && (config.ipqs.enabled || config.proxycheck.enabled);
 
+    // 品牌随角色下发：admin / superadmin 得到「数理天工」，其余得到 Synapse。
+    // 图片 URL 只在 config/brandAssets.ts 落地，前端不持有副本；匿名请求同样返回默认品牌。
+    const brand = resolveBrandForRole(asAuthenticatedRequest(req).user?.role);
+
     res.json({
       enableFirstVisitVerification: enableIpVerification,
       enableIpVerification,
       ipVerificationTtlMinutes: config.ipqs.tokenTtlMinutes,
+      brand: {
+        key: brand.key,
+        name: brand.name,
+        tagline: brand.tagline,
+        iconUrl: brand.iconUrl,
+        logoUrl: brand.logoUrl,
+      },
     });
   }
 

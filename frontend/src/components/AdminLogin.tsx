@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FaArrowLeft, FaLock, FaSignInAlt, FaUserShield, FaEnvelope } from 'react-icons/fa';
 import { useAuth } from '../hooks/useAuth';
 import { isAdminRole } from '../utils/rbac';
+import { useBrand } from '../utils/brand';
 import {
   authAlertClassName,
   authBackLinkClassName,
@@ -33,6 +34,7 @@ import {
  * 这里只做用户名/密码，不提供第三方登录与通行密钥（管理员入口以主登录页 /login?redirectTo=/admin 为准）。
  */
 export default function AdminLogin() {
+  const brand = useBrand();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -75,9 +77,9 @@ export default function AdminLogin() {
         <div className={authBrandBlockClassName}>
           <div className={authBrandPillClassName}>
             <FaUserShield />
-            Synapse Admin
+            {brand.name} Admin
           </div>
-          <h1 className={authBrandTitleClassName}>Synapse</h1>
+          <h1 className={authBrandTitleClassName}>{brand.name}</h1>
           <p className={authBrandSubtitleClassName}>管理员入口</p>
         </div>
 
