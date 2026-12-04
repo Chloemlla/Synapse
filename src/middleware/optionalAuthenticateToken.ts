@@ -4,6 +4,7 @@ import { config } from "../config/config";
 import { asAuthenticatedRequest } from "../types/authRequest";
 import { getTokenFromRequest } from "../utils/authCookie";
 import { UserStorage } from "../utils/userStorage";
+import { enforceSitePageAccess } from "./pageAccessGate";
 
 // 可选认证中间件：
 // - 若携带合法JWT，则解析并注入 req.user
@@ -32,6 +33,9 @@ export const optionalAuthenticateToken = async (req: Request, _res: Response, ne
     if (!user) return next();
     authedReq.user = user;
     authedReq.auth = { kind: "session", user };
+    // 可选认证的路由（TTS、天时等）对匿名开放，但**已识别出账号**时仍要过页面权限：
+    // 否则页面被下线/收回后，登录用户还能直接打这批接口。
+    if (await enforceSitePageAccess(req, res)) return;
     return next();
   } catch {
     // 任何异常都不阻断请求
