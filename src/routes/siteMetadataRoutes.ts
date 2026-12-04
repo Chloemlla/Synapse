@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from "express";
 import { getNexaiAssetLinksStatements } from "../utils/nexaiWebAuthn";
 import { resolveBrandForRole } from "../config/brandAssets";
 import { optionalAuthenticateToken } from "../middleware/optionalAuthenticateToken";
+import { frontendLimiter } from "../middleware/routeLimiters";
 import { asAuthenticatedRequest } from "../types/authRequest";
 
 /**
@@ -19,14 +20,17 @@ export const sendFaviconIfExists: RequestHandler = (req, res) => {
 };
 
 export const faviconRoutes = Router();
-faviconRoutes.get("/", optionalAuthenticateToken, sendFaviconIfExists);
+// favicon 是匿名可打的公开端点，且每次都要解析角色 → 按「静态资源」档限流，
+// 避免被当成免费的账号探测/缓存穿透入口（CodeQL js/missing-rate-limiting）。
+faviconRoutes.get("/", frontendLimiter, optionalAuthenticateToken, sendFaviconIfExists);
 
 /**
  * Digital Asset Links for Android App Links / passkeys.
  * Built by getNexaiAssetLinksStatements() (defaults: com.chloemlla.synapse.mobile + com.synapse.mobile + com.chloemlla.nexai).
  */
 export const assetLinksRoutes = Router();
-assetLinksRoutes.get("/", (_req, res) => {
+// 同上：JSON 很小但完全公开，走静态档限流后不限速的爬虫不会把这里当健康检查打爆。
+assetLinksRoutes.get("/", frontendLimiter, (_req, res) => {
   res.setHeader("Cache-Control", "public, max-age=300");
   res.json(getNexaiAssetLinksStatements());
 });

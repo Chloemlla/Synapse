@@ -835,8 +835,13 @@ export const postTamperRouteModules: RouteModule[] = [
     path: "/.well-known/assetlinks.json",
     router: assetLinksRoutes,
     requiresAuth: false,
-    rateLimited: false,
+    rateLimited: true,
     isPublic: true,
+    rateLimitPolicy: {
+      mode: "route",
+      limiters: ["frontendLimiter"],
+      note: "公开 JSON 走静态资源档（60s / 5000，内存档）：够浏览器与校验器用，又不会被无上限爬虫打爆。",
+    },
   },
   {
     name: "openid-configuration-route",
@@ -851,7 +856,12 @@ export const postTamperRouteModules: RouteModule[] = [
     path: "/favicon.ico",
     router: faviconRoutes,
     requiresAuth: false,
-    rateLimited: false,
+    rateLimited: true,
     isPublic: true,
+    rateLimitPolicy: {
+      mode: "route",
+      limiters: ["frontendLimiter"],
+      note: "favicon 每次都要按角色解析并 302，公开可打，因此按静态资源档限流。",
+    },
   },
 ];
