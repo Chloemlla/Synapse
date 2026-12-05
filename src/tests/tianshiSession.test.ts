@@ -85,7 +85,8 @@ describe("天时补救", () => {
 
   it("未知知识卡与非法日期都按稳定 code 拒绝", () => {
     expect(() => buildRemedy({ cardId: "K-NOPE" })).toThrow(/知识卡不存在/);
-    expect(() => buildRemedy({ cardId: "K-TERM", date: "2025-13-01" })).toThrow(/日期格式/);
+    // 13 月不是「超出可查询范围」：那会让用户去改年份。格式合法但日期不存在时要说清楚。
+    expect(() => buildRemedy({ cardId: "K-TERM", date: "2025-13-01" })).toThrow(/日期不合法/);
     expect(() => buildRemedy({ cardId: "K-TERM", date: "1800-01-01" })).toThrow(/1900/);
   });
 });

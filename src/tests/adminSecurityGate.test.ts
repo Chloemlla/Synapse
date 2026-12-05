@@ -32,9 +32,14 @@ function makeReq(options: { method?: string; path?: string; baseUrl?: string }):
 }
 
 function makeRes(): TestResponse {
-  const res: any = { statusCode: 200 };
+  const res: any = { statusCode: 200, payload: undefined };
   res.status = (code: number) => {
     res.statusCode = code;
+    return res;
+  };
+  // 门禁把 403 透传时会链式调用 res.status(403).json({...})，替身必须提供 json。
+  res.json = (payload: unknown) => {
+    res.payload = payload;
     return res;
   };
   return res as TestResponse;

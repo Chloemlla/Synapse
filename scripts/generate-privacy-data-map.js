@@ -160,7 +160,9 @@ function main() {
 
   const expected = renderGeneratedFile({
     version: typeof map.version === "number" ? map.version : 1,
-    updatedAt: typeof map.updatedAt === "string" ? map.updatedAt : "",
+    // 政策正文里写「最后更新 YYYY-MM-DD」即可：ISO 时间戳的毫秒段对读者没有意义，
+    // 而契约文件（privacy-data-map.json）仍保留完整时间戳供机器对账。
+    updatedAt: typeof map.updatedAt === "string" ? map.updatedAt.slice(0, 10) : "",
     datasets,
   });
   const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : null;

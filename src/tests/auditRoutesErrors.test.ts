@@ -8,6 +8,11 @@ import IpVerificationService from "../services/ipVerificationService";
 jest.mock("../middleware/rateLimiter", () => ({ createLimiter: () => (_req: any, _res: any, next: () => void) => next() }));
 jest.mock("../middleware/routeLimiters", () => ({ createLimiter: () => (_req: any, _res: any, next: () => void) => next() }));
 jest.mock("../middleware/adminScope", () => ({ requireAdminScope: (_req: any, _res: any, next: () => void) => next() }));
+// 邮件溯源列表已叠加安全会话（requireSecuritySession）。本套用例钉的是「上游报错不外泄」，
+// 会话校验由 adminSecurityGate.test.ts 单独覆盖，这里放行即可。
+jest.mock("../utils/securitySession", () => ({
+  requireSecuritySession: (_req: any, _res: any, next: () => void) => next(),
+}));
 jest.mock("../middleware/auth", () => ({
   authMiddlewareV2: (_req: any, _res: any, next: () => void) => next(),
   adminAuthMiddleware: (_req: any, _res: any, next: () => void) => next(),

@@ -23,7 +23,18 @@ export const ADMIN_SCOPE_CONFIG_CACHE_KEY = "cache:admin-scope:plain-pages:v1";
 
 /** 读共享缓存；未命中、Redis 不可用或反序列化失败都返回 null（调用方回源）。 */
 export async function readSharedConfig<T>(key: string): Promise<T | null> {
-  const raw = await redisService.getKey(key);
+  let raw: string | null = null;
+  try {
+    raw = await redisService.getKey(key);
+  } catch (error) {
+    // redisService 自己的 getKey 已经吞过一次异常；测试替身与将来的实现都可能直接抛，
+    // 这里再兜一层：缓存读失败只能是「未命中」，绝不能把权限判定打成 500。
+    logger.warn("[AccessCache] 读取共享缓存失败，按未命中处理", {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as T;

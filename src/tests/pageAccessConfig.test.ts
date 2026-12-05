@@ -319,6 +319,11 @@ describe("页面可见性 · 共享缓存（Redis，30 分钟）", () => {
     await updatePageAccessConfig({ rolePages: { user: ["tianshi"], admin: [] } }, { userId: "s-1" });
 
     expect(sharedCache.__calls.invalidate).toBeGreaterThan(before);
-    expect(sharedCache.__store.has("cache:page-access:config:v1")).toBe(false);
+    // 失效之后紧接着会再读一次配置（返回给调用方），所以 key 会被**新值**重新填上。
+    // 要钉的是「其它实例读到的不是旧授权」，而不是「key 不存在」。
+    const cached = sharedCache.__store.get("cache:page-access:config:v1") as
+      | { rolePages?: { user?: string[] } }
+      | undefined;
+    expect(cached?.rolePages?.user).toEqual(["tianshi"]);
   });
 });

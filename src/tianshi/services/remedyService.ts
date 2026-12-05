@@ -84,7 +84,12 @@ export function buildRemedy(input: { cardId: string; date?: string; misconceptio
     const month = Number(match[2]);
     const day = Number(match[3]);
     if (!isValidCivilDate(year, month, day)) {
-      throw new RemedyError(400, "DATE_OUT_OF_RANGE", "日期超出可查询范围（1900–2100）");
+      // 年份越界与「月份/日期不存在」要分开说：把 2025-13-01 报成「超出 1900–2100」，
+      // 用户会去改年份，而真正要改的是月份。
+      if (year < 1900 || year > 2100) {
+        throw new RemedyError(400, "DATE_OUT_OF_RANGE", "日期超出可查询范围（1900–2100）");
+      }
+      throw new RemedyError(400, "BAD_DATE", `日期不合法：请输入真实存在的日期（${year}-${month}-${day} 不存在）`);
     }
     almanac = almanacForDateString(input.date);
   } else {

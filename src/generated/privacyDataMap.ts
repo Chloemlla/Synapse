@@ -25,7 +25,7 @@ export interface PrivacyDataMapDataset {
 }
 
 export const PRIVACY_DATA_MAP_VERSION = 1;
-export const PRIVACY_DATA_MAP_UPDATED_AT = "2026-12-02T15:43:26.445Z";
+export const PRIVACY_DATA_MAP_UPDATED_AT = "2026-12-02";
 export const PRIVACY_DATA_CATEGORY_ORDER = [
   "账户与身份",
   "安全与风控",

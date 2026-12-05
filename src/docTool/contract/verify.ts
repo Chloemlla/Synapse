@@ -497,9 +497,12 @@ export function stripXmlTags(value: string): string {
   // 正常 XML 的嵌套深度很小，5 轮足够；上限只是防止病态输入把这里变成死循环。
   for (let i = 0; i < 5; i += 1) {
     const next = previous.replace(/<[^>]*>/g, "");
-    if (next === previous) return next;
+    if (next === previous) break;
     previous = next;
   }
+  // 残留的孤立尖括号也要清掉：`<<b>x</b>>` 一轮之后是 `x>`，
+  // 此时已经「不再变化」，但那个 `>` 是被剥掉的标签碎片，不是正文。
+  // 合法 XML 里的 `<` / `>` 一律是实体（`&lt;` / `&gt;`），解码在去标签之后进行，不受影响。
   return previous.replace(/[<>]/g, "");
 }
 

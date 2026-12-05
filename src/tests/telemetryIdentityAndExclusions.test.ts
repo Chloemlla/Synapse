@@ -39,8 +39,10 @@ describe("parsePathExclusions", () => {
   it("超长且无空格的输入不会触发回溯爆炸（先前是多量词正则）", () => {
     const started = Date.now();
     const parsed = parsePathExclusions("a".repeat(200_000));
-    // 只断言「很快返回且不抛」：具体值取决于长度上限，不是这里要钉的东西。
-    expect(parsed).toEqual([]);
+    // 没有空格 ⇒ 整串被当作路径，按上限截断成一条；关键判决是「快且不抛」。
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].method).toBeNull();
+    expect(parsed[0].path.length).toBeLessThanOrEqual(300);
     expect(Date.now() - started).toBeLessThan(500);
   });
 
