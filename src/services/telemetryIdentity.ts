@@ -99,12 +99,19 @@ export function normalizeIpForStorage(value: unknown): string {
   return isIP(ip) ? ip : "";
 }
 
-/** 设备标识：只收可打印 ASCII，长度上限与摄入侧指纹字段一致。 */
+/**
+ * 设备标识：可打印 ASCII 且不含空白，长度上限与摄入侧指纹字段一致。
+ *
+ * 不要收窄成「字母数字加几个符号」：前端的复合指纹走 SHA-256 hex，但 CryptoJS 不可用时
+ * 会退回 base64（含 `+` / `/` / `=`），H5 客户端也可能用冒号拼接的复合 id。
+ * 收窄的后果是这些设备**静默**拿不到摘要与密封值——页面看着正常，排查时却发现没有身份。
+ * 单层字符类，无回溯风险。
+ */
 export function normalizeDeviceIdForStorage(value: unknown): string {
   if (typeof value !== "string") return "";
   const device = value.trim();
   if (!device || device.length > 200) return "";
-  return /^[A-Za-z0-9._:-]+$/.test(device) ? device : "";
+  return /^[!-~]+$/.test(device) ? device : "";
 }
 
 export interface TelemetryIdentityFields {

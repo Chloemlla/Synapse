@@ -97,10 +97,14 @@ describe("遥测身份字段", () => {
     expect(normalizeIpForStorage("")).toBe("");
   });
 
-  it("设备标识只收可打印 ASCII，且长度受限", () => {
+  it("设备标识收可打印 ASCII（含 base64 的 + / =），拒绝空白与非 ASCII，且有长度上限", () => {
     expect(normalizeDeviceIdForStorage("fp-abc_123:x")).toBe("fp-abc_123:x");
+    // CryptoJS 不可用时前端退回 base64：收窄字符集会在这里静默丢掉设备身份。
+    expect(normalizeDeviceIdForStorage("YWJj+/==")).toBe("YWJj+/==");
     expect(normalizeDeviceIdForStorage("设备 id")).toBe("");
+    expect(normalizeDeviceIdForStorage("has space")).toBe("");
     expect(normalizeDeviceIdForStorage("x".repeat(201))).toBe("");
+    expect(normalizeDeviceIdForStorage("x".repeat(200))).toHaveLength(200);
   });
 
   it("摘要口径与迁移脚本一致：sha256 前 32 位", () => {
