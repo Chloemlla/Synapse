@@ -37,6 +37,10 @@ import {
   studioSecondaryButtonClassName,
 } from '../studioTheme';
 
+/** 模块入口网格：列数跟随容器宽度（每列不小于 14rem），窄屏单列；标题过长时换行显示整句，不再截断。 */
+const adminModuleGridClassName =
+  'grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]';
+
 /**
  * `/admin` index — module hub with grouped cards linking into drill-in routes.
  *
@@ -185,7 +189,7 @@ export const AdminHub: React.FC = () => {
             <p className='mt-3 text-sm text-slate-500'>
               正在从服务端获取你的页面授权，加载完成前暂不显示模块入口，以免点到尚未授权的模块。
             </p>
-            <div className='mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3' aria-hidden='true'>
+            <div className={adminModuleGridClassName} aria-hidden='true'>
               {Array.from({ length: 6 }).map((_, index) => (
                 <div
                   key={index}
@@ -201,35 +205,34 @@ export const AdminHub: React.FC = () => {
               icon={FaShieldAlt}
               eyebrow='Modules'
             />
-            <div className='mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3'>
+            <div className={adminModuleGridClassName}>
               {group.items.map((item) => {
                 if (!('url' in item) || !item.url) return null;
                 const Icon = item.icon;
                 const pinnedNow = isPinned(item.url);
                 return (
-                  <div key={item.url} className='group/card relative'>
+                  <div
+                    key={item.url}
+                    className={cn(
+                      'group/card relative flex items-start rounded-2xl border bg-white/90 pr-1.5 shadow-[0_1px_0_rgba(15,23,42,0.03)] transition duration-150',
+                      'hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-[0_10px_30px_-18px_rgba(15,23,42,0.45)]',
+                      pinnedNow ? 'border-amber-200/90' : 'border-slate-200/90',
+                    )}
+                  >
                     <Link
                       to={item.url}
-                      className={cn(
-                        'group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3.5',
-                        'text-sm font-semibold text-slate-700 shadow-[0_1px_0_rgba(15,23,42,0.03)]',
-                        'transition duration-150',
-                        'hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:text-slate-900',
-                        'hover:shadow-[0_10px_30px_-18px_rgba(15,23,42,0.45)]',
-                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2',
-                        pinnedNow && 'border-amber-200/90',
-                      )}
+                      className='flex min-w-0 flex-1 items-start gap-3 rounded-2xl px-4 py-3.5 text-sm font-semibold leading-5 text-slate-700 transition group-hover/card:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2'
                     >
-                      <span className='flex size-9 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 transition group-hover:bg-slate-200 group-hover:text-slate-700'>
+                      <span className='mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 transition group-hover/card:bg-slate-200 group-hover/card:text-slate-700'>
                         {Icon ? (
                           <Icon className='size-4' aria-hidden='true' />
                         ) : (
                           <FaShieldAlt className='size-4' aria-hidden='true' />
                         )}
                       </span>
-                      <span className='min-w-0 flex-1 truncate'>{item.title}</span>
+                      <span className='min-w-0 flex-1 break-words'>{item.title}</span>
                       <FaChevronRight
-                        className='size-3 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500'
+                        className='mt-1 size-3 shrink-0 text-slate-300 transition group-hover/card:translate-x-0.5 group-hover/card:text-slate-500'
                         aria-hidden='true'
                       />
                     </Link>
@@ -239,10 +242,11 @@ export const AdminHub: React.FC = () => {
                       aria-label={pinnedNow ? `取消置顶 ${item.title}` : `置顶 ${item.title}`}
                       title={pinnedNow ? '取消置顶' : '置顶到侧边栏'}
                       className={cn(
-                        'absolute top-2 right-2 flex min-h-11 min-w-11 items-center justify-center rounded-full transition sm:size-6 sm:min-h-0 sm:min-w-0',
+                        'mt-2 mr-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full transition',
+                        'sm:size-7 sm:min-h-0 sm:min-w-0',
                         pinnedNow
                           ? 'text-amber-500 hover:bg-amber-50'
-                          : 'text-slate-300 opacity-0 hover:bg-slate-100 hover:text-amber-500 focus-visible:opacity-100 group-hover/card:opacity-100',
+                          : 'text-slate-300 hover:bg-slate-100 hover:text-amber-500 sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover/card:opacity-100',
                       )}
                     >
                       {pinnedNow ? (
