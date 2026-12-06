@@ -5,10 +5,10 @@ import type { TianshiAlmanac } from '../../api/tianshi';
 import { MoonDisc } from './MoonDisc';
 import {
   tianshiGhostButtonClassName,
-  tianshiInsetClassName,
+  tianshiLabelClassName,
+  tianshiNumeralClassName,
   tianshiPaperClassName,
   tianshiSerifFont,
-  tianshiSunkClassName,
 } from './theme';
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
@@ -35,8 +35,22 @@ export interface TodayPanelProps {
   className?: string;
 }
 
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2.5">
+      <dt className={tianshiLabelClassName}>{label}</dt>
+      <dd
+        className="min-w-0 break-words text-right text-[13px] font-medium leading-5 text-slate-800"
+        style={{ fontFamily: tianshiSerifFont }}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 /**
- * 今日天象：把黄历接口的那一份结构直接铺开。
+ * 今日天象：把黄历接口的那一份结构铺成一张「历签」。
  *
  * 数据全部来自服务端内核，这里只做排版与公历日期的差值；不做任何前端天文推算，
  * 免得页面上出现第二套「今天月相应该是什么」的答案。
@@ -47,63 +61,49 @@ export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPa
   const illumination = Math.round(almanac.moon.illumination * 100);
 
   return (
-    <section className={cn(tianshiPaperClassName, 'p-5', className)}>
+    <section className={cn(tianshiPaperClassName, 'px-5 py-5', className)}>
+      <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20" aria-hidden />
+
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.3em] text-slate-400">{isToday ? '今日' : '所观之日'}</p>
-          <p className="mt-1.5 break-words text-lg font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
+          <p className={tianshiLabelClassName}>{isToday ? '今日' : '所观之日'}</p>
+          <p
+            className={cn('mt-2 break-words text-xl font-semibold leading-7 text-slate-900', tianshiNumeralClassName)}
+            style={{ fontFamily: tianshiSerifFont }}
+          >
             {almanac.dateString}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">{weekdayOf(almanac.dateString)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{weekdayOf(almanac.dateString)}</p>
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <MoonDisc phaseAngle={almanac.moon.phaseAngle} size={68} showCraters={false} label={almanac.moon.phaseName} />
-          <span className="text-[11px] font-medium text-slate-500">
-            {almanac.moon.phaseName} · 亮 {illumination}%
-          </span>
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <MoonDisc phaseAngle={almanac.moon.phaseAngle} size={64} showCraters={false} label={almanac.moon.phaseName} />
+          <span className="text-[10px] font-medium text-slate-600">{almanac.moon.phaseName}</span>
+          <span className={cn('text-[10px] text-slate-400', tianshiNumeralClassName)}>亮 {illumination}%</span>
         </div>
       </div>
 
-      <div className="mt-4 space-y-2">
-        <div className={tianshiInsetClassName}>
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">农历</p>
-          <p className="mt-1 break-words text-sm font-medium text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
-            {almanac.lunar.displayName}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {almanac.lunar.yearGanzhi}年 · 属{almanac.lunar.zodiac}
-          </p>
-        </div>
-
-        <div className={tianshiInsetClassName}>
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">节气</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-slate-800">
-            <span className="font-semibold" style={{ fontFamily: tianshiSerifFont }}>
+      <dl className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+        <Row label="农历" value={almanac.lunar.displayName} />
+        <Row label="岁次" value={`${almanac.lunar.yearGanzhi}年 · 属${almanac.lunar.zodiac}`} />
+        <div className="py-2.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className={tianshiLabelClassName}>节气</dt>
+            <dd
+              className="min-w-0 break-words text-right text-[13px] font-medium leading-5 text-slate-800"
+              style={{ fontFamily: tianshiSerifFont }}
+            >
               {current.term.name}
-            </span>
-            <span className="text-[11px] text-slate-500">
-              已过 {Math.floor(daysSinceCurrent)} 天 · {current.term.isMajor ? '中气' : '节气'}
-            </span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            下一个：{next.term.name} {next.dateString}
+              <span className="ml-1 text-[10px] font-normal text-slate-400">
+                {current.term.isMajor ? '中气' : '节气'}
+              </span>
+            </dd>
+          </div>
+          <p className="mt-1 text-[10px] leading-4 text-slate-400">
+            已过 {Math.floor(daysSinceCurrent)} 天 · 下一个 {next.term.name} {next.dateString}
             {untilNext !== null && `（${untilNext} 天后）`}
           </p>
         </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className={cn(tianshiSunkClassName, 'px-3 py-2')}>
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-400">时辰</p>
-            <p className="mt-0.5 text-xs font-medium text-slate-800">{almanac.ganzhi.shichen}</p>
-            <p className="text-[10px] text-slate-500">{almanac.ganzhi.shichenRange}</p>
-          </div>
-          <div className={cn(tianshiSunkClassName, 'px-3 py-2')}>
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-400">干支</p>
-            <p className="mt-0.5 text-xs font-medium text-slate-800">{almanac.ganzhi.day}日</p>
-            <p className="text-[10px] text-slate-500">{almanac.ganzhi.watch}</p>
-          </div>
-        </div>
-      </div>
+      </dl>
 
       {onOpenStage && (
         <button type="button" className={cn(tianshiGhostButtonClassName, 'mt-4 w-full')} onClick={onOpenStage}>
@@ -113,14 +113,16 @@ export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPa
         </button>
       )}
 
-      <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
-        <FaCalendarAlt className="mt-0.5 h-2.5 w-2.5 shrink-0" />
-        <span className="min-w-0">按北京时间计算；观测时刻为当日 20:00。</span>
-      </p>
-      <p className="mt-1 flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
-        <FaMoon className="mt-0.5 h-2.5 w-2.5 shrink-0" />
-        <span className="min-w-0">月相为日月黄经差，不是地球影子的形状。</span>
-      </p>
+      <div className="mt-3 space-y-1 border-t border-slate-100 pt-3">
+        <p className="flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
+          <FaCalendarAlt className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+          <span className="min-w-0">按北京时间计算；观测时刻为当日 20:00。</span>
+        </p>
+        <p className="flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
+          <FaMoon className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+          <span className="min-w-0">月相为日月黄经差，不是地球影子的形状。</span>
+        </p>
+      </div>
     </section>
   );
 }

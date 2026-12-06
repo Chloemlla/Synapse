@@ -131,6 +131,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6 scroll-mt-24">
       <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+        <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20" aria-hidden />
         <TianshiChapter
           index="补"
           title={remedy?.card.title || '补救知识卡'}

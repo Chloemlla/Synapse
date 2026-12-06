@@ -117,12 +117,12 @@ export function TianshiQuiz({
   return (
     <div className="space-y-5">
       {resumeHint && (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-700">
+        <div className="rounded-2xl border-l-2 border-sky-300 bg-sky-50/70 px-4 py-2.5 text-xs leading-5 text-sky-700">
           已恢复到上次作答的位置。
         </div>
       )}
       {mode === 'retest' && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs leading-5 text-amber-800">
+        <div className="rounded-2xl border-l-2 border-amber-300 bg-amber-50/70 px-4 py-2.5 text-xs leading-5 text-amber-800">
           变式复测：针对上一份卷子命中的 {retestTargets} 条误解重新出题。
           {retestRepeats > 0 && `其中 ${retestRepeats} 道因暂无变式题而沿用原题，已在报告里标注。`}
         </div>
@@ -142,9 +142,9 @@ export function TianshiQuiz({
       </div>
 
       <div>
-        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-200/80">
           <motion.div
-            className="h-full rounded-full bg-slate-900"
+            className="h-full rounded-full bg-rose-700"
             initial={false}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.3 }}

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FaCalendarAlt, FaClock, FaCompass, FaMoon, FaSeedling, FaWater } from 'react-icons/fa';
+import { cn } from '../../utils/cn';
+import { tianshiSerifFont } from './theme';
 
 const TABS = [
   { id: 'moon', label: '月相', icon: FaMoon },
@@ -18,6 +20,8 @@ export type StageTabId = (typeof TABS)[number]['id'];
  *
  * 六个知识域各一套动画——分页而不是堆在一屏，是因为每套动画的阅读方式不同：
  * 月相要看逐日、节气要看全年、时辰要看盘面。堆在一起会互相抢注意力。
+ *
+ * 样式与页面的「卷签」同源：只留一道底线与一枚朱色游标，不再用药丸压住图形。
  */
 export function StageTabs({
   active,
@@ -30,11 +34,13 @@ export function StageTabs({
   children: React.ReactNode;
   counts?: Partial<Record<StageTabId, string>>;
 }) {
-  const [hovered, setHovered] = useState<StageTabId | null>(null);
-
   return (
     <div>
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="动画剧场">
+      <div
+        className="flex flex-wrap items-center gap-1 border-b border-slate-200/80"
+        role="tablist"
+        aria-label="动画剧场"
+      >
         {TABS.map((tab) => {
           const isActive = tab.id === active;
           const Icon = tab.icon;
@@ -44,35 +50,22 @@ export function StageTabs({
               type="button"
               role="tab"
               aria-selected={isActive}
-              onMouseEnter={() => setHovered(tab.id)}
-              onMouseLeave={() => setHovered(null)}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={
-                isActive
-                  ? 'relative inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white'
-                  : 'relative inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-400 hover:text-slate-900'
-              }
-            >
-              <Icon className="h-3 w-3" />
-              {tab.label}
-              {counts?.[tab.id] && (
-                <span className={isActive ? 'text-[10px] text-slate-400' : 'text-[10px] text-slate-400'}>
-                  {counts[tab.id]}
-                </span>
+              className={cn(
+                'relative inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium transition',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2',
+                isActive ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800',
               )}
+            >
+              <Icon className={cn('h-3 w-3', isActive ? 'text-rose-700/70' : 'text-slate-400')} aria-hidden />
+              <span style={{ fontFamily: tianshiSerifFont }}>{tab.label}</span>
+              {counts?.[tab.id] && <span className="text-[10px] text-slate-400">{counts[tab.id]}</span>}
               {isActive && (
                 <motion.span
-                  layoutId="stage-tab-underline"
-                  className="absolute inset-x-2 -bottom-1 h-0.5 rounded-full bg-sky-500"
-                  transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                />
-              )}
-              {!isActive && hovered === tab.id && (
-                <motion.span
-                  layoutId="stage-tab-hover"
-                  className="absolute inset-0 rounded-full bg-slate-100"
-                  style={{ zIndex: -1 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                  layoutId="stage-tab-ink"
+                  className="absolute inset-x-1 -bottom-px h-0.5 bg-rose-700"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}
             </button>
