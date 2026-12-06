@@ -648,6 +648,9 @@ const App: React.FC = () => {
     [location.pathname, location.search],
   );
   const isCloudflareChallengePage = React.useMemo(() => location.pathname === '/cdn-cgi', [location.pathname]);
+  // 政策页：条文对所有人开放，注册前就要能读。首访验证会整页挡住它，而正文接口本身是公开的，
+  // 这道闸门在这里拦不住任何内容，只挡住「没同意过条款的人读条款」。IP 封禁仍照常生效。
+  const isPolicyRoute = React.useMemo(() => location.pathname === '/policy', [location.pathname]);
   // /challenge 渲染的就是首访门禁同款界面，闸门不再重复拦截一次（否则验证完闸门消失、
   // 路由页又要求再验一遍）；IP 封禁不豁免，仍由闸门的阻断页给出申诉入口。
   const isChallengeRoute = React.useMemo(() => location.pathname === '/challenge', [location.pathname]);
@@ -667,6 +670,7 @@ const App: React.FC = () => {
     && !(isGeoGebraEmbedPath && !isIpBanned)
     && !(isChallengeRoute && !isIpBanned)
     && !isCloudflareChallengePage
+    && !(isPolicyRoute && !isIpBanned)
     && enableFirstVisitVerification
     && Boolean(fingerprint)
     && (isIpBanned || (isFirstVisit && !isVerified));

@@ -81,45 +81,45 @@ describe("legacyApiRedirectMiddleware", () => {
   });
 
   it("stores explicit choices when requested", async () => {
-    const apiChoiceLocation = await getChoiceLocation("/policy?view=terms");
+    const apiChoiceLocation = await getChoiceLocation("/github-billing?view=terms");
     const apiChoiceState = apiChoiceLocation.searchParams.get("state");
     expect(apiChoiceState).toBeTruthy();
     const apiResponse = await request(createApp())
-      .get(`/policy?view=terms&__legacy_api_choice=api&__legacy_api_remember=1&__legacy_api_state=${apiChoiceState}`)
+      .get(`/github-billing?view=terms&__legacy_api_choice=api&__legacy_api_remember=1&__legacy_api_state=${apiChoiceState}`)
       .set("Accept", "text/html")
       .expect(308)
-      .expect("Location", "/api/policy?view=terms");
+      .expect("Location", "/api/github-billing?view=terms");
 
     expect(apiResponse.headers["set-cookie"]?.[0]).toContain("legacyApiNavigationChoice=api");
 
-    const frontendChoiceLocation = await getChoiceLocation("/policy?view=terms");
+    const frontendChoiceLocation = await getChoiceLocation("/github-billing?view=terms");
     const frontendChoiceState = frontendChoiceLocation.searchParams.get("state");
     expect(frontendChoiceState).toBeTruthy();
     const frontendResponse = await request(createApp())
-      .get(`/policy?view=terms&__legacy_api_choice=frontend&__legacy_api_remember=1&__legacy_api_state=${frontendChoiceState}`)
+      .get(`/github-billing?view=terms&__legacy_api_choice=frontend&__legacy_api_remember=1&__legacy_api_state=${frontendChoiceState}`)
       .set("Accept", "text/html")
       .expect(302)
-      .expect("Location", "/policy?view=terms");
+      .expect("Location", "/github-billing?view=terms");
 
     expect(frontendResponse.headers["set-cookie"]?.[0]).toContain("legacyApiNavigationChoice=frontend");
   });
 
   it("uses a transient bypass for one-time frontend choices", async () => {
-    const choiceLocation = await getChoiceLocation("/policy?view=terms");
+    const choiceLocation = await getChoiceLocation("/github-billing?view=terms");
     const choiceState = choiceLocation.searchParams.get("state");
     expect(choiceState).toBeTruthy();
     const frontendResponse = await request(createApp())
-      .get(`/policy?view=terms&__legacy_api_choice=frontend&__legacy_api_state=${choiceState}`)
+      .get(`/github-billing?view=terms&__legacy_api_choice=frontend&__legacy_api_state=${choiceState}`)
       .set("Accept", "text/html")
       .set("Cookie", "legacyApiNavigationChoice=api")
       .expect(302)
-      .expect("Location", "/policy?view=terms");
+      .expect("Location", "/github-billing?view=terms");
 
     expect(frontendResponse.headers["set-cookie"]?.[0]).toContain("legacyApiFrontendBypass=1");
     expect(frontendResponse.headers["set-cookie"]?.[0]).not.toContain("legacyApiNavigationChoice=frontend");
 
     await request(createApp())
-      .get("/policy?view=terms")
+      .get("/github-billing?view=terms")
       .set("Accept", "text/html")
       .set("Cookie", "legacyApiNavigationChoice=api; legacyApiFrontendBypass=1")
       .expect(204);
@@ -127,14 +127,14 @@ describe("legacyApiRedirectMiddleware", () => {
 
   it("ignores forged explicit choices and sends the browser back through backend conflict detection", async () => {
     const response = await request(createApp())
-      .get("/policy?view=terms&__legacy_api_choice=frontend&__legacy_api_state=forged")
+      .get("/github-billing?view=terms&__legacy_api_choice=frontend&__legacy_api_state=forged")
       .set("Accept", "text/html")
       .expect(302);
 
     const location = new URL(response.headers.location, "http://local.invalid");
     expect(location.pathname).toBe("/legacy-api-choice");
-    expect(location.searchParams.get("from")).toBe("/policy?view=terms");
-    expect(location.searchParams.get("api")).toBe("/api/policy?view=terms");
+    expect(location.searchParams.get("from")).toBe("/github-billing?view=terms");
+    expect(location.searchParams.get("api")).toBe("/api/github-billing?view=terms");
     expect(location.searchParams.get("state")).toBeTruthy();
   });
 
@@ -266,15 +266,34 @@ describe("legacyApiRedirectMiddleware", () => {
   });
 
   it("keeps colliding frontend routes on the choice page ahead of the generated frontend route list", async () => {
-    // /policy 与 /admin/users 既在 App.tsx 的静态路由清单里，也是旧 API 路径：
-    // 生成清单不能抢在碰撞集之前把它们静默放行。
-    const policyLocation = await getChoiceLocation("/policy");
-    expect(policyLocation.pathname).toBe("/legacy-api-choice");
-    expect(policyLocation.searchParams.get("api")).toBe("/api/policy");
-
+    // /admin/users 既在 App.tsx 的静态路由清单里，也是旧 API 路径：
+    // 生成清单不能抢在碰撞集之前把它静默放行。
     const adminUsersLocation = await getChoiceLocation("/admin/users");
     expect(adminUsersLocation.pathname).toBe("/legacy-api-choice");
     expect(adminUsersLocation.searchParams.get("api")).toBe("/api/admin/users");
+  });
+
+  it("serves the policy page straight to browsers so it is readable without signing in", async () => {
+    // 政策页是法律文本：未登录访客必须能直接读到正文（注册时还要逐项同意它），
+    // 不能被「旧 API 还是页面」的选择页拦一道。
+    await request(createApp())
+      .get("/policy")
+      .set("Accept", "text/html,application/xhtml+xml")
+      .set("Sec-Fetch-Mode", "navigate")
+      .set("Sec-Fetch-Dest", "document")
+      .expect(204);
+
+    await request(createApp())
+      .get("/policy?view=terms")
+      .set("Accept", "text/html")
+      .expect(204);
+
+    // 带 API 语义的请求仍然落到规范 API 路径，老客户端行为不变。
+    await request(createApp())
+      .get("/policy")
+      .set("Accept", "application/json")
+      .expect(308)
+      .expect("Location", "/api/policy");
   });
 
   it("redirects browser navigation to legacy API paths when no matching frontend page exists", async () => {

@@ -93,10 +93,12 @@ const describeStatus = (status: PolicyConsentStatus, documentHash: string): Stat
   }
 };
 
-const PolicyConsentStatusPanel: React.FC<{ documentVersion: string; documentHash: string }> = ({
-  documentVersion,
-  documentHash,
-}) => {
+const PolicyConsentStatusPanel: React.FC<{
+  documentVersion: string;
+  documentHash: string;
+  /** 当前是否已登录：未登录时隐藏只对账号生效的「个人中心轨迹」入口。 */
+  signedIn?: boolean;
+}> = ({ documentVersion, documentHash, signedIn = true }) => {
   const [status, setStatus] = useState<PolicyConsentStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -197,13 +199,17 @@ const PolicyConsentStatusPanel: React.FC<{ documentVersion: string; documentHash
               <InfoBadge tone="rose">状态读取失败</InfoBadge>
             )}
             <span className="text-xs text-slate-500">当前条文 v{documentVersion}</span>
-            <Link
-              to="/profile"
-              className="text-xs font-semibold text-sky-700 underline-offset-2 hover:underline"
-              title="个人中心 · 隐私与同意里可以查看本设备的历次同意与撤回"
-            >
-              查看本设备同意轨迹
-            </Link>
+            {signedIn ? (
+              <Link
+                to="/profile"
+                className="text-xs font-semibold text-sky-700 underline-offset-2 hover:underline"
+                title="个人中心 · 隐私与同意里可以查看本设备的历次同意与撤回"
+              >
+                查看本设备同意轨迹
+              </Link>
+            ) : (
+              <span className="text-xs text-slate-400">登录后可查看历次同意与撤回</span>
+            )}
           </div>
           <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-500">
             {credentialMissing
@@ -289,11 +295,17 @@ const PolicyConsentStatusPanel: React.FC<{ documentVersion: string; documentHash
         <div className="mt-4 space-y-3 border-t border-slate-200/80 pt-4">
           <p className="text-xs leading-6 text-slate-600">
             勾选下列四份文件后，同意会记录在服务端并绑定本设备（有效期 {status?.validityDays ?? 30} 天）。
-            与登录/注册页的勾选清单完全一致；也可到
-            <Link to="/profile" className="mx-1 font-semibold text-sky-700 underline-offset-2 hover:underline">
-              个人中心 · 隐私与同意
-            </Link>
-            查看或撤回。
+            与登录/注册页的勾选清单完全一致；{signedIn ? (
+              <>
+                也可到
+                <Link to="/profile" className="mx-1 font-semibold text-sky-700 underline-offset-2 hover:underline">
+                  个人中心 · 隐私与同意
+                </Link>
+                查看或撤回。
+              </>
+            ) : (
+              '登录后可在个人中心统一查看与撤回；未登录时按这台浏览器记录，不关联任何账号。'
+            )}
           </p>
           <PolicyConsentChecklist
             selection={selection}

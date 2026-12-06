@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 import {
   FaCopy,
@@ -7,6 +8,7 @@ import {
   FaFileAlt,
   FaFileContract,
   FaHistory,
+  FaInfoCircle,
   FaPrint,
   FaSyncAlt,
   FaVolumeUp,
@@ -14,6 +16,8 @@ import {
 import type { PolicyDocumentResponse } from '../types/policy';
 import { fetchPolicyArchive } from '../api/policy';
 import { usePolicyDocument } from '../hooks/usePolicyDocument';
+import { useAuth } from '../hooks/useAuth';
+import { useBrand } from '../utils/brand';
 import { searchPolicySections, type PolicySearchResult } from '../utils/policySearch';
 import { cn } from '../utils/cn';
 import {
@@ -23,6 +27,7 @@ import {
   InfoQueryHero,
   InfoQueryShell,
   InfoSectionTitle,
+  studioPrimaryButtonClassName,
   studioSecondaryButtonClassName,
   type InfoTone,
 } from './studioTheme';
@@ -114,6 +119,11 @@ function PolicySkeleton() {
 
 const PolicyPage: React.FC = () => {
   const { document: policy, loading, error: loadError, reload } = usePolicyDocument();
+  // 条文是公开的：未登录访客也能完整阅读，页面只按「有没有账号」调整与同意相关的措辞。
+  // authLoading 期间不显示访客提示，避免已登录用户刷新时先闪一下「未登录」。
+  const { user, loading: authLoading } = useAuth();
+  const anonymous = !authLoading && !user;
+  const brand = useBrand();
   const error = loadError ? resolveLoadError(loadError) : null;
   const [progress, setProgress] = useState(0);
   const [activeId, setActiveId] = useState('');
@@ -323,7 +333,7 @@ const PolicyPage: React.FC = () => {
           title={policy?.title || '服务条款与隐私政策'}
           description={
             policy?.description ||
-            'Synapse - 综合服务平台的使用规则、数据处理方式、用户权利、安全限制与联系方式，集中说明于本页。'
+            `${brand.name} - 综合服务平台的使用规则、数据处理方式、用户权利、安全限制与联系方式，集中说明于本页。`
           }
           icon={FaVolumeUp}
           tone="slate"
@@ -369,6 +379,32 @@ const PolicyPage: React.FC = () => {
             </div>
           )}
         />
+
+        {anonymous && (
+          <InfoPanel className='border-sky-200 bg-sky-50/70 print:hidden'>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3 text-sky-900">
+                <FaInfoCircle className="mt-1 shrink-0" aria-hidden />
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">未登录也能读完整份条文</div>
+                  <p className="mt-1 break-words text-xs leading-6 text-sky-800">
+                    本页不需要账号：所有章节、数据清单与修订记录都对访客开放，也可以打印或下载存档。
+                    同意条文发生在登录或注册时逐项勾选；如果这台浏览器从未同意过，本页下方也能先勾选记录，
+                    登录后可在个人中心查看与撤回。
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Link to="/login" className={cn(studioSecondaryButtonClassName, 'px-3 py-2 text-xs')}>
+                  登录
+                </Link>
+                <Link to="/register" className={cn(studioPrimaryButtonClassName, 'px-3 py-2 text-xs')}>
+                  注册
+                </Link>
+              </div>
+            </div>
+          </InfoPanel>
+        )}
 
         {loading && !policy && <PolicySkeleton />}
 
@@ -469,7 +505,11 @@ const PolicyPage: React.FC = () => {
                 </div>
               </InfoPanel>
 
-              <PolicyConsentStatusPanel documentVersion={policy.version} documentHash={policy.documentHash} />
+              <PolicyConsentStatusPanel
+                documentVersion={policy.version}
+                documentHash={policy.documentHash}
+                signedIn={!anonymous}
+              />
 
               <InfoPanel className="print:border-0 print:shadow-none">
                 <InfoSectionTitle

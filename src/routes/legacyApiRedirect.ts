@@ -86,7 +86,6 @@ const frontendRoutesWithLegacyApiCollision = new Set<string>([
   "/librechat",
   "/modlist",
   "/outemail",
-  "/policy",
 ]);
 
 // 前端独立页：路径与旧 API 前缀重名（/tts 的旧前缀映射到 /api/tts），但裸路径
@@ -96,7 +95,9 @@ const frontendRoutesWithLegacyApiCollision = new Set<string>([
 // 调用也被误放行。
 // （/tts 现在也在生成清单 FRONTEND_SPA_ROUTE_PATHS 里；保留这份显式登记是为了不依赖
 // 生成结果解释意图，删掉也不会改变行为。）
-const frontendOnlySpaPaths = new Set<string>(["/tts"]);
+// 政策页额外登记：它是法律文本，未登录访客必须能直接读到正文（注册时还要逐项同意它），
+// 不能被「旧 API 还是页面」的选择页拦一道。API 语义的请求仍照常 308 → /api/policy。
+const frontendOnlySpaPaths = new Set<string>(["/tts", "/policy"]);
 
 // 生成清单按数组导出，这里换成 Set 做 O(1) 精确查表（每个请求都会走一次）。
 const frontendSpaRoutePathSet = new Set<string>(FRONTEND_SPA_ROUTE_PATHS);
