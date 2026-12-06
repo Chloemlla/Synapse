@@ -164,7 +164,7 @@
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/tar": "^7.0.87",
     "@types/ws": "^8.18.2",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "fast-check": "^4.11.0",
     "javascript-obfuscator": "^5.11.0",
     "jest": "^30.5.2",
