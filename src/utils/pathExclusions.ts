@@ -25,9 +25,11 @@ export interface PathExclusion {
 
 function normalizePath(value: string): string {
   const withoutQuery = value.split(/[?#]/)[0] || "";
-  const collapsed = withoutQuery.replace(/\/{2,}/g, "/").slice(0, MAX_PATH_LENGTH).trim();
+  const collapsed = withoutQuery.replace(/\/{2,}/g, "/").trim();
   if (!collapsed) return "";
-  return collapsed.startsWith("/") ? collapsed : `/${collapsed}`;
+  // 先补前导斜杠再截断：反过来写会让最终结果是 MAX_PATH_LENGTH + 1。
+  const withSlash = collapsed.startsWith("/") ? collapsed : `/${collapsed}`;
+  return withSlash.slice(0, MAX_PATH_LENGTH);
 }
 
 /** 只保留可打印 ASCII 的路径字符集：排除条件不进正则拼接，但也不接受奇怪字符。 */

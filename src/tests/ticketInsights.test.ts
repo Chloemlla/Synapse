@@ -140,10 +140,12 @@ describe("computeTicketInsights", () => {
       .find((text) => text.includes('"breached"'));
     expect(slaPipeline).toBeDefined();
     expect(slaPipeline).toContain('"$eq":["$tail.senderRole","user"]');
-    // 未关闭条件有两种等价写法：聚合表达式 `$ne: ["$status","closed"]` 与
-    // `$match` 里的查询式 `$ne: "closed"`。实现用的是后者（在 $match 里语义更直接），
+    // 未关闭条件有两种等价写法：`$match` 里的查询式 `$ne: "closed"`，
+    // 与聚合表达式里的 `$ne: ["$status","closed"]`。实现用的是前者（在 $match 里语义更直接），
     // 这里只钉「确实排除了 closed」，不锁死具体写法。
-    expect(slaPipeline).toMatch(/"\$ne":\s*\[?"(?:\$status")?,?\s*"closed"/);
+    const excludesClosed =
+      slaPipeline.includes('"$ne":"closed"') || slaPipeline.includes('"$ne":["$status","closed"]');
+    expect(excludesClosed).toBe(true);
 
     expect(result.sla).toEqual({ breached: 3, atRisk: 4, evaluated: 12, slaHours: 24 });
   });
