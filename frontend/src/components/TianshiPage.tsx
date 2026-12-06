@@ -942,13 +942,13 @@ export const TianshiPage: React.FC = () => {
               {almanac ? (
                 <TodayPanel almanac={almanac} isToday={isToday} onOpenStage={() => setTab('sky')} />
               ) : (
-                <TianshiSheet className="px-5 py-5">
+                <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
                   <StudioLoadingState text="正在读取今日天象…" minHeightClassName="min-h-[160px]" />
                 </TianshiSheet>
               )}
 
               {masteryHistory && masteryHistory.length > 0 && (
-                <TianshiSheet className="px-5 py-5">
+                <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
                   <div className="flex items-baseline justify-between gap-2">
                     <p className={tianshiLabelClassName}>我的误解</p>
                     <span className={cn('text-[11px] text-slate-400', tianshiNumeralClassName)}>
@@ -978,7 +978,7 @@ export const TianshiPage: React.FC = () => {
                 </TianshiSheet>
               )}
 
-              <TianshiSheet className="px-5 py-5">
+              <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
                 <p className={tianshiLabelClassName}>怎么读这份诊断</p>
                 <dl className="mt-3 space-y-3 text-[11px] leading-5 text-slate-600">
                   <div>
@@ -1006,7 +1006,7 @@ export const TianshiPage: React.FC = () => {
                 </p>
               </TianshiSheet>
 
-              <TianshiSheet className="px-5 py-5">
+              <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
                 <p className={tianshiLabelClassName}>小提示</p>
                 <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600">
                   <li className="flex items-start gap-1.5">
