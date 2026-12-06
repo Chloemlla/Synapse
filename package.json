@@ -128,7 +128,7 @@
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
     "mysql2": "^3.26.0",
-    "openai": "^7.66.0",
+    "openai": "^7.69.0",
     "proxy-addr": "^2.0.8",
     "qrcode": "^1.5.4",
     "react-syntax-highlighter": "^16.1.2",
