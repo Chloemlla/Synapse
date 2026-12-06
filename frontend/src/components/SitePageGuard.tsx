@@ -20,13 +20,17 @@ import { InfoPanel, InfoQueryShell, studioPrimaryButtonClassName } from './studi
 export const SitePageGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const { visiblePaths, registryPaths } = usePageAccess();
+  const { visiblePaths, registryPaths, disabledPaths } = usePageAccess();
 
   if (!user || !registryPaths || !visiblePaths) return <>{children}</>;
 
   const matched = registryPaths.filter((path) => pathname === path || pathname.startsWith(`${path}/`));
   if (matched.length === 0) return <>{children}</>;
   if (matched.some((path) => visiblePaths.includes(path))) return <>{children}</>;
+
+  // 「整页下线」与「没授权给这个账号」是两回事：前者谁都没有（超管除外），
+  // 后者找管理员开一下就能用。分开说，用户才知道下一步该做什么。
+  const offline = matched.some((path) => disabledPaths.includes(path));
 
   return (
     <InfoQueryShell>
@@ -35,9 +39,13 @@ export const SitePageGuard: React.FC<{ children: React.ReactNode }> = ({ childre
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-white/80 text-amber-700">
             <FaLock className="h-5 w-5" aria-hidden />
           </div>
-          <h1 className="mt-5 text-xl font-semibold text-slate-900">这个页面当前没有开给这个账号</h1>
+          <h1 className="mt-5 text-xl font-semibold text-slate-900">
+            {offline ? '这个功能已暂停对外开放' : '这个页面当前没有开给这个账号'}
+          </h1>
           <p className="mt-2 break-words text-sm leading-6 text-slate-600">
-            可能是页面被管理员暂时下线，或者还没有授予当前角色。需要的话请联系管理员开通。
+            {offline
+              ? '管理员暂时下线了这个页面，稍后再来或联系管理员了解恢复时间。'
+              : '还没有授予当前角色这个页面，需要的话请联系管理员开通。'}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <Link to="/" className={studioPrimaryButtonClassName}>

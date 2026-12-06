@@ -36,6 +36,12 @@ router.get("/me", pageAccessLimiter, authenticateToken, async (req: Request, res
       // 登记表里全部受管路径：前端据此判断「这个入口受不受管」，未登记的入口保持原行为。
       registryPaths: SITE_PAGES.map((page) => page.path),
       disabled: user.role === "superadmin" ? [] : config.disabled,
+      // 下线的页面路径：前端守卫要区分「整页下线」与「没授权给这个账号」，
+      // 又不该在浏览器里再复制一份登记表，所以由服务端算好一起下发。
+      disabledPaths:
+        user.role === "superadmin"
+          ? []
+          : SITE_PAGES.filter((page) => config.disabled.includes(page.key)).map((page) => page.path),
       version: config.updatedAt ?? "default",
     });
   } catch {

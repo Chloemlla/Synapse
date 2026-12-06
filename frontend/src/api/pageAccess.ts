@@ -20,6 +20,8 @@ export interface PageAccessMe {
   registryPaths: string[];
   /** 已下线页面 key（超管恒为空——他们要看得到才能恢复）。 */
   disabled: string[];
+  /** 已下线页面路径：与 `disabled` 对应，供深链守卫区分「下线」与「未授权」。 */
+  disabledPaths: string[];
   version: string;
 }
 

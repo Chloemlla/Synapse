@@ -55,6 +55,8 @@ export interface UsePageAccessResult {
   registryPaths: readonly string[] | undefined;
   /** 已下线的页面 key（超管为空）。 */
   disabled: readonly string[];
+  /** 已下线的页面路径（与 `disabled` 对应）。 */
+  disabledPaths: readonly string[];
   isSuperAdmin: boolean;
   /** 重新拉取（改完配置后让导航立刻跟上）。 */
   refresh: () => Promise<void>;
@@ -112,6 +114,7 @@ export function usePageAccess(): UsePageAccessResult {
     visiblePaths: visible?.paths,
     registryPaths: visible?.registryPaths,
     disabled: visible?.disabled ?? [],
+    disabledPaths: visible?.disabledPaths ?? [],
     isSuperAdmin: visible?.isSuperAdmin ?? user?.role === 'superadmin',
     refresh,
   };
