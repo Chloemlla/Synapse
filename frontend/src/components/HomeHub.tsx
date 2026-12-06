@@ -16,6 +16,7 @@ import { usePageAccess } from '@/hooks/usePageAccess';
 import { isAdminRole, isSuperAdmin } from '@/utils/rbac';
 import { cn } from '@/utils/cn';
 import { readRecentFeature } from '@/utils/recentFeature';
+import { useBrand } from '@/utils/brand';
 import {
   studioAccentBlobBlueClassName,
   studioAccentBlobSkyClassName,
@@ -86,6 +87,8 @@ const FeatureGroup: React.FC<{ group: NavGroup; items: NavLink[] }> = ({ group, 
  */
 const HomeHubComponent: React.FC = () => {
   const { user } = useAuth();
+  // 品牌跟随服务端下发：匿名/普通用户是「数理天工」，管理角色默认 Synapse，首页不能写死。
+  const brand = useBrand();
   const { visiblePaths: visibleSitePaths, registryPaths: registrySitePaths } = usePageAccess();
   const visibilityContext = useMemo(
     () => ({
@@ -131,7 +134,7 @@ const HomeHubComponent: React.FC = () => {
             <div className='max-w-2xl min-w-0'>
               <div className={studioEyebrowAccentPillClassName}>
                 <FaHome aria-hidden='true' />
-                Synapse Platform
+                {brand.name}
               </div>
               <h1
                 className='mt-4 text-[2rem] font-semibold leading-[1.05] text-slate-900 sm:text-5xl sm:leading-tight'
@@ -140,7 +143,7 @@ const HomeHubComponent: React.FC = () => {
                 综合服务平台
               </h1>
               <p className='mt-3 max-w-xl text-[13px] leading-6 text-slate-600 sm:text-base sm:leading-7'>
-                Synapse 提供语音合成、文本翻译、资源商店、效率工具与信息查询等一体化服务，
+                {brand.name} 提供语音合成、文本翻译、资源商店、效率工具与信息查询等一体化服务，
                 助您高效完成各项任务。请选择下方模块开始使用。
               </p>
             </div>
