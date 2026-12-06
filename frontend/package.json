@@ -44,7 +44,7 @@
     "crypto-js": "^4.2.0",
     "date-fns": "^4.4.0",
     "docx": "^9.16.2",
-    "dompurify": "^3.5.0",
+    "dompurify": "^3.5.1",
     "framer-motion": "^14.14.0",
     "html2canvas": "^1.4.1",
     "idb": "^8.0.4",
