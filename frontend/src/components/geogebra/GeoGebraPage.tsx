@@ -38,6 +38,12 @@ import GeoGebraSharePanel from "./GeoGebraSharePanel";
 import GeoGebraTabBar from "./GeoGebraTabBar";
 import { resolveGeoGebraWorkbenchTab, type GeoGebraWorkbenchTabId } from "./workbenchTabs";
 import {
+  CANVAS_MODES,
+  DEFAULT_CODE,
+  STARTER_SNIPPETS,
+  type GeoGebraStarterSnippet,
+} from "./starterSnippets";
+import {
   createLocalGeoGebraProject,
   createLocalGeoGebraVersion,
   readLocalGeoGebraProjects,
@@ -60,20 +66,6 @@ import type { GeoGebraLocalProject, GeoGebraLocalVersion, GeoGebraProject } from
 
 type LogEntry = { id: string; message: string; tone: "info" | "success" | "warning" | "error"; at: string };
 type ConfirmAction = { title: string; message: string; action: () => void } | null;
-
-const STARTER_SNIPPETS = [
-  { title: "矩形与圆", mode: "geometry" as GeoGebraMode, code: "A = (0, 0)\nB = (3, 0)\nC = (3, 4)\nD = (0, 4)\npoly = Polygon(A, B, C, D)\ncircle = Circle(A, 2)\nlabel = Text(\"矩形与圆\", (0, 5))\n" },
-  { title: "三角形中线", mode: "geometry" as GeoGebraMode, code: "A = (-3, 0)\nB = (3, 0)\nC = (1, 4)\ntriangle = Polygon(A, B, C)\nM = Midpoint(B, C)\nmedian = Segment(A, M)\n" },
-  { title: "函数与切线", mode: "graphing" as GeoGebraMode, code: "f(x) = 0.2x^3 - x\nA = (1.5, f(1.5))\ntangent = Tangent(A, f)\npoint = Point(f)\n" },
-  { title: "平移与旋转", mode: "geometry" as GeoGebraMode, code: "A = (0, 0)\nB = (2, 1)\nC = (1, 3)\npoly = Polygon(A, B, C)\nshifted = Translate(poly, (3, 1))\nrotated = Rotate(poly, 45°, A)\n" },
-];
-const CANVAS_MODES: Array<{ id: GeoGebraMode; label: string; description: string }> = [
-  { id: "geometry", label: "平面几何", description: "适合点、线、多边形和圆的构造。" },
-  { id: "3d", label: "立体几何", description: "适合空间关系与三维图形观察。" },
-  { id: "graphing", label: "函数图形", description: "适合函数、曲线和参数变化。" },
-  { id: "classic", label: "综合工作台", description: "适合混合几何与函数探索。" },
-];
-const DEFAULT_CODE = STARTER_SNIPPETS[0].code;
 
 type RunSummary = {
   success: boolean;
@@ -372,17 +364,20 @@ export default function GeoGebraPage() {
   }, [pushLog]);
 
   const handlePointsMoved = useCallback((names: string[]) => {
-    driftBaselineRef.current ??= currentCode;
-    setCanvasMovedNames((previous) => [...new Set([...previous, ...names])]);
-    setSelectedMovedNames((previous) => [...new Set([...previous, ...names])]);
+    // 只有自由点能写回脚本（readFreePoints 按 isIndependent && isMoveable 过滤）。
+    // 路径上的点（如示例里的 Point(f)）拖动后也能落到这里，但它不能被重定义成坐标，
+    // 若把它记进「画布调整」，用户点「保存所选点位」只会得到「所选点位暂时无法读取」的死路。
     const points = appletRef.current?.readFreePoints(names) ?? [];
-    if (points.length) {
-      setMovedPointStates((previous) => {
-        const merged = new Map(previous.map((point) => [point.name, point]));
-        for (const point of points) merged.set(point.name, point);
-        return [...merged.values()];
-      });
-    }
+    if (!points.length) return;
+    const freeNames = points.map((point) => point.name);
+    driftBaselineRef.current ??= currentCode;
+    setCanvasMovedNames((previous) => [...new Set([...previous, ...freeNames])]);
+    setSelectedMovedNames((previous) => [...new Set([...previous, ...freeNames])]);
+    setMovedPointStates((previous) => {
+      const merged = new Map(previous.map((point) => [point.name, point]));
+      for (const point of points) merged.set(point.name, point);
+      return [...merged.values()];
+    });
     setNotice("画布上的点位已调整，可选择要保留的变化。");
   }, [currentCode]);
 
@@ -464,7 +459,7 @@ export default function GeoGebraPage() {
     });
   };
 
-  const applySnippet = (snippet: (typeof STARTER_SNIPPETS)[number]) => {
+  const applySnippet = (snippet: GeoGebraStarterSnippet) => {
     if (!currentProject) return;
     updateProject((project) => ({ ...project, code: snippet.code, canvasMode: snippet.mode, updatedAt: new Date().toISOString() }));
     setCanvasMovedNames([]);
@@ -477,7 +472,7 @@ export default function GeoGebraPage() {
     setNotice(`已载入示例：${snippet.title}`);
   };
 
-  const handleLoadSnippet = (snippet: (typeof STARTER_SNIPPETS)[number]) => {
+  const handleLoadSnippet = (snippet: GeoGebraStarterSnippet) => {
     if (!currentProject || !currentProject.code.trim() || currentProject.code === snippet.code) {
       applySnippet(snippet);
       return;

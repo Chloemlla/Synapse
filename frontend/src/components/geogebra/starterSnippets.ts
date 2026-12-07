@@ -1,0 +1,40 @@
+import type { GeoGebraMode } from "./script";
+
+export type GeoGebraStarterSnippet = {
+  title: string;
+  mode: GeoGebraMode;
+  code: string;
+};
+
+/**
+ * 工作台的内置示例。
+ *
+ * ⚠️ 示例里的命令必须按画布模式挑：GeoGebra 的「函数图形」用的是精简版图形计算器，
+ * 命令集比完整版小。实测（deployggb.js + appName:"graphing"，2026-12-08）：
+ *
+ *   f(x) = 0.2x^3 - x            → true
+ *   A = (1.5, f(1.5))            → true
+ *   tangent = Tangent(A, f)      → false   ← 图形计算器没有 Tangent 命令
+ *   point = Point(f)             → true
+ *
+ * 同样四行在 classic / geometry / 3d 模式下全部为 true，说明失败的是模式而不是语法。
+ * 所以「函数与切线」保留在函数图形模式，改用「过 A 点、斜率为 f'(1.5) 的直线」等价表达切线
+ * （Line + 导数撇号表达式在图形计算器里都可用，实测 true）。
+ * 换命令前先在对应模式里跑一遍，否则表现为「画布少了一条线」这种没有任何报错的静默失败。
+ */
+export const STARTER_SNIPPETS: GeoGebraStarterSnippet[] = [
+  { title: "矩形与圆", mode: "geometry", code: "A = (0, 0)\nB = (3, 0)\nC = (3, 4)\nD = (0, 4)\npoly = Polygon(A, B, C, D)\ncircle = Circle(A, 2)\nlabel = Text(\"矩形与圆\", (0, 5))\n" },
+  { title: "三角形中线", mode: "geometry", code: "A = (-3, 0)\nB = (3, 0)\nC = (1, 4)\ntriangle = Polygon(A, B, C)\nM = Midpoint(B, C)\nmedian = Segment(A, M)\n" },
+  // 图形计算器没有 Tangent 命令（见上方说明），切线用过 A、斜率 f'(1.5) 的直线表达。
+  { title: "函数与切线", mode: "graphing", code: "f(x) = 0.2x^3 - x\nA = (1.5, f(1.5))\ntangent = Line(A, A + (1, f'(1.5)))\npoint = Point(f)\n" },
+  { title: "平移与旋转", mode: "geometry", code: "A = (0, 0)\nB = (2, 1)\nC = (1, 3)\npoly = Polygon(A, B, C)\nshifted = Translate(poly, (3, 1))\nrotated = Rotate(poly, 45°, A)\n" },
+];
+
+export const CANVAS_MODES: Array<{ id: GeoGebraMode; label: string; description: string }> = [
+  { id: "geometry", label: "平面几何", description: "适合点、线、多边形和圆的构造。" },
+  { id: "3d", label: "立体几何", description: "适合空间关系与三维图形观察。" },
+  { id: "graphing", label: "函数图形", description: "适合函数、曲线和参数变化。" },
+  { id: "classic", label: "综合工作台", description: "适合混合几何与函数探索。" },
+];
+
+export const DEFAULT_CODE = STARTER_SNIPPETS[0].code;
