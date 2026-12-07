@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Synapse B 站登录态同步</title>
+    <style>
+      /* 与 Synapse studioTheme 一致的中性 slate 色板；不引任何外部资源，扩展 CSP 下零请求。 */
+      :root {
+        color-scheme: light;
+        --slate-50: #f8fafc;
+        --slate-100: #f1f5f9;
+        --slate-200: #e2e8f0;
+        --slate-400: #94a3b8;
+        --slate-500: #64748b;
+        --slate-700: #334155;
+        --slate-900: #0f172a;
+        --sky-700: #0369a1;
+        --emerald-700: #047857;
+        --rose-700: #be123c;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        width: 340px;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: var(--slate-50);
+        color: var(--slate-700);
+        font-size: 13px;
+      }
+      header {
+        padding: 14px 16px 12px;
+        border-bottom: 1px solid var(--slate-200);
+        background: #fff;
+      }
+      header p {
+        margin: 0 0 2px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--slate-400);
+        font-weight: 600;
+      }
+      header h1 { margin: 0; font-size: 15px; color: var(--slate-900); font-weight: 600; }
+      main { padding: 14px 16px 16px; display: grid; gap: 10px; }
+      .card {
+        border: 1px solid var(--slate-200);
+        border-radius: 14px;
+        background: #fff;
+        padding: 10px 12px;
+      }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .muted { color: var(--slate-500); font-size: 12px; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--slate-500); }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 999px;
+        border: 1px solid var(--slate-200);
+        background: var(--slate-50);
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--slate-500);
+      }
+      button {
+        width: 100%;
+        min-height: 38px;
+        border-radius: 12px;
+        border: 1px solid var(--slate-200);
+        background: #fff;
+        color: var(--slate-700);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+      button:hover:not(:disabled) { background: var(--slate-100); }
+      button:disabled { opacity: 0.55; cursor: not-allowed; }
+      button.primary {
+        background: var(--slate-900);
+        border-color: var(--slate-900);
+        color: #fff;
+      }
+      button.primary:hover:not(:disabled) { background: #1e293b; }
+      button.danger { color: var(--rose-700); border-color: #fecdd3; background: #fff1f2; }
+      .status { min-height: 18px; font-size: 12px; line-height: 1.5; }
+      .status[data-tone="error"] { color: var(--rose-700); }
+      .status[data-tone="success"] { color: var(--emerald-700); }
+      .status[data-tone="info"] { color: var(--sky-700); }
+      .hidden { display: none !important; }
+      ol { margin: 6px 0 0; padding-left: 16px; color: var(--slate-500); font-size: 12px; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p>Synapse</p>
+      <h1>B 站登录态同步</h1>
+    </header>
+    <main>
+      <div class="card">
+        <div class="row">
+          <span class="muted">当前设备</span>
+          <span class="badge" id="device-label">读取中…</span>
+        </div>
+        <div class="row" style="margin-top: 8px">
+          <span class="muted">账号</span>
+          <span id="account" class="muted">未授权</span>
+        </div>
+      </div>
+
+      <!-- 未授权 -->
+      <section id="unauthorized" class="card hidden">
+        <p class="muted" style="margin: 0 0 10px">
+          先用 Synapse 账号授权。授权后本浏览器会作为一台「同步设备」出现在 Synapse 的设备列表里，可随时踢出。
+        </p>
+        <button type="button" class="primary" id="auth-button">通过 Synapse 账号授权登录</button>
+      </section>
+
+      <!-- 已授权 -->
+      <section id="authorized" class="hidden" style="display: grid; gap: 8px">
+        <button type="button" class="primary" id="inject-button">一键注入 B 站登录态</button>
+        <button type="button" id="push-button">提取并同步至 Synapse</button>
+        <button type="button" class="danger" id="logout-button">退出并清理本地痕迹</button>
+        <ol>
+          <li>主设备（已登录 B 站）用「提取并同步」上传。</li>
+          <li>新设备用「一键注入」覆盖本机 Cookie。</li>
+        </ol>
+      </section>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="mono" id="config-warning" class="hidden"></p>
+    </main>
+    <script src="config.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

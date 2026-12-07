@@ -968,6 +968,12 @@ const LIMITER_DEFINITIONS = {
     max: 12,
     message: "Bilibili 凭据上报过于频繁，请稍后再试",
   },
+  bilibiliCookieSync: {
+    profile: "authRead",
+    category: "auth",
+    max: 120,
+    message: "B 站登录态同步请求过于频繁，请稍后再试",
+  },
   lumen: {
     profile: "standard",
     category: "public-api",
@@ -1194,6 +1200,7 @@ export const integrityLimiter = limiterFromDefinition("integrity");
 export const nexaiSecurityLimiter = limiterFromDefinition("nexaisecurity");
 export const bilibiliSyncLimiter = limiterFromDefinition("bilibiliSync");
 export const bilibiliReportLimiter = limiterFromDefinition("bilibiliReport");
+export const bilibiliCookieSyncLimiter = limiterFromDefinition("bilibiliCookieSync");
 export const lumenLimiter = limiterFromDefinition("lumen");
 export const crashSdkLimiter = limiterFromDefinition("crashSdk");
 export const qqGuardLimiter = limiterFromDefinition("qqGuard");

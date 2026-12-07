@@ -41,6 +41,10 @@ export const KL = {
   // 客户端遥测里可溯源的 IP / 设备标识密封值：与其它用途相互独立，
   // 轮换或撤回这一把不会影响任何签名/卡密/取证数据。
   CLIENT_TELEMETRY_IDENTITY: "client-telemetry-identity",
+  // 跨设备 B 站登录态同步：Cookie 载荷的 AES-256-GCM 子密钥与「拉取响应」防重放签名密钥。
+  // 两把用途分开：签名密钥会出现在边缘/客户端校验路径上，不该与能解密的密钥同源复用。
+  BILIBILI_COOKIE_SYNC: "bilibili-cookie-sync",
+  BILIBILI_COOKIE_SYNC_SIGN: "bilibili-cookie-sync-sign",
 } as const;
 
 export type KeyLabel = (typeof KL)[keyof typeof KL];

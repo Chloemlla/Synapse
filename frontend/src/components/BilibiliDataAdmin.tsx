@@ -30,6 +30,7 @@ import {
 } from './studioTheme';
 import { StudioModal, StudioModalDangerButton, StudioModalHeader } from './studioFeedback';
 import { secureFetch } from '@/api/secureFetch';
+import BilibiliSyncDeviceStatsPanel from './BilibiliSyncDeviceStatsPanel';
 
 type BilibiliTab = 'reports' | 'accounts';
 
@@ -428,6 +429,8 @@ const BilibiliDataAdmin: React.FC = () => {
           </button>
         }
       />
+
+      <BilibiliSyncDeviceStatsPanel />
 
       {!isAdmin && (
         <InfoPanel>

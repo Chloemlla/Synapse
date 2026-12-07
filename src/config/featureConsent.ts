@@ -66,6 +66,7 @@ export const FEATURE_CONSENT_KEYS = [
   "geogebra-ai",
   "pixel-tasks",
   "tianshi-ai",
+  "bilibili-cookie-sync",
 ] as const;
 export type FeatureConsentKey = (typeof FEATURE_CONSENT_KEYS)[number];
 
@@ -203,6 +204,15 @@ export const FEATURE_CONSENT_REQUIREMENTS: Record<FeatureConsentKey, FeatureCons
     agreements: ["terms", "specific-terms"],
     rationale: "提交任务时，你录入的账号邮箱、密码、辅助邮箱与 2FA 秘钥会实时传给外部折扣链接服务完成提取与绑卡；服务条款说明你需为账号授权负责，服务专项条款说明这一外部处理。",
     message: "把账号交给外部折扣链接服务处理前，需要先同意服务条款与服务专项条款；请确认这些账号是你本人或你已获授权管理的。",
+  },
+  "bilibili-cookie-sync": {
+    key: "bilibili-cookie-sync",
+    label: "B 站登录态跨设备同步",
+    category: "account-credential",
+    agreements: ["terms", "specific-terms"],
+    rationale:
+      "同步的是你本人的 B 站登录凭据：服务端加密保存，并只在你授权的浏览器扩展里解密注入。服务条款说明账号与凭据由你本人负责保管，服务专项条款说明这项同步能力的边界（不代为操作、不外借给第三方）。路由：/api/bilibili-cookie-sync",
+    message: "上传或拉取 B 站登录态前，需要先同意服务条款与服务专项条款；请确认这是你本人的 B 站账号。",
   },
   "tianshi-ai": {
     key: "tianshi-ai",

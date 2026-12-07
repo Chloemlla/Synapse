@@ -80,6 +80,7 @@ export const FRONTEND_SPA_ROUTE_PATHS = [
   "/articles",
   "/auth/linuxdo/callback",
   "/auth/provider/bind",
+  "/bilibili-sync",
   "/campus-emergency",
   "/captcha-verify",
   "/case-converter",

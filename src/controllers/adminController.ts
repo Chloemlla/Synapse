@@ -105,6 +105,11 @@ const ENV_READ_WHITELIST: string[] = [
   "MEDIA_TOOL_PROXY",
   "MEDIA_TOOL_BILI_API_FALLBACK",
   "MEDIA_TOOL_DOWNLOAD_DIR",
+  // B 站登录态同步扩展：下载接口按这三个键实时拼装安装包（缺任一必填项 → 503）。
+  // 不在白名单里时前端 env-manager「B 站登录态同步扩展」分区恒显未配置。
+  "BILIBILI_EXTENSION_PUBLIC_KEY",
+  "BILIBILI_EXTENSION_CLIENT_ID",
+  "BILIBILI_EXTENSION_BASE_URL",
 ];
 
 // G4-06: 禁止通过运行时 envs 接口改写的键，清单见 config/protectedEnvKeys.ts。

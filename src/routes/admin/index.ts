@@ -12,6 +12,7 @@ import { requireAdminSecuritySession } from "../../middleware/adminSecurityGate"
 import { wsService } from "../../services/wsService";
 import accountRiskRouter from "./accountRisk";
 import adminScopeRouter from "./adminScope";
+import bilibiliCookieSyncAdminRouter from "./bilibiliCookieSyncAdmin";
 import bilibiliCredentialsRouter from "./bilibiliCredentials";
 import broadcastRouter from "./broadcast";
 import clientErrorsRouter from "./clientErrors";
@@ -125,6 +126,8 @@ router.use(pixelAdminRouter);
 router.use(mobileTokensRouter);
 // Bilibili 凭据解密查看（超管 + 安全会话 + 审计只留计数，见 routes/admin/bilibiliCredentials.ts）。
 router.use(bilibiliCredentialsRouter);
+// 跨设备同步设备统计（脱敏元数据；页面授权 bilibili-data 覆盖 /api/admin/bilibili-cookie-sync）。
+router.use(bilibiliCookieSyncAdminRouter);
 // 管理总览的系统级汇总（跨集合计数；默认仅超管，页面授权里可单独放开）。
 router.use(overviewRouter);
 router.use(policyConsentsRouter);

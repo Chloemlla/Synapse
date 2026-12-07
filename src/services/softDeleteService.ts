@@ -161,6 +161,9 @@ export const SOFT_DELETE_MANAGED_COLLECTIONS: readonly string[] = [
   "workspaces",
   "translation_logs",
   "bilibili_sync",
+  // 跨设备登录态同步：devices 走 status=revoked 软删；vault 走 deletedAt 软删。
+  "bilibili_cookie_vaults",
+  "bilibili_sync_devices",
   "nexai_sync",
 ];
 

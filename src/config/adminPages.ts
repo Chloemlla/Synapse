@@ -111,7 +111,7 @@ export const ADMIN_PAGES: readonly AdminPageDefinition[] = [
   { key: "announcement", label: "公告管理", apiPrefixes: [] },
   { key: "librechat", label: "LibreChat 管理", apiPrefixes: [] },
   { key: "bilibili-sync", label: "PiliPlus 设置同步", apiPrefixes: [] },
-  { key: "bilibili-data", label: "B 站凭据与设备", apiPrefixes: [] },
+  { key: "bilibili-data", label: "B 站凭据与设备", apiPrefixes: ["/api/admin/bilibili-cookie-sync"] },
   { key: "store", label: "资源商店", apiPrefixes: [] },
   { key: "logshare", label: "日志分享", apiPrefixes: [] },
   { key: "env", label: "运行时配置", apiPrefixes: ["/api/admin/cdict-upstream"] },

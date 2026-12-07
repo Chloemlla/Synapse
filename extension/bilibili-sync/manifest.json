@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Synapse B 站登录态同步",
+  "version": "1.0.0",
+  "description": "在本人浏览器之间同步 B 站登录态；Cookie 由 Synapse 加密托管，只在你授权的设备上解密注入。",
+  "minimum_chrome_version": "116",
+  "permissions": ["cookies", "storage", "identity", "tabs", "alarms"],
+  "host_permissions": ["*://*.bilibili.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Synapse B 站登录态同步",
+    "default_popup": "popup.html"
+  }
+}

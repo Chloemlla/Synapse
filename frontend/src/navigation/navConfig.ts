@@ -8,6 +8,7 @@ import {
   FaChartLine,
   FaComments,
   FaCoins,
+  FaCookieBite,
   FaDatabase,
   FaDollarSign,
   FaDownload,
@@ -170,6 +171,7 @@ export function getRootNavGroups(ctx: NavVisibilityContext): NavGroup[] {
           },
           { title: '图片上传', url: '/image-upload', icon: FaImage as IconType },
           { title: 'GeoGebra 工作台', url: '/geogebra', icon: FaProjectDiagram as IconType },
+          { title: 'B 站登录态同步', url: '/bilibili-sync', icon: FaCookieBite as IconType },
           { title: 'Pixel 自助折扣', url: '/pixel', icon: FaLink as IconType },
           {
             title: '公共短链',

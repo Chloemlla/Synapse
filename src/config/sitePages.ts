@@ -42,6 +42,8 @@ export const SITE_PAGES: readonly SitePageDefinition[] = [
   { key: "image-upload", label: "图片上传", path: "/image-upload", defaultRoles: ["user", "admin"], apiPrefixes: ["/api/ipfs", "/api/image-data"], group: "工具" },
   { key: "geogebra", label: "GeoGebra 工作台", path: "/geogebra", defaultRoles: ["user", "admin"], apiPrefixes: ["/api/geogebra"], group: "工具" },
   { key: "pixel", label: "Pixel 自助折扣", path: "/pixel", defaultRoles: ["user", "admin"], apiPrefixes: ["/api/pixel"], group: "工具" },
+  // B 站登录态同步：接口只服务本页与配套扩展，整段前缀参与页面下线/授权判定。
+  { key: "bilibili-sync", label: "B 站登录态同步", path: "/bilibili-sync", defaultRoles: ["user", "admin"], apiPrefixes: ["/api/bilibili-cookie-sync"], group: "工具" },
   { key: "shortlink", label: "公共短链", path: "/public-shortlink", defaultRoles: ["admin"], apiPrefixes: [], group: "工具" },
   { key: "case-converter", label: "大小写转换", path: "/case-converter", defaultRoles: ["user", "admin"], apiPrefixes: [], group: "工具" },
   { key: "word-count", label: "字数统计", path: "/word-count", defaultRoles: ["user", "admin"], apiPrefixes: [], group: "工具" },

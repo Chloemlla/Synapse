@@ -566,6 +566,8 @@ export const USER_CASCADE_COLLECTIONS: ReadonlyArray<{ collection: string; field
   { collection: "api_key_billing_events", field: "userId" },
   { collection: "bilibili_account_bindings", field: "userId" },
   { collection: "bilibili_sync", field: "userId" },
+  { collection: "bilibili_cookie_vaults", field: "userId" },
+  { collection: "bilibili_sync_devices", field: "userId" },
   { collection: "nexai_sync", field: "userId" },
   { collection: "nexai_sync_v2_records", field: "userId" },
   { collection: "collaboration_sessions", field: "userId" },

@@ -253,6 +253,9 @@ COPY --from=backend-builder /app/scripts/migrations/backfill-lumen-ttl.js ./scri
 COPY --from=backend-builder /app/scripts/migrations/backfill-mobile-token-lineage.js ./scripts/migrations/backfill-mobile-token-lineage.js
 # 前端由后端 Express 提供：frontend/dist 命中 registerStaticRoutes 的候选路径。
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+# 浏览器扩展源码：下载接口（/api/bilibili-cookie-sync/extension/download）在请求时
+# 读取 extension/bilibili-sync/ 并注入部署方配置打包成 zip，因此运行镜像必须带上它。
+COPY extension ./extension
 COPY --from=backend-builder /app/scripts/verify-build-info.mjs ./scripts/verify-build-info.mjs
 
 # 非 root 用户运行

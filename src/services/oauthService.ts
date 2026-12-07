@@ -22,6 +22,7 @@ import { stripTrailingSlashes } from "../utils/urlString";
 import { type User, UserStorage } from "../utils/userStorage";
 import { createAuthSession, revokeAuthSessionsByOauthTokenIds, type AuthSessionMetadata } from "./authSessionService";
 import { signIdToken } from "./oidcService";
+import { bilibiliCookieSyncScopeDefinition, bilibiliSyncScopeDefinition } from "./oauthUtilityScopes";
 
 const CLIENT_ID_PREFIX = "syn_client_";
 const CLIENT_SECRET_PREFIX = "syn_secret_";
@@ -199,19 +200,11 @@ const apiScopeDefinitions: OAuthScopeDefinition[] = API_KEY_PERMISSION_DEFINITIO
   costCredits: permission.costCredits,
 }));
 
-const bilibiliSyncScopeDefinition: OAuthScopeDefinition = {
-  key: PILIPLUS_SYNC_SCOPE,
-  label: "PiliPlus 设置同步",
-  description: "读取和更新当前账号绑定的 PiliPlus 搜索记录与安全设置。",
-  category: "utility",
-  endpoints: ["/api/bilibili-sync/*"],
-  identityScope: false,
-};
-
 export const OAUTH_SCOPE_DEFINITIONS: OAuthScopeDefinition[] = [
   ...identityScopeDefinitions,
   ...apiScopeDefinitions,
   bilibiliSyncScopeDefinition,
+  bilibiliCookieSyncScopeDefinition,
 ];
 
 const scopeDefinitionMap = new Map(OAUTH_SCOPE_DEFINITIONS.map((scope) => [scope.key, scope]));

@@ -124,6 +124,8 @@ const EXPLICIT_TARGETS: ExportSpec[] = [
   { id: "invitations", label: "工作区邀请", collection: "invitations", ownerField: "__email:inviteeEmail", limit: 100, support: "full" },
   { id: "registration-invites", label: "注册邀请码", collection: "registration_invites", ownerField: "userId", limit: 100, support: "full" },
   { id: "bilibili-account-bindings", label: "B 站账号绑定", collection: "bilibili_account_bindings", ownerField: "userId", limit: 20, support: "partial", note: "凭据密文已脱敏" },
+  { id: "bilibili-cookie-vault", label: "B 站登录态云端副本", collection: "bilibili_cookie_vaults", ownerField: "userId", limit: 1, support: "partial", note: "只导出摘要与状态，Cookie 密文不进入导出包" },
+  { id: "bilibili-sync-devices", label: "B 站同步设备", collection: "bilibili_sync_devices", ownerField: "userId", limit: 50, support: "full" },
   { id: "user-preferences", label: "个人偏好", collection: "user_preferences", ownerField: "userId", limit: 5, support: "full" },
   { id: "security-events", label: "安全事件", collection: "security_events", ownerField: "userId", limit: 300, support: "full" },
   { id: "oauth-grants", label: "OAuth 授权", collection: "oauth_grants", ownerField: "userId", limit: 100, support: "partial" },

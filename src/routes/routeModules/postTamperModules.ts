@@ -17,6 +17,7 @@ import {
 import logger from "../../utils/logger";
 import antaRoutes from "../antaRoutes";
 import bilibiliCookieReportRoutes from "../bilibiliCookieReportRoutes";
+import bilibiliCookieSyncRoutes from "../bilibiliCookieSyncRoutes";
 import bilibiliSyncRoutes from "../bilibiliSyncRoutes";
 import cdictRoutes from "../cdictRoutes";
 import cdkRoutes from "../cdkRoutes";
@@ -641,6 +642,24 @@ export const postTamperRouteModules: RouteModule[] = [
       mode: "router",
       limiters: ["bilibiliSyncLimiter"],
       note: "All Bilibili binding and sync operations share the authenticated sync limiter.",
+    },
+  },
+  {
+    name: "bilibili-cookie-sync-routes",
+    path: "/api/bilibili-cookie-sync",
+    router: bilibiliCookieSyncRoutes,
+    requiresAuth: true,
+    rateLimited: true,
+    isPublic: false,
+    authPolicy: {
+      mode: "router",
+      handlers: ["oauthTokenAuth", "authenticateToken", "requireSecuritySession"],
+      note: "Browser sessions use the HttpOnly JWT; the companion extension uses a scoped OAuth access token (bilibili-cookie-sync). Revoking a device and destroying the vault additionally require the site-wide security session.",
+    },
+    rateLimitPolicy: {
+      mode: "router",
+      limiters: ["bilibiliCookieSyncLimiter"],
+      note: "One shared auth-read limiter for the whole subtree prevents splitting quota between status polls and device heartbeats.",
     },
   },
   {
