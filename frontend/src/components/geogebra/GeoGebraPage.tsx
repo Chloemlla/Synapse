@@ -84,6 +84,19 @@ type RunSummary = {
   stopped?: boolean;
 };
 
+type RunOptions = {
+  /** 成功后是否记一份版本快照；全屏重建的自动运行不记，否则切一次全屏就多一份版本。 */
+  snapshot?: boolean;
+  /** 是否写运行日志；自动重建不写，日志只反映用户主动操作。 */
+  log?: boolean;
+  /** 成功后按这些坐标放回自由点（重建前抓到的拖动结果）。 */
+  restorePoints?: GeoGebraPointState[];
+  /** 成功后是否清空未保存的拖动记录（手动运行要清，重建要保留，用户之后还能保存）。 */
+  clearDrift?: boolean;
+  /** 自定义成功提示。 */
+  completionNotice?: string;
+};
+
 export default function GeoGebraPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -133,6 +146,15 @@ export default function GeoGebraPage() {
   // 退回 CSS 覆盖层，表现一致、只是不占系统全屏。
   const [canvasFullscreen, setCanvasFullscreen] = useState(false);
   const canvasStageRef = useRef<HTMLDivElement | null>(null);
+  // 全屏进出时整块重建画布：GeoGebra 的响应式缩放只缩不放，全屏后画布会停在旧尺寸。
+  // 令牌变化时 Applet 重新注入，注入完成后自动把当前脚本重跑一遍（见 handleAppletReady）。
+  const [canvasRevision, setCanvasRevision] = useState(0);
+  const canvasFullscreenRef = useRef(false);
+  const canvasRebuildTimerRef = useRef<number | null>(null);
+  // null = 没有待处理的重建；数组 = 重建前抓到的拖动点坐标，新画布就绪后要放回去。
+  const pendingRebuildPointsRef = useRef<GeoGebraPointState[] | null>(null);
+  const canvasMovedNamesRef = useRef<string[]>([]);
+  canvasMovedNamesRef.current = canvasMovedNames;
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [workbenchTab, setWorkbenchTab] = useState<GeoGebraWorkbenchTabId>(() => resolveGeoGebraWorkbenchTab(searchParams.get("tab")));
@@ -269,22 +291,18 @@ export default function GeoGebraPage() {
     return () => { active = false; };
   }, [openCloudProject, requestedProjectId, user?.id]);
 
-  const handleRun = useCallback(async (ignoreDrift = false, codeOverride?: string) => {
-    if (running) return;
-    if (canvasDrift && !ignoreDrift) {
-      setConfirmAction({ title: "重新运行脚本", message: "画布上的点位有尚未保存的调整。重新运行后将按脚本重新绘制。", action: () => { void runHandlerRef.current?.(true, codeOverride); } });
-      return;
-    }
-    const source = codeOverride ?? currentCode;
+  // 运行脚本的唯一实现：手动「运行脚本」与全屏重建后的自动重跑都走这里。
+  // 自动重建只关心把画布按新尺寸画回来，所以不记版本、不写日志、保留未保存的拖动记录。
+  const executeCommands = useCallback(async (source: string, options: RunOptions = {}): Promise<boolean> => {
     const runPrepared = prepareGeoGebraScript(source);
     if (runPrepared.errors.length) {
       setError(runPrepared.errors.map((item) => `第 ${item.lineNumber} 行：${item.message}`).join("\n"));
       setRunReport({ success: false, successCount: 0, errorCount: runPrepared.errors.length, duration: 0, steps: [] });
-      return;
+      return false;
     }
     if (!runPrepared.commands.length) {
       setError("请先输入脚本内容。");
-      return;
+      return false;
     }
     setError("");
     setNotice("");
@@ -292,7 +310,11 @@ export default function GeoGebraPage() {
     setProgress(0);
     const started = Date.now();
     try {
-      const report = await appletRef.current?.run(runPrepared.commands, (current, total) => setProgress(total ? Math.round(current / total * 100) : 0));
+      const report = await appletRef.current?.run(
+        runPrepared.commands,
+        (current, total) => setProgress(total ? Math.round(current / total * 100) : 0),
+        options.restorePoints,
+      );
       if (!report) throw new Error("画布暂时无法运行。");
       setRunReport({
         success: report.success,
@@ -305,29 +327,42 @@ export default function GeoGebraPage() {
       if (report.stopped) {
         setError("");
         setNotice("运行已停止。");
-        pushLog("运行已停止。", "warning");
+        if (options.log !== false) pushLog("运行已停止。", "warning");
       } else if (report.success) {
         setError("");
-        setNotice(`运行完成：${report.successCount} 条指令。`);
+        setNotice(options.completionNotice ?? `运行完成：${report.successCount} 条指令。`);
         setCanvasObjects(appletRef.current?.getObjectNames() ?? []);
-        appendSnapshot("运行脚本", "execution", source, currentProject?.canvasMode);
-        pushLog("脚本运行完成。", "success");
+        if (options.snapshot !== false) appendSnapshot("运行脚本", "execution", source, currentProject?.canvasMode);
+        if (options.log !== false) pushLog("脚本运行完成。", "success");
       } else {
         const message = `第 ${report.error?.lineNumber ?? 1} 行暂时无法运行，请检查该行内容。`;
         setError(message);
-        pushLog(message, "error");
+        if (options.log !== false) pushLog(message, "error");
       }
+      return report.success;
     } catch {
       setError("画布暂时无法运行，请重试。");
       setRunReport({ success: false, successCount: 0, errorCount: 1, duration: Date.now() - started, steps: [] });
+      return false;
     } finally {
       setRunning(false);
       setProgress(100);
-      setCanvasMovedNames([]);
-      setSelectedMovedNames([]);
-      driftBaselineRef.current = null;
+      if (options.clearDrift !== false) {
+        setCanvasMovedNames([]);
+        setSelectedMovedNames([]);
+        driftBaselineRef.current = null;
+      }
     }
-  }, [appendSnapshot, canvasDrift, currentCode, currentProject?.canvasMode, pushLog, running]);
+  }, [appendSnapshot, currentProject?.canvasMode, pushLog]);
+
+  const handleRun = useCallback(async (ignoreDrift = false, codeOverride?: string) => {
+    if (running) return;
+    if (canvasDrift && !ignoreDrift) {
+      setConfirmAction({ title: "重新运行脚本", message: "画布上的点位有尚未保存的调整。重新运行后将按脚本重新绘制。", action: () => { void runHandlerRef.current?.(true, codeOverride); } });
+      return;
+    }
+    await executeCommands(codeOverride ?? currentCode, { snapshot: true, log: true, clearDrift: true });
+  }, [canvasDrift, currentCode, executeCommands, running]);
   runHandlerRef.current = handleRun;
 
   const handleStopRun = useCallback(() => {
@@ -664,12 +699,37 @@ export default function GeoGebraPage() {
     }
   };
 
+  // 全屏切换会同时改布局并走 Fullscreen API，按钮回调与 fullscreenchange 可能各触发一次；
+  // 用一次短延时把它们收敛成一次重建，也让新布局先落到 DOM 上、注入时量到的是新尺寸。
+  const requestCanvasRebuild = useCallback(() => {
+    if (canvasRebuildTimerRef.current !== null) window.clearTimeout(canvasRebuildTimerRef.current);
+    canvasRebuildTimerRef.current = window.setTimeout(() => {
+      canvasRebuildTimerRef.current = null;
+      let points: GeoGebraPointState[] = [];
+      if (canvasMovedNamesRef.current.length) {
+        try {
+          // 重建会销毁旧 applet，拖动过的点位必须先抓在手里，就绪后再放回新画布。
+          points = appletRef.current?.readFreePoints(canvasMovedNamesRef.current) ?? [];
+        } catch {
+          points = [];
+        }
+      }
+      pendingRebuildPointsRef.current = points;
+      setCanvasRevision((value) => value + 1);
+    }, 120);
+  }, []);
+
+  useEffect(() => () => {
+    if (canvasRebuildTimerRef.current !== null) window.clearTimeout(canvasRebuildTimerRef.current);
+  }, []);
+
   // 真实全屏走 Fullscreen API（画布容器自身成为全屏元素）；不支持或调用被拒时用 CSS 覆盖层，
   // 两种情况下 `canvasFullscreen` 都驱动同一套「画布铺满屏幕」的样式。
   const applyCanvasFullscreen = async (next: boolean) => {
     const stage = canvasStageRef.current;
+    canvasFullscreenRef.current = next;
+    setCanvasFullscreen(next);
     if (next) {
-      setCanvasFullscreen(true);
       if (stage?.requestFullscreen) {
         try {
           await stage.requestFullscreen();
@@ -677,28 +737,49 @@ export default function GeoGebraPage() {
           // 用户拒绝或浏览器策略限制：保留覆盖层模式，画布同样是全屏铺满。
         }
       }
-      return;
-    }
-    setCanvasFullscreen(false);
-    if (document.fullscreenElement) {
+    } else if (document.fullscreenElement) {
       try {
         await document.exitFullscreen();
       } catch {
         // 退出失败时状态已经复位，覆盖层已经收起。
       }
     }
+    // 全屏元素/覆盖层的尺寸落定后整块重建画布，并（由 handleAppletReady）重跑脚本。
+    requestCanvasRebuild();
   };
 
   const toggleCanvasFullscreen = () => void applyCanvasFullscreen(!canvasFullscreen);
 
   // ESC / 浏览器自带退出全屏时同步状态，否则界面会停在「已全屏」的样子。
+  // 这条路径不经过 applyCanvasFullscreen，重建也要跟着走一遍。
   useEffect(() => {
     const onFullscreenChange = () => {
-      if (!document.fullscreenElement) setCanvasFullscreen(false);
+      if (document.fullscreenElement) return;
+      if (!canvasFullscreenRef.current) return;
+      canvasFullscreenRef.current = false;
+      setCanvasFullscreen(false);
+      requestCanvasRebuild();
     };
     document.addEventListener("fullscreenchange", onFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
-  }, []);
+  }, [requestCanvasRebuild]);
+
+  // 画布重建后由 Applet 重新注入并回调：有待处理的重建时，把当前脚本按新尺寸重跑一遍。
+  // 初次挂载 pending 为 null，不会自动运行（保持「点运行脚本才开始画」的原有行为）。
+  const handleAppletReady = () => {
+    setNotice("画布已准备好。");
+    setError("");
+    const restorePoints = pendingRebuildPointsRef.current;
+    if (restorePoints === null) return;
+    pendingRebuildPointsRef.current = null;
+    void executeCommands(currentCode, {
+      snapshot: false,
+      log: false,
+      restorePoints,
+      clearDrift: false,
+      completionNotice: "画布已按新尺寸重绘，脚本已自动重新运行。",
+    });
+  };
 
   // 全屏期间锁滚动，退出后恢复（覆盖层模式下页面本来还能滚）。
   useEffect(() => {
@@ -871,8 +952,13 @@ export default function GeoGebraPage() {
                   </button>
                 )}
                 locked={locked}
-                onReady={() => { setNotice("画布已准备好。"); setError(""); }}
-                onError={setError}
+                revision={canvasRevision}
+                onReady={handleAppletReady}
+                onError={(message) => {
+                  // 注入失败时丢掉待重跑的标记：重试成功后不该悄悄跑一遍脚本。
+                  pendingRebuildPointsRef.current = null;
+                  setError(message);
+                }}
                 onPointsMoved={handlePointsMoved}
               />
             </div>

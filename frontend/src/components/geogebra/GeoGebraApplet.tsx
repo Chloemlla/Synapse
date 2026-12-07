@@ -133,7 +133,16 @@ export type GeoGebraStyleOptions = {
 };
 
 export type GeoGebraHandle = {
-  run(commands: string[], onProgress?: (current: number, total: number) => void): Promise<GeoGebraRunReport>;
+  /**
+   * 逐条执行脚本。`restorePoints` 在脚本跑完、锁定点位之前按给定坐标放回自由点，
+   * 供「整块重建画布」（如全屏切换）保住用户拖动过的点位。锁定之后再重定义会被忽略，
+   * 所以顺序不能调换。
+   */
+  run(
+    commands: string[],
+    onProgress?: (current: number, total: number) => void,
+    restorePoints?: GeoGebraPointState[],
+  ): Promise<GeoGebraRunReport>;
   stop(): void;
   clear(): void;
   reset(): void;
@@ -157,13 +166,20 @@ type Props = {
   hideHeader?: boolean;
   /** 标题栏右侧的附加操作（如「全屏画布」按钮）。 */
   headerAction?: ReactNode;
+  /**
+   * 画布重建令牌：值变化时把整个 applet 重新注入，按容器当前尺寸建一次新画布。
+   *
+   * GeoGebra 的响应式缩放（`GGBAppletUtils.responsiveResize`）只会把原尺寸画布缩小，
+   * 容器变大时不放大，所以全屏后画布会停在旧尺寸；只有重新 inject 才会按新尺寸重新布局。
+   */
+  revision?: number;
   onReady?: () => void;
   onError?: (message: string) => void;
   onPointsMoved?: (names: string[]) => void;
 };
 
 const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet(
-  { mode, height, locked, fill = false, hideHeader = false, headerAction, onReady, onError, onPointsMoved },
+  { mode, height, locked, fill = false, hideHeader = false, headerAction, revision = 0, onReady, onError, onPointsMoved },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -276,7 +292,7 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
       const element = document.getElementById(containerId);
       element?.replaceChildren();
     };
-  }, [attempt, containerId, height, mode]);
+  }, [attempt, containerId, height, mode, revision]);
 
   useEffect(() => {
     if (!apiRef.current) return;
@@ -287,7 +303,7 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
   }, [locked, loading]);
 
   useImperativeHandle(ref, () => ({
-    async run(commands, onProgress) {
+    async run(commands, onProgress, restorePoints) {
       const api = requireApi(apiRef.current);
       const started = Date.now();
       const token = ++runTokenRef.current;
@@ -322,6 +338,18 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
         steps.push({ lineNumber: index + 1, command, status: "ok", durationMs: Date.now() - stepStarted });
         onProgress?.(index + 1, commands.length);
         if (index % 20 === 19) await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      }
+      // 重建画布时脚本是空画布上重跑的，用户拖动过的自由点会跟着回到脚本里的位置。
+      // 这里在锁定之前按重建前抓到的坐标放回去，让「切一次全屏」不吞掉未保存的调整。
+      const existing = new Set(api.getAllObjectNames?.() ?? []);
+      for (const point of restorePoints ?? []) {
+        // 只恢复重跑后仍然存在的对象：脚本在此期间被改过时，别把已删除的点又凭空建出来。
+        if (existing.size > 0 && !existing.has(point.name)) continue;
+        try {
+          api.evalCommand?.(`${point.name} = (${point.x}, ${point.y})`);
+        } catch {
+          // 单个点恢复失败不影响其余点位；用户仍可在「画布调整」里重新保存。
+        }
       }
       this.lockPoints(locked);
       return { success: true, successCount, errorCount: 0, executionTime: Date.now() - started, steps };
