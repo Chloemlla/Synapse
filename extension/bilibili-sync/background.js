@@ -154,7 +154,9 @@ async function startAuthorization() {
   const state = base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)));
   await writeStorage({ [STORAGE_KEYS.pkce]: { verifier, state, redirectUri } });
 
-  const authorizeUrl = new URL(`${BASE_URL}/api/oauth/authorize`);
+  // 交互授权页是前端 SPA 路由 /oauth/authorize；/api/oauth/authorize 只有 POST（批准）与
+  // GET /preview，浏览器直接 GET 会 404，chrome.identity 表现为「Authorization page could not be loaded」。
+  const authorizeUrl = new URL(`${BASE_URL}/oauth/authorize`);
   authorizeUrl.searchParams.set("response_type", "code");
   authorizeUrl.searchParams.set("client_id", CLIENT_ID);
   authorizeUrl.searchParams.set("redirect_uri", redirectUri);
