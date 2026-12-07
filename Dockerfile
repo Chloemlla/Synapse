@@ -20,6 +20,12 @@ WORKDIR /app/frontend
 ARG GIT_SHA=unknown
 ENV VITE_GIT_SHA=$GIT_SHA
 
+# 构建版本（YY.MM.DD）：两个构建阶段各自跑一次版本同步，而它们的层缓存命中的时间点可能
+# 不同——跨 UTC+8 午夜时会一侧是今天、另一侧还是昨天，运行时的 verify-build-info 直接让构建失败。
+# 所以 CI 只算一次版本（scripts/sync-package-version.mjs --print）并用同一个 BUILD_VERSION 喂给
+# 两个阶段；把它写进 RUN 命令行也让层缓存跟着版本走，不再出现新旧混用。
+ARG BUILD_VERSION=
+
 # 版本号同步脚本：package.json 的 version 由构建期按当天（UTC+8）日期重写，
 # 本阶段 WORKDIR 是 /app/frontend，脚本按 `../scripts/` 解析到 /app/scripts，
 # 因此必须显式拷到那里（这一步同时让 /app/package.json 与 frontend 的版本一起更新）。
@@ -39,7 +45,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY frontend/ .
 
 # 构建前端
-RUN pnpm run build
+RUN echo "[version] BUILD_VERSION=${BUILD_VERSION:-（未指定，按构建当天计算）}" && pnpm run build
 
 # 校验 Tailwind 工具类已正确生成（防止 PostCSS 配置错位导致 CSS 只剩第三方库样式）。
 # 真因（已修复，9cb53b5）：index.css 中 @config 必须在 @import "tailwindcss" 之后；
@@ -79,6 +85,9 @@ RUN corepack enable && corepack prepare pnpm@11.11.0 --activate
 
 WORKDIR /app
 
+# 与前端阶段用同一个钉死的版本号，避免一侧命中旧缓存时两边日期不同（见前端阶段的说明）。
+ARG BUILD_VERSION=
+
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 # 依赖已在仓库清单和 lockfile 中声明，构建阶段不再动态修改依赖图
 RUN pnpm install --frozen-lockfile --ignore-scripts
@@ -96,7 +105,7 @@ COPY tsconfig.json ./
 COPY frontend/src/components/admin/adminModules.tsx ./frontend/src/components/admin/adminModules.tsx
 COPY frontend/src/App.tsx ./frontend/src/App.tsx
 
-RUN pnpm run build:backend
+RUN echo "[version] BUILD_VERSION=${BUILD_VERSION:-（未指定，按构建当天计算）}" && pnpm run build:backend
 RUN mkdir -p dist-obfuscated/templates && cp src/templates/*.html dist-obfuscated/templates/
 RUN pnpm run generate:openapi
 

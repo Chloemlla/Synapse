@@ -17,6 +17,15 @@
  *   node scripts/sync-package-version.mjs --print   # 只打印今天应得的版本号
  *   node scripts/sync-package-version.mjs --print --at 2026-09-01T00:00:00Z
  *                                                  # 打印指定时刻应得的版本号（用于验证边界）
+ *   BUILD_VERSION=26.12.08 node scripts/sync-package-version.mjs
+ *                                                  # 按给定版本写，不按当天算
+ *
+ * 为什么要支持 `BUILD_VERSION` 钉死：Docker 镜像的前端阶段与后端阶段**各自**跑这份同步，
+ * 两边的层在不同时间被复用。跨 UTC+8 午夜时，缓存命中的那一侧仍是前一天的版本，另一侧
+ * 已改成今天的日期，运行时 `verify-build-info.mjs` 就会以「前后端版本不一致」让构建失败
+ * （2026-12-08 `fadfcd2b` 实际发生：前端层 26.12.08、后端层命中缓存仍是前一天）。
+ * CI 因此只算一次版本、用 `--build-arg BUILD_VERSION` 同时喂给两个阶段，让版本与层缓存
+ * 解耦。显式 `--at` 优先于环境变量（边界用例要继续可控）。
  *
  * 该脚本被 `build:backend` / `build:frontend` 与 Dockerfile 的构建阶段调用，
  * 因此**不能依赖任何第三方包**，也不能假设 `frontend/` 一定存在
@@ -64,6 +73,21 @@ export function formatBuildVersion(date = new Date(), timeZone = BUILD_TIME_ZONE
   return `${String(year % 100).padStart(2, "0")}.${pad2(month)}.${pad2(day)}`;
 }
 
+const VERSION_PATTERN = /^\d{2}\.\d{2}\.\d{2}$/;
+
+/** `BUILD_VERSION` 给了值但不合法。此时必须失败：静默回落到「今天」正好是双版本不一致的成因。 */
+export const INVALID_PINNED_VERSION = Symbol("invalid-pinned-version");
+
+/**
+ * 解析 CI 钉死的构建版本（`BUILD_VERSION`）。
+ * @returns {string | null | typeof INVALID_PINNED_VERSION} 空值 → `null`（按当天算）
+ */
+export function resolvePinnedVersion(raw) {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value) return null;
+  return VERSION_PATTERN.test(value) ? value : INVALID_PINNED_VERSION;
+}
+
 /** 读改写单个 package.json，保留原有的 2 空格缩进与结尾换行。 */
 function syncFile(relativePath, version, { check }) {
   const absolutePath = path.join(REPO_ROOT, relativePath);
@@ -90,11 +114,17 @@ function main(argv) {
   // 而不必改系统时间或依赖用例的模块加载方式。
   const atIndex = argv.indexOf("--at");
   const at = atIndex >= 0 ? new Date(argv[atIndex + 1]) : new Date();
-  if (Number.isNaN(at.getTime())) {
+  if (atIndex >= 0 && Number.isNaN(at.getTime())) {
     console.error(`[version] --at 需要一个合法的时间戳，收到 ${JSON.stringify(argv[atIndex + 1])}`);
     return 2;
   }
-  const version = formatBuildVersion(at);
+  // CI 把同一个版本值喂给 Docker 的前后端两个构建阶段；显式 --at 优先，便于用例钉边界。
+  const pinned = atIndex >= 0 ? null : resolvePinnedVersion(process.env.BUILD_VERSION);
+  if (pinned === INVALID_PINNED_VERSION) {
+    console.error(`[version] BUILD_VERSION 不是合法的 YY.MM.DD：${JSON.stringify(process.env.BUILD_VERSION)}`);
+    return 2;
+  }
+  const version = pinned ?? formatBuildVersion(at);
 
   if (argv.includes("--print")) {
     console.log(version);

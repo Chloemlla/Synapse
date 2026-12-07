@@ -43,6 +43,21 @@ it("does not pretend missing metadata is success", () => {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("verification failed");
 });
+it("Docker 前后端阶段都用同一个钉死的 BUILD_VERSION，版本不随层缓存分叉", () => {
+  // 两个阶段各自跑一次版本同步；层缓存命中的时间点不同就会算出不同日期，运行时校验必然失败。
+  // CI 用 --build-arg BUILD_VERSION 钉住，这里确保两个阶段都真的消费了这个参数。
+  const docker = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
+  const frontend = docker.slice(docker.indexOf("# Stage 1:"), docker.indexOf("# Stage 2:"));
+  const backend = docker.slice(docker.indexOf("# Stage 2:"), docker.indexOf("# Stage 3:"));
+  for (const stage of [frontend, backend]) {
+    expect(stage).toContain("ARG BUILD_VERSION=");
+    expect(stage).toContain("BUILD_VERSION=${BUILD_VERSION:-");
+  }
+  // 参数必须写进 RUN 命令行才会参与层缓存键，否则改了版本也不会让旧层失效。
+  expect(frontend).toMatch(/RUN echo "\[version\] BUILD_VERSION=.*&& pnpm run build$/m);
+  expect(backend).toMatch(/RUN echo "\[version\] BUILD_VERSION=.*&& pnpm run build:backend$/m);
+});
+
 it("copies the built runtime manifest after dependency installation and checks image artifacts", () => {
   const docker = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
   const runtime = docker.slice(docker.indexOf("# Stage 3:"));
