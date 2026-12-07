@@ -653,8 +653,11 @@ export const postTamperRouteModules: RouteModule[] = [
     isPublic: false,
     authPolicy: {
       mode: "router",
-      handlers: ["oauthTokenAuth", "authenticateToken", "requireSecuritySession"],
-      note: "Browser sessions use the HttpOnly JWT; the companion extension uses a scoped OAuth access token (bilibili-cookie-sync). Revoking a device and destroying the vault additionally require the site-wide security session.",
+      // 只登记挂在 router 上的鉴权中间件：requireSecuritySession 是按路由逐一挂的敏感写守卫
+      // （安全会话不是「登录鉴权」，也不在 knownAuthMiddleware 登记表里，声明进来会被
+      // route governance 以 auth-handler-unknown 判红，2026-12-08 实际发生）。
+      handlers: ["oauthTokenAuth", "authenticateToken"],
+      note: "Browser sessions use the HttpOnly JWT; the companion extension uses a scoped OAuth access token (bilibili-cookie-sync). Revoking a device and destroying the vault additionally require the site-wide security session, mounted per-route.",
     },
     rateLimitPolicy: {
       mode: "router",
