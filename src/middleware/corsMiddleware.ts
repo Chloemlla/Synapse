@@ -1,6 +1,7 @@
 import cors from "cors";
 import type { NextFunction, Request, Response } from "express";
 import { escapeRegexLiteral } from "../utils/regexEscape";
+import { configuredExtensionOrigin } from "../services/bilibiliExtensionBundle";
 
 // 允许的域名（白名单，不使用通配符）
 const allowedOrigins = [
@@ -43,6 +44,10 @@ const CORS_ALLOWED_HEADERS = [
   // 「天时」匿名测评的会话凭证：生产同源时 CORS 不生效，但本地 dev（3001 → 3000）
   // 与任何跨域部署下不放进白名单就会在预检被拒，表现为「会话恢复一直失败」。
   "X-Tianshi-Token",
+  // B 站登录态同步扩展：设备标识与设备名随请求头发送。预检不放行这两个头时，
+  // 扩展的 /fetch 与 /heartbeat 会在 OPTIONS 阶段被拦，表现成「拉取一直失败」。
+  "X-Device-Id",
+  "X-Device-Label",
 ];
 const CORS_EXPOSED_HEADERS = [
   "Content-Length",
@@ -93,11 +98,27 @@ function matchesOriginPattern(origin: string, pattern: string): boolean {
   return regex.test(origin);
 }
 
+/**
+ * 浏览器扩展的 origin（chrome-extension://<id>）。
+ *
+ * 扩展的 Service Worker 发请求时浏览器会带自己的 origin，它不是 web 页面、也不在白名单域名里；
+ * 不放行的话「授权码换取 token」这类 POST 会直接得到 Not allowed by CORS（2026-12-08 实测）。
+ * 只放行**由本站配置的扩展公钥推导出的那一个 ID**：网页无法把 Origin 伪造为 chrome-extension://，
+ * 所以这条不会给 CSRF 开口子；公钥改了 ID 跟着变，两处天然同步。
+ */
+function isConfiguredExtensionOrigin(origin: string): boolean {
+  if (!origin.startsWith("chrome-extension://")) return false;
+  const configured = configuredExtensionOrigin();
+  return Boolean(configured) && origin === configured;
+}
+
 /** 判断 origin 是否在白名单内（仅允许已知安全域名） */
 export function isOriginAllowed(origin: string | undefined): boolean {
   if (!origin) return true; // 无 origin（curl/postman）放行
   if (/^https:\/\/chloemlla\.com$/.test(origin)) return true;
   if (/^https:\/\/synapse\.chloemlla\.com$/.test(origin)) return true;
+  // 本站 B 站登录态同步扩展（见 isConfiguredExtensionOrigin）。
+  if (isConfiguredExtensionOrigin(origin)) return true;
   return allowedOrigins.some((allowedOrigin) => matchesOriginPattern(origin, allowedOrigin));
 }
 

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -219,6 +220,47 @@ export function buildExtensionZip(config: ExtensionBundleConfig, sourceFiles = r
     { name: "background.js", data: Buffer.from(sourceFiles.get("background.js") ?? "", "utf8") },
   ];
   return buildZip(entries);
+}
+
+/**
+ * 由扩展公钥推导 Chrome 扩展 ID，返回 `chrome-extension://<id>` 形式的 origin。
+ *
+ * 规则与 Chrome 一致：sha256(DER 公钥) 取前 16 字节，每个字节映射到 a–p。
+ * 用途：CORS 白名单要放行扩展自己发出的请求（授权码换取 token、拉取登录态），
+ * 而扩展 ID 由公钥决定、不存在别处可配置 —— 从同一个公钥推出来才不会两处漂移。
+ * 公钥缺失或格式不对时返回 null（此时扩展本身也未配置，下载接口已是 503）。
+ */
+export function extensionOriginFromPublicKey(publicKey: string | undefined | null): string | null {
+  const value = typeof publicKey === "string" ? publicKey.trim() : "";
+  if (!value || !/^[A-Za-z0-9+/=]{100,}$/.test(value)) return null;
+  let der: Buffer;
+  try {
+    der = Buffer.from(value, "base64");
+  } catch {
+    return null;
+  }
+  if (der.length === 0) return null;
+  const hash = crypto.createHash("sha256").update(der).digest();
+  let extensionId = "";
+  for (const byte of hash.subarray(0, 16)) {
+    // 每个字节取高/低 4 位各映射一次，恰好得到 Chrome 的 32 位字母 ID。
+    extensionId += String.fromCharCode(97 + (byte >> 4));
+    extensionId += String.fromCharCode(97 + (byte & 0x0f));
+  }
+  return `chrome-extension://${extensionId}`;
+}
+
+// CORS 每条带 Origin 的请求都会问一次「是不是本站扩展」，按公钥值缓存推导结果：
+// 哈希本身很便宜，但没必要每个请求算一遍；公钥在 env-manager 里改了会自然换 key。
+let cachedExtensionOrigin: { source: string; origin: string | null } | null = null;
+
+/** 当前部署配置下的扩展 origin（运行时读取 env，管理员在 env-manager 改完立即生效）。 */
+export function configuredExtensionOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
+  const source = (env.BILIBILI_EXTENSION_PUBLIC_KEY || "").trim();
+  if (cachedExtensionOrigin && cachedExtensionOrigin.source === source) return cachedExtensionOrigin.origin;
+  const origin = extensionOriginFromPublicKey(source);
+  cachedExtensionOrigin = { source, origin };
+  return origin;
 }
 
 export function extensionDownloadFilename(): string {
