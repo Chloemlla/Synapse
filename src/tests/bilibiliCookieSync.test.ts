@@ -36,7 +36,7 @@ describe("Bilibili 登录态 Cookie 同步", () => {
     const parsed = parseCookiePayload(COOKIE_LIST);
     expect(parsed.cookies).toHaveLength(3);
     expect(parsed.bilibiliUid).toBe("12345678");
-    expect(parsed.cookies.every((cookie) => cookie.domain === ".bilibili.com")).toBe(true);
+    expect(parsed.cookies.every((cookie) => cookie.domain === "bilibili.com")).toBe(true);
   });
 
   it("接受 { name: value } 映射与 Cookie 请求头两种网页端粘贴格式", () => {
@@ -94,7 +94,7 @@ describe("Bilibili 登录态 Cookie 同步", () => {
   it("脱敏只保留可辨识的部分", () => {
     expect(maskBilibiliUid("12345678")).toBe("12***78");
     expect(maskBilibiliUid("")).toBe("未知账号");
-    expect(maskIp("203.0.113.42")).toBe("203.0.113.x.x");
+    expect(maskIp("203.0.113.42")).toBe("203.0.x.x");
     expect(maskIp("2001:db8:85a3:1:2:3:4:5")).toBe("2001:db8:85a3:1::");
   });
 

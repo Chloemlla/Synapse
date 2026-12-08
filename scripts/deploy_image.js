@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { readBilibiliExtensionDeployEnv } = require("./deploy-bilibili-extension-env");
 
 const DEPLOY_LOCK_FILE = path.join(__dirname, ".deploy_image.lock");
 const DEPLOY_LOCK_WAIT_MS = 5000;
@@ -749,6 +750,11 @@ function buildDockerNetworkConnectCommands(networkPlan, containerName) {
  */
 async function recreateContainer(ssh, oldContainerName, newImageUrl) {
   try {
+    // 无 /app/data 挂载时，env-manager 的文件会随容器消失。宿主机固定配置在切换前校验。
+    const extensionEnv = await readBilibiliExtensionDeployEnv(
+      (command) => execSSHCommand(ssh, command),
+      oldContainerName,
+    );
     // 检测 Docker 版本和平台信息
     const dockerInfo = await detectDockerInfo(ssh);
     const compatibility = getDockerCompatibility(
@@ -854,11 +860,15 @@ async function recreateContainer(ssh, oldContainerName, newImageUrl) {
     }
     const droppedImageDefaults = [];
     for (const env of envVars) {
+      if (extensionEnv.has(envKeyOf(env))) continue;
       if (shouldInheritEnv(env, oldImageEnvMap)) {
         createCommand += `${dockerRunFlag("-e", env)} `;
       } else if (!env.startsWith("PATH=") && !env.startsWith("HOSTNAME=")) {
         droppedImageDefaults.push(envKeyOf(env));
       }
+    }
+    for (const [key, value] of extensionEnv) {
+      createCommand += `${dockerRunFlag("-e", `${key}=${value}`)} `;
     }
     if (droppedImageDefaults.length > 0) {
       // 只记 key，不记值（运行时覆盖里可能含密钥）

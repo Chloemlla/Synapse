@@ -48,8 +48,16 @@ node -e "const c=require('crypto');const d=Buffer.from(process.argv[1],'base64')
 | `BILIBILI_EXTENSION_BASE_URL` | 否 | 站点公网地址；留空回落到 `BASE_URL` |
 
 保存即写入运行时 `process.env`（同时落到 env 存储），**无需重启**：下载接口在请求时读这三个键。
-三项未齐时 `/api/bilibili-cookie-sync/extension/download` 返回 503 `BILIBILI_EXTENSION_NOT_CONFIGURED`，
+缺少公钥、客户端 ID，或没有可用站点地址时 `/api/bilibili-cookie-sync/extension/download` 返回 503 `BILIBILI_EXTENSION_NOT_CONFIGURED`，
 工作台会提示「尚未配置」——刻意 fail-closed，避免发出一个装上也连不上的包。
+
+#### Docker 自动部署的持久配置
+
+未持久化挂载 `/app/data` 时，后台保存的 `env.admin.json` 会随容器重建而消失。已经安装的扩展即使能打开授权页，换 token 时也会因为服务端丢了对应的扩展公钥而被 CORS 拒绝。
+
+用 `scripts/deploy_image.js` 部署时，可在部署主机的 `/srv/<容器名>/bilibili-extension.json`（建议 `0600`）设置 `publicKey`、`clientId` 和可选的 `baseUrl`。该文件只放扩展公开配置，不放私钥。脚本在替换容器前校验文件，并用它覆盖旧容器继承的这三个环境变量；未提供 `baseUrl` 时回落到应用的 `BASE_URL`。文件缺失则沿用原来的环境变量继承方式。
+
+保留原安装包的 `manifest.json` 中的 `key` 和 `config.js` 中的 `clientId`，现有用户无需重装或更换 OAuth 回调。有持久卷的部署也可以继续单独使用 env-manager；运行时保存的覆盖值优先于容器启动环境。
 
 ### 2.3 功能同意门禁
 
@@ -62,7 +70,7 @@ node -e "const c=require('crypto');const d=Buffer.from(process.argv[1],'base64')
 1. 打开 `/bilibili-sync`，登录后点「下载扩展」，得到 `synapse-bilibili-sync.zip`；
 2. 解压到任意目录，`chrome://extensions/` → 开启开发者模式 → 「加载已解压的扩展程序」；
 3. 点扩展图标 →「通过 Synapse 账号授权登录」：
-   - 弹出 Synapse 授权页（`/api/oauth/authorize`），scope 含 `bilibili-cookie-sync`；
+   - 弹出 Synapse 授权页（`/oauth/authorize`），scope 含 `bilibili-cookie-sync`；
    - 回调后扩展保存 access/refresh token，并开始 5 分钟一次心跳；
 4. 主设备（已登录 B 站）点「提取并同步至 Synapse」；
 5. 新设备点「一键注入 B 站登录态」→ 清空旧 Cookie → 逐条写入 → 自动刷新 B 站标签页；
@@ -81,8 +89,9 @@ node scripts/build-bilibili-extension.mjs --out dist/synapse-bilibili-sync.zip
 
 | 症状 | 先看 |
 | --- | --- |
-| 下载返回 503 | env-manager 分区的「已配置」状态；`BILIBILI_EXTENSION_*` 三项是否都非空 |
+| 下载返回 503 | env-manager 分区的「已配置」状态；公钥和客户端 ID 是否已配置，站点地址是否有可用的回落值 |
 | 授权页 400 `invalid_request` | 回调地址是否与 `https://<扩展ID>.chromiumapp.org/` 完全一致；PKCE 未开启（public 客户端强制 S256） |
+| 授权同意后换 token 报 CORS | 确认容器重建后仍有与安装包一致的扩展公钥；检查上面的 Docker 持久配置 |
 | 扩展装不上：`Value 'key' is missing or invalid` | 安装包里的 key 必须是非空合法 base64；服务端打包在无公钥时省略该键（已修） |
 | 注入后 B 站仍未登录 | 云端副本是否 `status=destroyed`（软删）或全部 Cookie 已过期；看 `/bilibili-sync` 状态卡 |
 | 设备被踢后仍能拉取 | 不应发生：吊销同时把 OAuth token 与该 token 建的会话一起作废；检查 `bilibili_sync_devices.status` |
