@@ -114,6 +114,7 @@ const ENV_READ_WHITELIST: string[] = [
 function isProtectedEnvKey(key: string): boolean {
   const normalizedKey = key.toUpperCase();
   // 旧 env 仅供升级导入，不能再由通用环境变量接口写入第二份配置。
+  // 迁移后的字段由扩展设置入口直接写入 MongoDB。
   return PROTECTED_ENV_KEYS.has(normalizedKey) || MIGRATED_EXTENSION_ENV_KEYS.has(normalizedKey);
 }
 
