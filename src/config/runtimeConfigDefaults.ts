@@ -1,3 +1,4 @@
+import { EMPTY_BILIBILI_EXTENSION_CONFIG, type ExtensionBundleConfig } from "../services/bilibiliExtensionBundle";
 import { CDICT_UPSTREAM_DEFAULTS, type CdictUpstreamRuntimeConfig } from "./cdictUpstreamConfig";
 import {
   EDGE_DEFAULT_BASE_URL,
@@ -471,6 +472,7 @@ export interface RuntimeConfigDefaults {
   proxycheck: ProxycheckRuntimeConfig;
   registrationInvite: RegistrationInviteRuntimeConfig;
   ticketAttachments: TicketAttachmentRuntimeConfig;
+  bilibiliExtension: ExtensionBundleConfig;
   firstVisitVerification: FirstVisitVerificationRuntimeConfig;
   mobileTokenIntegrity: MobileTokenIntegrityRuntimeConfig;
   mobileTokenRotationRisk: MobileTokenRotationRiskRuntimeConfig;
@@ -659,6 +661,7 @@ export function buildRuntimeConfigDefaults(options: {
     registrationInvite: {
       required: false,
     },
+    bilibiliExtension: { ...EMPTY_BILIBILI_EXTENSION_CONFIG },
     // 默认关闭：附件是用户上传的任意二进制，默认只收「附件链接」，需要时由超管手动开启。
     ticketAttachments: {
       userUploadEnabled: false,
@@ -850,6 +853,7 @@ export function cloneRuntimeConfigDefaults(config: RuntimeConfigDefaults): Runti
     registrationInvite: {
       ...config.registrationInvite,
     },
+    bilibiliExtension: { ...config.bilibiliExtension },
     ticketAttachments: {
       ...config.ticketAttachments,
       // 数组必须显式拷贝：浅展开会让缓存与默认值共享同一个数组引用，

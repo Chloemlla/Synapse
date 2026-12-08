@@ -7,8 +7,10 @@ import { authenticateSuperAdmin } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
 import { requireAllowedOriginForWrites } from "../../middleware/corsMiddleware";
 import { requireSecuritySession } from "../../utils/securitySession";
+import bilibiliExtensionConfigRouter from "./bilibiliExtensionConfig";
 
 const router = express.Router();
+router.use(bilibiliExtensionConfigRouter);
 
 /**
  * @openapi

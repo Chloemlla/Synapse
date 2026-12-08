@@ -1,8 +1,10 @@
+import { generateKeyPairSync } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import {
   BilibiliExtensionBundleError,
+  EMPTY_BILIBILI_EXTENSION_CONFIG,
   buildExtensionZip,
   extensionDownloadFilename,
   resolveExtensionConfig,
@@ -52,7 +54,12 @@ function unzip(buffer: Buffer): Map<string, Buffer> {
   return files;
 }
 
-const CONFIG = { publicKey: "A".repeat(160), clientId: "synapse-bilibili-sync", baseUrl: "https://chloemlla.com" };
+const { publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: "spki", format: "der" },
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+});
+const CONFIG = { publicKey: publicKey.toString("base64"), clientId: "synapse-bilibili-sync", baseUrl: "https://chloemlla.com" };
 
 describe("Chrome 扩展打包", () => {
   it("注入固定 key、站点域与 config.js，且 zip 可解出全部文件", () => {
@@ -76,14 +83,12 @@ describe("Chrome 扩展打包", () => {
   });
 
   it("生产配置缺项或格式不对时 fail-closed，不发出装上也连不上的包", () => {
-    expect(() => resolveExtensionConfig({}, "")).toThrow(BilibiliExtensionBundleError);
-    expect(() => resolveExtensionConfig({ BILIBILI_EXTENSION_PUBLIC_KEY: "short", BILIBILI_EXTENSION_CLIENT_ID: "abc", BILIBILI_EXTENSION_BASE_URL: "https://a.com" })).toThrow(/公钥/);
-    expect(() => resolveExtensionConfig({ BILIBILI_EXTENSION_PUBLIC_KEY: "A".repeat(160), BILIBILI_EXTENSION_CLIENT_ID: "abc", BILIBILI_EXTENSION_BASE_URL: "ftp://a.com" })).toThrow(/站点地址/);
-    expect(resolveExtensionConfig({
-      BILIBILI_EXTENSION_PUBLIC_KEY: "A".repeat(160),
-      BILIBILI_EXTENSION_CLIENT_ID: "synapse-bilibili-sync",
-      BILIBILI_EXTENSION_BASE_URL: "https://chloemlla.com/",
-    }).baseUrl).toBe("https://chloemlla.com");
+    expect(() => resolveExtensionConfig(EMPTY_BILIBILI_EXTENSION_CONFIG, "")).toThrow(BilibiliExtensionBundleError);
+    expect(() => resolveExtensionConfig({ ...CONFIG, publicKey: "short" }, "")).toThrow(/公钥/);
+    expect(() => resolveExtensionConfig({ ...CONFIG, baseUrl: "ftp://a.com" }, "")).toThrow(/站点地址/);
+    expect(resolveExtensionConfig({ ...CONFIG, baseUrl: "https://chloemlla.com/" }, "").baseUrl).toBe("https://chloemlla.com");
+    expect(resolveExtensionConfig({ ...CONFIG, baseUrl: "" }, "https://fallback.example.com/").baseUrl)
+      .toBe("https://fallback.example.com");
   });
 
   it("下载文件名固定，便于前端直接命名", () => {

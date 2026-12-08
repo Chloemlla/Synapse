@@ -1,6 +1,6 @@
-import { afterEach } from "@jest/globals";
 import { allowedOrigins, isOriginAllowed } from "../middleware/corsMiddleware";
 import { extensionOriginFromPublicKey } from "../services/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../services/runtimeConfigService";
 
 describe("corsMiddleware origin allowlist", () => {
   it("allows the apex and the frontends served from its subdomains", () => {
@@ -34,29 +34,34 @@ describe("corsMiddleware origin allowlist", () => {
   // 这类 POST 直接 Not allowed by CORS（2026-12-08 实测）。只放行由本站公钥推导出的那一个 ID。
   describe("B 站登录态同步扩展的 origin", () => {
     const publicKey = Buffer.from("der-placeholder-for-extension-id").toString("base64").padEnd(120, "A");
-    const previous = process.env.BILIBILI_EXTENSION_PUBLIC_KEY;
-
-    afterEach(() => {
-      if (previous === undefined) delete process.env.BILIBILI_EXTENSION_PUBLIC_KEY;
-      else process.env.BILIBILI_EXTENSION_PUBLIC_KEY = previous;
-    });
+    function mockExtensionConfig(key: string, clientId = "syn_client_example") {
+      jest.spyOn(RuntimeConfigService, "getCachedConfig").mockReturnValue({
+        ...RuntimeConfigService.getCachedConfig(),
+        bilibiliExtension: { publicKey: key, clientId, baseUrl: "" },
+      });
+    }
 
     it("放行由已配置公钥推导出的扩展 origin", () => {
-      process.env.BILIBILI_EXTENSION_PUBLIC_KEY = publicKey;
+      mockExtensionConfig(publicKey);
       const origin = extensionOriginFromPublicKey(publicKey);
       expect(origin).toMatch(/^chrome-extension:\/\/[a-p]{32}$/);
       expect(isOriginAllowed(origin!)).toBe(true);
     });
 
     it("不放行其它扩展 ID（别人的扩展不能借这条混进来）", () => {
-      process.env.BILIBILI_EXTENSION_PUBLIC_KEY = publicKey;
+      mockExtensionConfig(publicKey);
       const other = extensionOriginFromPublicKey(Buffer.from("another-der").toString("base64").padEnd(120, "A"));
       expect(other).not.toBe(extensionOriginFromPublicKey(publicKey));
       expect(isOriginAllowed(other!)).toBe(false);
     });
 
+    it("未配置 OAuth 客户端时不放行", () => {
+      mockExtensionConfig(publicKey, "");
+      expect(isOriginAllowed(extensionOriginFromPublicKey(publicKey)!)).toBe(false);
+    });
+
     it("未配置公钥时任何 chrome-extension origin 都不放行", () => {
-      delete process.env.BILIBILI_EXTENSION_PUBLIC_KEY;
+      mockExtensionConfig("");
       expect(isOriginAllowed("chrome-extension://abcdefghijklmnopabcdefghijklmnop")).toBe(false);
     });
   });

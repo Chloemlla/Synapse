@@ -5,9 +5,9 @@
 
 | 注入项 | 来源 | 作用 |
 | --- | --- | --- |
-| `manifest.json` 的 `key` | `BILIBILI_EXTENSION_PUBLIC_KEY` | 固定扩展 ID，匹配 OAuth 回调 `https://<EXTENSION_ID>.chromiumapp.org/` |
-| `config.js` 的 `baseUrl` | `BILIBILI_EXTENSION_BASE_URL` 或 `BASE_URL` | 扩展请求的 Synapse 地址 |
-| `config.js` 的 `clientId` | `BILIBILI_EXTENSION_CLIENT_ID` | OAuth public client（PKCE） |
+| `manifest.json` 的 `key` | 后台配置的扩展公钥 | 固定扩展 ID，匹配 OAuth 回调 `https://<EXTENSION_ID>.chromiumapp.org/` |
+| `config.js` 的 `baseUrl` | 后台配置的站点地址，或默认站点地址 | 扩展请求的 Synapse 地址 |
+| `config.js` 的 `clientId` | 后台配置的 OAuth 客户端 ID | OAuth public client（PKCE） |
 
 ## 生成固定的扩展 key
 
@@ -17,7 +17,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out synapse-extens
 openssl pkey -in synapse-extension.pem -pubout -outform DER | base64 -w0
 ```
 
-把最后一行输出设为 `BILIBILI_EXTENSION_PUBLIC_KEY`。**私钥不要上传仓库、不要给任何人**：
+把最后一行输出填入管理后台「B 站登录态同步扩展」的扩展公钥。**私钥不要上传仓库、不要给任何人**：
 它只用于你本地给扩展签名（Web Store 或企业策略分发）；从 Synapse 下载的 zip 里只有公钥。
 
 ## 安装（开发者模式）

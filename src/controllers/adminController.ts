@@ -5,6 +5,7 @@ import type { Request, Response } from "express";
 import { EmailService, getAllSenderDomains, getOutEmailServiceStatus } from "../services/emailService";
 import { sendEmail } from "../services/emailSender";
 import { mongoose } from "../services/mongoService";
+import { LEGACY_BILIBILI_EXTENSION_ENV } from "../services/bilibiliExtensionBundle";
 import { RuntimeConfigService } from "../services/runtimeConfigService";
 import { TranslationLogService } from "../services/translationLogService";
 import { getGithubTarget, pushRepoSecret } from "../services/githubSecretService";
@@ -38,6 +39,7 @@ import {
 
 const ANNOUNCEMENT_FILE = path.join(__dirname, "../../data/announcement.json");
 const ENV_FILE = path.join(__dirname, "../../data/env.admin.json");
+const MIGRATED_EXTENSION_ENV_KEYS = new Set<string>(Object.values(LEGACY_BILIBILI_EXTENSION_ENV));
 
 // G4-05: 可读环境变量白名单（只回显这些键，且值脱敏），防止把整个 process.env 导出。
 const ENV_READ_WHITELIST: string[] = [
@@ -105,17 +107,14 @@ const ENV_READ_WHITELIST: string[] = [
   "MEDIA_TOOL_PROXY",
   "MEDIA_TOOL_BILI_API_FALLBACK",
   "MEDIA_TOOL_DOWNLOAD_DIR",
-  // B 站登录态同步扩展：下载接口按这三个键实时拼装安装包（缺任一必填项 → 503）。
-  // 不在白名单里时前端 env-manager「B 站登录态同步扩展」分区恒显未配置。
-  "BILIBILI_EXTENSION_PUBLIC_KEY",
-  "BILIBILI_EXTENSION_CLIENT_ID",
-  "BILIBILI_EXTENSION_BASE_URL",
 ];
 
 // G4-06: 禁止通过运行时 envs 接口改写的键，清单见 config/protectedEnvKeys.ts。
 // 大小写归一化跟重放侧（config/env.ts）保持一致，否则写 `jwt_secret` 能过写入侧的判断。
 function isProtectedEnvKey(key: string): boolean {
-  return PROTECTED_ENV_KEYS.has(key.toUpperCase());
+  const normalizedKey = key.toUpperCase();
+  // 旧 env 仅供升级导入，不能再由通用环境变量接口写入第二份配置。
+  return PROTECTED_ENV_KEYS.has(normalizedKey) || MIGRATED_EXTENSION_ENV_KEYS.has(normalizedKey);
 }
 
 function readEnvFile() {

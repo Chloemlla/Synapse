@@ -22,7 +22,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildExtensionZip, extensionDownloadFilename, EXTENSION_SOURCE_DIR } from "../src/services/bilibiliExtensionBundle.ts";
+import { buildExtensionZip, extensionDownloadFilename, resolveExtensionSourceDir } from "../src/services/bilibiliExtensionBundle.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
@@ -48,8 +48,9 @@ if (config.publicKey && !/^[A-Za-z0-9+/=]{100,}$/.test(config.publicKey)) {
   process.exit(2);
 }
 
-if (!fs.existsSync(EXTENSION_SOURCE_DIR)) {
-  console.error(`[extension] 找不到扩展源码目录：${EXTENSION_SOURCE_DIR}`);
+const extensionSourceDir = resolveExtensionSourceDir();
+if (!fs.existsSync(extensionSourceDir)) {
+  console.error(`[extension] 找不到扩展源码目录：${extensionSourceDir}`);
   process.exit(2);
 }
 

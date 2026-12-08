@@ -11,16 +11,13 @@ import zlib from "node:zlib";
  *     （`https://<EXTENSION_ID>.chromiumapp.org/`）就会失效；
  *   · OAuth 的 client_id 与站点地址只有部署方知道，写死在仓库里既没法维护也不是秘密的正确位置。
  *
- * 所以 zip 在下载时由 `extension/bilibili-sync/` 的源码 + 环境变量拼出：
- *   BILIBILI_EXTENSION_PUBLIC_KEY  extension key（OpenSSL 生成的 DER 公钥，base64）
- *   BILIBILI_EXTENSION_CLIENT_ID   Synapse OAuth 的 public client_id
- *   BASE_URL                       站点公网地址（config.baseUrl）
- * 缺任何一个都 fail-closed 返回 503 —— 发一个「装上也连不上」的包比不发更糟。
+ * 下载路由把 MongoDB 中的公开配置交给打包器；本地打包脚本则传入自己的配置。
  */
 
-export const EXTENSION_SOURCE_DIR = process.env.BILIBILI_EXTENSION_DIR
-  ? path.resolve(process.env.BILIBILI_EXTENSION_DIR)
-  : path.resolve(process.cwd(), "extension", "bilibili-sync");
+export function resolveExtensionSourceDir(): string {
+  const configuredDir = process.env.BILIBILI_EXTENSION_DIR;
+  return configuredDir ? path.resolve(configuredDir) : path.resolve(process.cwd(), "extension", "bilibili-sync");
+}
 
 export const EXTENSION_FILES = ["manifest.json", "popup.html", "popup.js", "background.js"] as const;
 
@@ -124,11 +121,12 @@ export function buildZip(entries: ZipEntry[]): Buffer {
 
 /** 解析并校验扩展源码目录：只允许读取固定文件，任何一次读取都锚定在源目录之内。 */
 export function readExtensionSourceFiles(): Map<string, string> {
+  const sourceDir = resolveExtensionSourceDir();
   const files = new Map<string, string>();
   for (const name of EXTENSION_FILES) {
     // 文件名来自固定白名单，不存在路径穿越；这里仍做一次前缀校验，防止将来改成可配置列表。
-    const resolved = path.resolve(EXTENSION_SOURCE_DIR, name);
-    if (resolved !== path.join(EXTENSION_SOURCE_DIR, name) || !resolved.startsWith(`${EXTENSION_SOURCE_DIR}${path.sep}`)) {
+    const resolved = path.resolve(sourceDir, name);
+    if (resolved !== path.join(sourceDir, name) || !resolved.startsWith(`${sourceDir}${path.sep}`)) {
       throw new BilibiliExtensionBundleError("扩展源文件路径不合法", "BILIBILI_EXTENSION_PATH_INVALID", 500);
     }
     if (!fs.existsSync(resolved)) {
@@ -149,32 +147,107 @@ export type ExtensionBundleConfig = {
   baseUrl: string;
 };
 
-export function resolveExtensionConfig(env: NodeJS.ProcessEnv = process.env, fallbackBaseUrl = ""): ExtensionBundleConfig {
-  const publicKey = (env.BILIBILI_EXTENSION_PUBLIC_KEY || "").trim();
-  const clientId = (env.BILIBILI_EXTENSION_CLIENT_ID || "").trim();
-  const baseUrl = (env.BILIBILI_EXTENSION_BASE_URL || fallbackBaseUrl || "").trim().replace(/\/+$/, "");
+export const LEGACY_BILIBILI_EXTENSION_ENV = {
+  publicKey: "BILIBILI_EXTENSION_PUBLIC_KEY",
+  clientId: "BILIBILI_EXTENSION_CLIENT_ID",
+  baseUrl: "BILIBILI_EXTENSION_BASE_URL",
+} as const;
+
+const extensionFields = ["publicKey", "clientId", "baseUrl"] as const;
+export const EMPTY_BILIBILI_EXTENSION_CONFIG: Readonly<ExtensionBundleConfig> = {
+  publicKey: "",
+  clientId: "",
+  baseUrl: "",
+};
+
+function invalidExtensionConfig(message: string): BilibiliExtensionBundleError {
+  return new BilibiliExtensionBundleError(message, "BILIBILI_EXTENSION_CONFIG_INVALID", 400);
+}
+
+function isDerPublicKey(value: string): boolean {
+  if (!/^[A-Za-z0-9+/]{100,1024}={0,2}$/.test(value)) return false;
+  const der = Buffer.from(value, "base64");
+  if (der.toString("base64").replace(/=+$/, "") !== value.replace(/=+$/, "")) return false;
+  try {
+    crypto.createPublicKey({ key: der, type: "spki", format: "der" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function normalizeExtensionBaseUrl(value: string): string {
+  const url = value.length <= 1024 ? URL.parse(value) : null;
+  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw invalidExtensionConfig("扩展站点地址必须是无凭据、查询参数和片段的 HTTP(S) 地址");
+  }
+  return url.href.replace(/\/+$/, "");
+}
+
+/** 只接受三个公开配置项。省略保留现值，空字符串明确清除。 */
+export function parseExtensionConfigPatch(input: unknown): Partial<ExtensionBundleConfig> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw invalidExtensionConfig("扩展配置必须是对象");
+  }
+  const raw = input as Record<string, unknown>;
+  const keys = Object.keys(raw);
+  if (!keys.length || keys.some((key) => !extensionFields.some((field) => field === key))) {
+    throw invalidExtensionConfig("只允许设置扩展公钥、OAuth 客户端 ID 或站点地址");
+  }
+  const patch: Partial<ExtensionBundleConfig> = {};
+  for (const field of extensionFields) {
+    if (!Object.prototype.hasOwnProperty.call(raw, field)) continue;
+    const value = raw[field];
+    if (typeof value !== "string") throw invalidExtensionConfig("扩展配置值必须是字符串");
+    const trimmed = value.trim();
+    if (field === "publicKey" && trimmed) {
+      if (!isDerPublicKey(trimmed)) throw invalidExtensionConfig("扩展公钥必须是有效 DER 公钥的单行 base64");
+      patch.publicKey = Buffer.from(trimmed, "base64").toString("base64");
+      continue;
+    }
+    if (field === "clientId" && trimmed && !/^[A-Za-z0-9._-]{6,128}$/.test(trimmed)) {
+      throw invalidExtensionConfig("扩展 OAuth 客户端 ID 格式不合法");
+    }
+    patch[field] = field === "baseUrl" && trimmed ? normalizeExtensionBaseUrl(trimmed) : trimmed;
+  }
+  return patch;
+}
+
+export function normalizeStoredExtensionConfig(input: unknown): ExtensionBundleConfig {
+  try {
+    return { ...EMPTY_BILIBILI_EXTENSION_CONFIG, ...parseExtensionConfigPatch(input) };
+  } catch {
+    // 持久配置损坏时不信任旧 Origin，也不把旧环境变量当运行时回退。
+    return { ...EMPTY_BILIBILI_EXTENSION_CONFIG };
+  }
+}
+
+/** 仅用于首次升级的迁移输入；不能作为读取 MongoDB 失败后的回退。 */
+export function readLegacyExtensionConfig(env: NodeJS.ProcessEnv): ExtensionBundleConfig | null {
+  const input = {
+    publicKey: env[LEGACY_BILIBILI_EXTENSION_ENV.publicKey] || "",
+    clientId: env[LEGACY_BILIBILI_EXTENSION_ENV.clientId] || "",
+    baseUrl: env[LEGACY_BILIBILI_EXTENSION_ENV.baseUrl] || "",
+  };
+  if (!Object.values(input).some((value) => value.trim())) return null;
+  return { ...EMPTY_BILIBILI_EXTENSION_CONFIG, ...parseExtensionConfigPatch(input) };
+}
+
+export function resolveExtensionConfig(config: ExtensionBundleConfig, fallbackBaseUrl: string): ExtensionBundleConfig {
+  const { publicKey, clientId } = config;
+  const baseUrl = config.baseUrl || fallbackBaseUrl.trim();
   if (!publicKey || !clientId || !baseUrl) {
     throw new BilibiliExtensionBundleError(
       "扩展安装包尚未配置：需要管理员设置扩展公钥与 OAuth 客户端",
       "BILIBILI_EXTENSION_NOT_CONFIGURED",
-      503,
     );
   }
   try {
-    // 只接受已解析的绝对地址：装进包里的 host_permissions 必须是确定的站点。
-    const parsed = new URL(baseUrl);
-    if (!/^https?:$/.test(parsed.protocol)) throw new Error("protocol");
-  } catch {
-    throw new BilibiliExtensionBundleError("扩展站点地址不合法", "BILIBILI_EXTENSION_NOT_CONFIGURED", 503);
+    return { ...config, ...parseExtensionConfigPatch({ publicKey, clientId, baseUrl }) };
+  } catch (error) {
+    if (!(error instanceof BilibiliExtensionBundleError)) throw error;
+    throw new BilibiliExtensionBundleError(error.message, "BILIBILI_EXTENSION_NOT_CONFIGURED");
   }
-  // manifest.key 是 base64 的 DER 公钥；这里只做粗校验，真正的格式由 Chrome 判定。
-  if (!/^[A-Za-z0-9+/=]{100,}$/.test(publicKey)) {
-    throw new BilibiliExtensionBundleError("扩展公钥格式不合法", "BILIBILI_EXTENSION_NOT_CONFIGURED", 503);
-  }
-  if (!/^[A-Za-z0-9._-]{6,128}$/.test(clientId)) {
-    throw new BilibiliExtensionBundleError("扩展 OAuth 客户端标识不合法", "BILIBILI_EXTENSION_NOT_CONFIGURED", 503);
-  }
-  return { publicKey, clientId, baseUrl };
 }
 
 function renderConfigScript(config: ExtensionBundleConfig): string {
@@ -250,16 +323,14 @@ export function extensionOriginFromPublicKey(publicKey: string | undefined | nul
   return `chrome-extension://${extensionId}`;
 }
 
-// CORS 每条带 Origin 的请求都会问一次「是不是本站扩展」，按公钥值缓存推导结果：
-// 哈希本身很便宜，但没必要每个请求算一遍；公钥在 env-manager 里改了会自然换 key。
-let cachedExtensionOrigin: { source: string; origin: string | null } | null = null;
+// CORS 只从同一份数据库配置推导 Origin；未配齐时不再放行扩展请求。
+let cachedExtensionOrigin: { publicKey: string; origin: string | null } | null = null;
 
-/** 当前部署配置下的扩展 origin（运行时读取 env，管理员在 env-manager 改完立即生效）。 */
-export function configuredExtensionOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
-  const source = (env.BILIBILI_EXTENSION_PUBLIC_KEY || "").trim();
-  if (cachedExtensionOrigin && cachedExtensionOrigin.source === source) return cachedExtensionOrigin.origin;
-  const origin = extensionOriginFromPublicKey(source);
-  cachedExtensionOrigin = { source, origin };
+export function configuredExtensionOrigin(config: ExtensionBundleConfig): string | null {
+  if (!config.publicKey || !config.clientId) return null;
+  if (cachedExtensionOrigin?.publicKey === config.publicKey) return cachedExtensionOrigin.origin;
+  const origin = extensionOriginFromPublicKey(config.publicKey);
+  cachedExtensionOrigin = { publicKey: config.publicKey, origin };
   return origin;
 }
 

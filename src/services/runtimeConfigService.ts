@@ -52,6 +52,12 @@ import {
 import logger from "../utils/logger";
 import { normalizeScamalyticsUser, validateScamalyticsUser } from "../utils/scamalytics";
 import { timingSafeStringEqual } from "../utils/timingSafeCompare";
+import {
+  BilibiliExtensionBundleError,
+  normalizeStoredExtensionConfig,
+  parseExtensionConfigPatch,
+  readLegacyExtensionConfig,
+} from "./bilibiliExtensionBundle";
 import { mongoose } from "./mongoService";
 import { assessStoredVerificationKey, PROXYCHECK_HMAC_KEY_LENGTH } from "./proxycheckSignature";
 
@@ -87,6 +93,8 @@ let runtimeConfigDefaults: RuntimeConfigDefaults = buildRuntimeConfigDefaults({
 let runtimeConfigCache: RuntimeConfigDefaults = cloneRuntimeConfigDefaults(runtimeConfigDefaults);
 const loadedKeys = new Set<RuntimeConfigKey>();
 let initialized = false;
+let bilibiliExtensionMigrationChecked = false;
+let bilibiliExtensionWriteRevision = 0;
 
 const HOT_CONFIG_CACHE_TTL_MS = 10_000;
 // G5-03: 安全相关 key（各 signing 类密钥、adminSecurity）用更短的 TTL，尽量每次读库。
@@ -505,6 +513,7 @@ const RUNTIME_CONFIG_KEY_TO_PROP: Partial<Record<RuntimeConfigKey, keyof Runtime
   LUMEN: "lumen",
   NEXAI: "nexai",
   TICKET_ATTACHMENTS: "ticketAttachments",
+  BILIBILI_EXTENSION: "bilibiliExtension",
 };
 
 function getCacheValueForKey(key: RuntimeConfigKey): Record<string, unknown> {
@@ -1082,6 +1091,9 @@ function applyCacheForKey(target: RuntimeConfigDefaults, key: RuntimeConfigKey, 
     case "REGISTRATION_INVITE":
       target.registrationInvite = normalizeStoredRegistrationInviteConfig(value);
       return;
+    case "BILIBILI_EXTENSION":
+      target.bilibiliExtension = normalizeStoredExtensionConfig(value);
+      return;
     case "TICKET_ATTACHMENTS":
       target.ticketAttachments = normalizeStoredTicketAttachmentConfig(value);
       return;
@@ -1144,12 +1156,24 @@ const RUNTIME_CONFIG_KEYS: readonly RuntimeConfigKey[] = [
   "SECURITY_SESSION",
   "REGION_POLICY",
   "TICKET_ATTACHMENTS",
+  "BILIBILI_EXTENSION",
 ];
 
 // G5-03: 周期刷新定时器——多实例部署下每个实例每 ~10s 重载一次 DB 配置，
 // 让 getCachedConfig() 在所有实例上收敛到最新值（替代 Redis pub/sub 失效通道）。
 let periodicRefreshTimer: NodeJS.Timeout | null = null;
 const PERIODIC_REFRESH_INTERVAL_MS = 10_000;
+
+async function migrateBilibiliExtensionSetting() {
+  const value = readLegacyExtensionConfig(process.env);
+  if (!value) return null;
+  // Only the first instance inserts; an existing override (including cleared fields) always wins.
+  return RuntimeConfigModel.findOneAndUpdate(
+    { key: "BILIBILI_EXTENSION" },
+    { $setOnInsert: { value, updatedAt: new Date() } },
+    { upsert: true, returnDocument: "after" },
+  ).lean().exec();
+}
 
 function ensurePeriodicRefresh(): void {
   if (periodicRefreshTimer) return;
@@ -1254,11 +1278,28 @@ export class RuntimeConfigService {
     if (mongoose.connection.readyState !== 1) return;
     if (initialized && !force) return;
 
+    const extensionRevision = bilibiliExtensionWriteRevision;
     const docs = await RuntimeConfigModel.find({
       key: { $in: [...RUNTIME_CONFIG_KEYS] },
     })
       .lean()
       .exec();
+
+    if (!bilibiliExtensionMigrationChecked) {
+      try {
+        if (!docs.some((doc) => doc.key === "BILIBILI_EXTENSION")) {
+          const migrated = await migrateBilibiliExtensionSetting();
+          if (migrated) docs.push(migrated);
+        }
+        bilibiliExtensionMigrationChecked = true;
+      } catch (error) {
+        // 此设置迁移失败不能让其他运行时配置失效；数据库暂时不可用则在下次刷新时重试。
+        bilibiliExtensionMigrationChecked = error instanceof BilibiliExtensionBundleError;
+        logger.warn("[RuntimeConfig] 未能迁移 B 站扩展配置", {
+          reason: bilibiliExtensionMigrationChecked ? "invalid_legacy_config" : "storage_error",
+        });
+      }
+    }
 
     const nextCache = cloneRuntimeConfigDefaults(runtimeConfigDefaults);
     loadedKeys.clear();
@@ -1271,6 +1312,11 @@ export class RuntimeConfigService {
       loadedKeys.add(doc.key as RuntimeConfigKey);
     }
 
+    // 正在刷新旧快照时，本实例保存成功的新值不能被覆盖回旧状态。
+    if (extensionRevision !== bilibiliExtensionWriteRevision) {
+      nextCache.bilibiliExtension = runtimeConfigCache.bilibiliExtension;
+      loadedKeys.add("BILIBILI_EXTENSION");
+    }
     runtimeConfigCache = nextCache;
     hotConfigCacheExpiry.clear();
     initialized = true;
@@ -1278,6 +1324,29 @@ export class RuntimeConfigService {
     logger.info("[RuntimeConfig] Loaded runtime config from MongoDB", {
       loadedKeys: Array.from(loadedKeys),
     });
+  }
+
+  static getBilibiliExtensionSetting() {
+    const { publicKey, clientId, baseUrl } = runtimeConfigCache.bilibiliExtension;
+    return {
+      configured: { publicKey: Boolean(publicKey), clientId: Boolean(clientId), baseUrl: Boolean(baseUrl) },
+    };
+  }
+
+  static async setBilibiliExtensionSetting(input: unknown): Promise<void> {
+    const patch = parseExtensionConfigPatch(input);
+    if (mongoose.connection.readyState !== 1) throw new Error("MongoDB unavailable");
+    // 分字段原子写入，避免并行保存不同项互相覆盖。清除后保留文档，重启不会重新导入旧值。
+    const fields = Object.fromEntries(Object.entries(patch).map(([field, value]) => [`value.${field}`, value]));
+    const doc = await RuntimeConfigModel.findOneAndUpdate(
+      { key: "BILIBILI_EXTENSION" },
+      { $set: { ...fields, updatedAt: new Date() } },
+      { upsert: true, returnDocument: "after" },
+    ).lean().exec();
+    if (!doc) throw new Error("Bilibili extension setting was not persisted");
+    runtimeConfigCache.bilibiliExtension = normalizeStoredExtensionConfig(doc.value);
+    loadedKeys.add("BILIBILI_EXTENSION");
+    bilibiliExtensionWriteRevision += 1;
   }
 
   static async getIpqsSetting(): Promise<{

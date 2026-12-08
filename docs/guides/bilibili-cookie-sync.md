@@ -14,7 +14,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out synapse-extens
 openssl pkey -in synapse-extension.pem -pubout -outform DER | base64 -w0
 ```
 
-- 第二行的输出 = `BILIBILI_EXTENSION_PUBLIC_KEY`（写进 `manifest.key`）。
+- 第二行的输出填入后台的「扩展公钥」（下载时写入 `manifest.key`）。
 - `synapse-extension.pem` 是**私钥**：只在需要给扩展签名分发时使用，不入库、不给他人。
 - 扩展 ID 由公钥派生，换公钥 = 换 ID，OAuth 回调地址必须一起改。
 
@@ -37,27 +37,19 @@ node -e "const c=require('crypto');const d=Buffer.from(process.argv[1],'base64')
 | 回调地址 | `https://<扩展ID>.chromiumapp.org/` |
 | allowedScopes | `openid`、`profile`、`bilibili-cookie-sync` |
 
-### 2.2 运行时配置（env-manager）
+### 2.2 扩展配置
 
-「管理后台 → 环境变量 → **B 站登录态同步扩展**」分区，三项：
+在「管理后台 → 环境变量 → **B 站登录态同步扩展**」配置，须用超级管理员及安全会话：
 
-| 键 | 必填 | 说明 |
+| 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `BILIBILI_EXTENSION_PUBLIC_KEY` | 是 | 第 1 步生成的公钥 base64 |
-| `BILIBILI_EXTENSION_CLIENT_ID` | 是 | 2.1 创建的客户端 ID |
-| `BILIBILI_EXTENSION_BASE_URL` | 否 | 站点公网地址；留空回落到 `BASE_URL` |
+| 扩展公钥 | 是 | 第 1 步生成的公钥 base64，不是私钥 |
+| OAuth 客户端 ID | 是 | 2.1 创建的客户端 ID |
+| 站点地址 | 否 | 扩展访问的 Synapse 站点；留空沿用默认站点地址 |
 
-保存即写入运行时 `process.env`（同时落到 env 存储），**无需重启**：下载接口在请求时读这三个键。
-缺少公钥、客户端 ID，或没有可用站点地址时 `/api/bilibili-cookie-sync/extension/download` 返回 503 `BILIBILI_EXTENSION_NOT_CONFIGURED`，
-工作台会提示「尚未配置」——刻意 fail-closed，避免发出一个装上也连不上的包。
+三项保存在 MongoDB 的 `runtime_config_settings` 中（`BILIBILI_EXTENSION`）。下载与 CORS 读同一份配置，本实例保存后立即生效，多实例由运行时配置缓存定期同步。清除公钥或客户端 ID 后不能再下载扩展，已安装扩展的跨域请求也不再放行。
 
-#### Docker 自动部署的持久配置
-
-未持久化挂载 `/app/data` 时，后台保存的 `env.admin.json` 会随容器重建而消失。已经安装的扩展即使能打开授权页，换 token 时也会因为服务端丢了对应的扩展公钥而被 CORS 拒绝。
-
-用 `scripts/deploy_image.js` 部署时，可在部署主机的 `/srv/<容器名>/bilibili-extension.json`（建议 `0600`）设置 `publicKey`、`clientId` 和可选的 `baseUrl`。该文件只放扩展公开配置，不放私钥。脚本在替换容器前校验文件，并用它覆盖旧容器继承的这三个环境变量；未提供 `baseUrl` 时回落到应用的 `BASE_URL`。文件缺失则沿用原来的环境变量继承方式。
-
-保留原安装包的 `manifest.json` 中的 `key` 和 `config.js` 中的 `clientId`，现有用户无需重装或更换 OAuth 回调。有持久卷的部署也可以继续单独使用 env-manager；运行时保存的覆盖值优先于容器启动环境。
+升级时，若库中没有扩展设置，会从已有 `BILIBILI_EXTENSION_*` 环境变量一次性导入（包括原来由 `env.admin.json` 或容器注入的值）。已有 MongoDB 记录优先，即使其中的字段已被清除。迁移成功后不再依赖旧环境变量或宿主机的 `bilibili-extension.json`；原扩展 ID 和 OAuth 回调不变，不需要重装。
 
 ### 2.3 功能同意门禁
 
@@ -91,7 +83,7 @@ node scripts/build-bilibili-extension.mjs --out dist/synapse-bilibili-sync.zip
 | --- | --- |
 | 下载返回 503 | env-manager 分区的「已配置」状态；公钥和客户端 ID 是否已配置，站点地址是否有可用的回落值 |
 | 授权页 400 `invalid_request` | 回调地址是否与 `https://<扩展ID>.chromiumapp.org/` 完全一致；PKCE 未开启（public 客户端强制 S256） |
-| 授权同意后换 token 报 CORS | 确认容器重建后仍有与安装包一致的扩展公钥；检查上面的 Docker 持久配置 |
+| 授权同意后换 token 报 CORS | 确认 MongoDB 设置里的扩展公钥与已安装扩展一致，OAuth 客户端 ID 仍已配置 |
 | 扩展装不上：`Value 'key' is missing or invalid` | 安装包里的 key 必须是非空合法 base64；服务端打包在无公钥时省略该键（已修） |
 | 注入后 B 站仍未登录 | 云端副本是否 `status=destroyed`（软删）或全部 Cookie 已过期；看 `/bilibili-sync` 状态卡 |
 | 设备被踢后仍能拉取 | 不应发生：吊销同时把 OAuth token 与该 token 建的会话一起作废；检查 `bilibili_sync_devices.status` |

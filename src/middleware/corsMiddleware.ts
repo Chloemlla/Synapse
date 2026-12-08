@@ -2,6 +2,7 @@ import cors from "cors";
 import type { NextFunction, Request, Response } from "express";
 import { escapeRegexLiteral } from "../utils/regexEscape";
 import { configuredExtensionOrigin } from "../services/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../services/runtimeConfigService";
 
 // 允许的域名（白名单，不使用通配符）
 const allowedOrigins = [
@@ -108,7 +109,7 @@ function matchesOriginPattern(origin: string, pattern: string): boolean {
  */
 function isConfiguredExtensionOrigin(origin: string): boolean {
   if (!origin.startsWith("chrome-extension://")) return false;
-  const configured = configuredExtensionOrigin();
+  const configured = configuredExtensionOrigin(RuntimeConfigService.getCachedConfig().bilibiliExtension);
   return Boolean(configured) && origin === configured;
 }
 

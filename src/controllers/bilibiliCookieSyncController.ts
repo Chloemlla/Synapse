@@ -21,6 +21,7 @@ import {
   extensionDownloadFilename,
   resolveExtensionConfig,
 } from "../services/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../services/runtimeConfigService";
 
 /**
  * 跨设备 B 站登录态同步的 HTTP 层。
@@ -241,7 +242,8 @@ export async function heartbeatCookieSyncDevice(req: Request, res: Response): Pr
 /** GET /extension/download —— 实时拼装并流式下发扩展 zip。 */
 export async function downloadBilibiliExtension(req: Request, res: Response): Promise<void> {
   try {
-    const bundleConfig = resolveExtensionConfig(process.env, config.baseUrl);
+    const { bilibiliExtension } = RuntimeConfigService.getCachedConfig();
+    const bundleConfig = resolveExtensionConfig(bilibiliExtension, config.baseUrl);
     const zip = buildExtensionZip(bundleConfig);
     audit(req, {
       action: "privacy.bilibiliExtensionDownload",
