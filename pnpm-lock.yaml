@@ -228,8 +228,8 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
       javascript-obfuscator:
-        specifier: ^5.11.0
-        version: 5.11.0
+        specifier: ^5.12.0
+        version: 5.12.0
       jest:
         specifier: ^30.5.2
         version: 30.5.2(@types/node@26.6.11)(ts-node@10.9.2(@types/node@26.6.11)(typescript@6.0.3))
@@ -1416,6 +1416,10 @@ packages:
     resolution: {integrity: sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==}
     engines: {node: 20 || >=22}
 
+  brace-expansion@5.1.4:
+    resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
+    engines: {node: 20 || >=22}
+
   braces@3.0.3:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
     engines: {node: '>=8'}
@@ -2086,6 +2090,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   google-auth-library@11.3.4:
     resolution: {integrity: sha512-RaYCDoeYIIFTRgH8hesSxqLrmtC2l+DB3cSCS/SN1TPGjI2VpPdJmF3bfRLUn8VvP/4I2Af9fsktw2f9SvVSVg==}
@@ -2326,8 +2331,8 @@ packages:
     resolution: {integrity: sha512-ykkVRwrYvFm1nb2AJfKKYPr0emF6IiXDYUaFx4Zn9ZuIH7MrzEZ3sD5RlqGXNRpHtvUHJyOnCEFxOlNDtGo7wg==}
     engines: {node: 20 || >=22}
 
-  javascript-obfuscator@5.11.0:
-    resolution: {integrity: sha512-RERFituck43dN8kUJW52SS0CzN//nBYgKbxfT0DH4XLpI8P5bar2zZ7hgVYtUl/ch3GteK4+qdVCdm+RNQF3Eg==}
+  javascript-obfuscator@5.12.0:
+    resolution: {integrity: sha512-bO3Yb1gvaUxr1VpIlIssNolStKGAJuKXux46ui8DYf8v7JwawND29kBLLaujQG4HFiKhXwpqxC1N7ghI5eS2Kw==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
@@ -2656,6 +2661,10 @@ packages:
 
   minimatch@11.0.10:
     resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+    engines: {node: 20 || >=22}
+
+  minimatch@11.0.12:
+    resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -5022,6 +5031,10 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
+  brace-expansion@5.1.4:
+    dependencies:
+      balanced-match: 4.0.4
+
   braces@3.0.3:
     dependencies:
       fill-range: 7.1.1
@@ -5680,7 +5693,7 @@ snapshots:
     dependencies:
       foreground-child: 3.3.1
       jackspeak: 3.4.3
-      minimatch: 11.0.10
+      minimatch: 11.0.12
       minipass: 7.1.3
       package-json-from-dist: 1.0.1
       path-scurry: 1.11.1
@@ -5696,7 +5709,7 @@ snapshots:
 
   glob@13.0.7:
     dependencies:
-      minimatch: 11.0.10
+      minimatch: 11.0.12
       minipass: 7.1.3
       path-scurry: 2.0.2
 
@@ -5951,7 +5964,7 @@ snapshots:
     dependencies:
       '@isaacs/cliui': 9.0.0
 
-  javascript-obfuscator@5.11.0:
+  javascript-obfuscator@5.12.0:
     dependencies:
       '@javascript-obfuscator/escodegen': 2.4.2
       '@javascript-obfuscator/estraverse': 5.4.0
@@ -5970,7 +5983,7 @@ snapshots:
       inversify: 7.11.0(reflect-metadata@0.2.2)
       js-string-escape: 1.0.1
       md5: 2.3.0
-      minimatch: 11.0.10
+      minimatch: 11.0.12
       process: 0.11.10
       reflect-metadata: 0.2.2
       string-template: 1.0.0
@@ -6476,6 +6489,11 @@ snapshots:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.2
+
+  minimatch@11.0.12:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      brace-expansion: 5.1.4
 
   minimist@1.2.8: {}
 
@@ -7160,7 +7178,7 @@ snapshots:
     dependencies:
       '@istanbuljs/schema': 0.1.6
       glob: 10.5.0
-      minimatch: 11.0.10
+      minimatch: 11.0.12
 
   text-hex@1.0.0: {}
 
