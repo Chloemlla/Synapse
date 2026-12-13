@@ -207,8 +207,8 @@ importers:
         specifier: ^10.7.1
         version: 10.7.1(postcss@8.5.34)
       javascript-obfuscator:
-        specifier: ^5.11.0
-        version: 5.11.0
+        specifier: ^5.12.0
+        version: 5.12.0
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -2148,8 +2148,8 @@ packages:
   bcp-47@2.1.2:
     resolution: {integrity: sha512-wsv86UuNFuPnVieKLyECTT+CP1WSAHeoIg5P3xu2kA9Z+7fVPoKt7dxzSeEhtJel0AI+NW3fIW3KtTKQKUCngg==}
 
-  brace-expansion@5.1.2:
-    resolution: {integrity: sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==}
+  brace-expansion@5.1.4:
+    resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
     engines: {node: 20 || >=22}
 
   browserslist@4.29.6:
@@ -2951,8 +2951,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  javascript-obfuscator@5.11.0:
-    resolution: {integrity: sha512-RERFituck43dN8kUJW52SS0CzN//nBYgKbxfT0DH4XLpI8P5bar2zZ7hgVYtUl/ch3GteK4+qdVCdm+RNQF3Eg==}
+  javascript-obfuscator@5.12.0:
+    resolution: {integrity: sha512-bO3Yb1gvaUxr1VpIlIssNolStKGAJuKXux46ui8DYf8v7JwawND29kBLLaujQG4HFiKhXwpqxC1N7ghI5eS2Kw==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
@@ -3330,8 +3330,8 @@ packages:
     resolution: {integrity: sha512-bjdr2xW1dBCMsMGGsUeqM4eFI60m94+szhxWys+B1ztIt6gWSfeGBdSVCIawezeHYLYn0j6zrsXdQS/JllBzww==}
     engines: {node: '>=6'}
 
-  minimatch@11.0.10:
-    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+  minimatch@11.0.12:
+    resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
     engines: {node: 20 || >=22}
 
   monaco-editor@0.58.0:
@@ -5912,7 +5912,7 @@ snapshots:
       '@swagger-api/apidom-error': 1.16.0
       '@types/ramda': 0.30.2
       axios: 1.22.0
-      minimatch: 11.0.10
+      minimatch: 11.0.12
       ramda: 0.30.1
       ramda-adjunct: 5.1.0(ramda@0.30.1)
     optionalDependencies:
@@ -6544,7 +6544,7 @@ snapshots:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
-  brace-expansion@5.1.2:
+  brace-expansion@5.1.4:
     dependencies:
       balanced-match: 4.0.4
 
@@ -7387,7 +7387,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  javascript-obfuscator@5.11.0:
+  javascript-obfuscator@5.12.0:
     dependencies:
       '@javascript-obfuscator/escodegen': 2.4.2
       '@javascript-obfuscator/estraverse': 5.4.0
@@ -7406,7 +7406,7 @@ snapshots:
       inversify: 7.11.0(reflect-metadata@0.2.2)
       js-string-escape: 1.0.1
       md5: 2.3.0
-      minimatch: 11.0.10
+      minimatch: 11.0.12
       process: 0.11.10
       reflect-metadata: 0.2.2
       string-template: 1.0.0
@@ -8008,10 +8008,10 @@ snapshots:
     dependencies:
       lodash: 4.18.1
 
-  minimatch@11.0.10:
+  minimatch@11.0.12:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.1.2
+      brace-expansion: 5.1.4
 
   monaco-editor@0.58.0:
     dependencies:
