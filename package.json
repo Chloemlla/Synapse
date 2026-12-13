@@ -125,7 +125,7 @@
     "lru-cache": "^11.5.4",
     "marked": "^18.4.0",
     "mongodb": "^7.10.0",
-    "mongoose": "^9.13.2",
+    "mongoose": "^9.13.4",
     "multer": "^2.5.0",
     "mysql2": "^3.26.1",
     "openai": "^7.71.0",
