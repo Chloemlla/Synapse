@@ -162,7 +162,7 @@ export function Gnomon({
         className={`w-full rounded-2xl border border-slate-200 bg-slate-50/60 p-3 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${scrubSurfaceClassName}`}
       >
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">一年中的正午影长</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">一年中的正午影长</p>
           <ScrubHint label="左右拖动 = 改日期" />
         </div>
         <svg
@@ -201,7 +201,7 @@ export function Gnomon({
           </text>
         </svg>
         {(winterSolsticeDate || summerSolsticeDate) && (
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1.5 text-xs text-slate-400">
             {winterSolsticeDate && <>冬至 {winterSolsticeDate}</>}
             {winterSolsticeDate && summerSolsticeDate && ' · '}
             {summerSolsticeDate && <>夏至 {summerSolsticeDate}</>}

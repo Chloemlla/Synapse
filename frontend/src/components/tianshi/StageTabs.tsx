@@ -28,16 +28,19 @@ export function StageTabs({
   onChange,
   children,
   counts,
+  tourTarget,
 }: {
   active: StageTabId;
   onChange: (tab: StageTabId) => void;
   children: React.ReactNode;
   counts?: Partial<Record<StageTabId, string>>;
+  tourTarget?: string;
 }) {
   return (
     <div>
       <div
-        className="flex flex-wrap items-center gap-1 border-b border-slate-200/80"
+        data-tianshi-tour={tourTarget}
+        className="flex flex-wrap items-center gap-1.5 border-b border-slate-200/80"
         role="tablist"
         aria-label="动画剧场"
       >
@@ -53,14 +56,14 @@ export function StageTabs({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'relative inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium transition',
+                'relative inline-flex min-h-10 items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium transition sm:text-sm',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2',
                 isActive ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800',
               )}
             >
               <Icon className={cn('h-3 w-3', isActive ? 'text-rose-700/70' : 'text-slate-400')} aria-hidden />
               <span style={{ fontFamily: tianshiSerifFont }}>{tab.label}</span>
-              {counts?.[tab.id] && <span className="text-[10px] text-slate-400">{counts[tab.id]}</span>}
+              {counts?.[tab.id] && <span className="text-[11px] text-slate-400">{counts[tab.id]}</span>}
               {isActive && (
                 <motion.span
                   layoutId="stage-tab-ink"
@@ -73,7 +76,7 @@ export function StageTabs({
         })}
       </div>
 
-      <div className="mt-5">
+      <div data-tianshi-tour="stage-animation" className="mt-5">
         <AnimatePresence mode="wait">
           <motion.div
             key={active}

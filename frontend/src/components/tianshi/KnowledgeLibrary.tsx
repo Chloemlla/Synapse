@@ -56,10 +56,10 @@ export function KnowledgeLibrary({ activeCardId, onOpenCard }: KnowledgeLibraryP
   if (!cards) return <StudioLoadingState text="正在整理知识卡…" minHeightClassName="min-h-[180px]" />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <FaBookOpen className="h-3 w-3" />
+        <div className="flex items-center gap-2 text-[13px] text-slate-600">
+          <FaBookOpen className="h-3.5 w-3.5 shrink-0" />
           <span>
             共 {cards.length} 张知识卡 · 每张都对应一组真实误解
           </span>
@@ -81,7 +81,7 @@ export function KnowledgeLibrary({ activeCardId, onOpenCard }: KnowledgeLibraryP
           没有匹配的知识卡。换一个关键词，或清空搜索看全部。
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           {filtered.map((card) => {
             const active = activeCardId === card.id;
             return (
@@ -92,19 +92,19 @@ export function KnowledgeLibrary({ activeCardId, onOpenCard }: KnowledgeLibraryP
                 aria-pressed={active}
                 className={cn(
                   tianshiPaperClassName,
-                  'group flex flex-col items-start gap-2 p-4 text-left transition hover:border-slate-400',
+                  'group flex min-h-[7.5rem] flex-col items-start gap-2.5 p-4 text-left transition hover:border-slate-400 sm:p-5',
                   active && 'border-slate-900 ring-1 ring-slate-900',
                 )}
               >
-                <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">{card.id}</span>
+                <span className="text-[11px] font-semibold tracking-[0.16em] text-slate-500">{card.id}</span>
                 <span
-                  className="break-words text-base font-semibold leading-6 text-slate-900"
+                  className="break-words text-lg font-semibold leading-7 text-slate-900"
                   style={{ fontFamily: tianshiSerifFont }}
                 >
                   {card.title}
                 </span>
-                <span className="break-words text-xs leading-5 text-slate-600">{card.summary}</span>
-                <span className="mt-auto flex w-full items-center justify-between gap-2 pt-1 text-[10px] text-slate-400">
+                <span className="break-words text-[13px] leading-6 text-slate-600">{card.summary}</span>
+                <span className="mt-auto flex w-full items-center justify-between gap-2 pt-1.5 text-[11px] text-slate-400">
                   <span className="min-w-0 truncate">{card.sources[0] || '出处见知识卡'}</span>
                   <span className="shrink-0 text-slate-500 transition group-hover:text-slate-900">展开 →</span>
                 </span>

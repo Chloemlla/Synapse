@@ -15,6 +15,8 @@ export interface TianshiQuizProps {
   resumeHint: boolean;
   retestTargets?: number;
   retestRepeats?: number;
+  /** 新手引导的标记：答题卡 / 选项区。 */
+  cardTourTarget?: string;
   onSelect: (itemId: string, optionId: string) => void;
   onGoTo: (index: number) => void;
   onSubmit: () => void;
@@ -53,6 +55,7 @@ export function TianshiQuiz({
   resumeHint,
   retestTargets = 0,
   retestRepeats = 0,
+  cardTourTarget,
   onSelect,
   onGoTo,
   onSubmit,
@@ -115,34 +118,34 @@ export function TianshiQuiz({
   if (!currentItem) return null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {resumeHint && (
-        <div className="rounded-2xl border-l-2 border-sky-300 bg-sky-50/70 px-4 py-2.5 text-xs leading-5 text-sky-700">
+        <div className="rounded-2xl border-l-2 border-sky-300 bg-sky-50/70 px-4 py-3 text-[13px] leading-6 text-sky-700">
           已恢复到上次作答的位置。
         </div>
       )}
       {mode === 'retest' && (
-        <div className="rounded-2xl border-l-2 border-amber-300 bg-amber-50/70 px-4 py-2.5 text-xs leading-5 text-amber-800">
+        <div className="rounded-2xl border-l-2 border-amber-300 bg-amber-50/70 px-4 py-3 text-[13px] leading-6 text-amber-800">
           变式复测：针对上一份卷子命中的 {retestTargets} 条误解重新出题。
           {retestRepeats > 0 && `其中 ${retestRepeats} 道因暂无变式题而沿用原题，已在报告里标注。`}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <InfoBadge tone={DOMAIN_TONE[currentItem.domain] || 'slate'}>
             {DOMAIN_LABEL[currentItem.domain] || currentItem.domain}
           </InfoBadge>
-          <span className="text-[11px] font-medium text-slate-500">{DIFFICULTY_LABEL[currentItem.difficulty]}</span>
-          <span className="text-[11px] text-slate-400">{batch.label}</span>
+          <span className="text-xs font-medium text-slate-500">{DIFFICULTY_LABEL[currentItem.difficulty]}</span>
+          <span className="text-xs text-slate-400">{batch.label}</span>
         </div>
-        <span className="text-[11px] font-medium text-slate-500">
+        <span className="text-xs font-medium text-slate-500">
           已答 {answeredCount} / {items.length}
         </span>
       </div>
 
       <div>
-        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-200/80">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
           <motion.div
             className="h-full rounded-full bg-rose-700"
             initial={false}
@@ -150,7 +153,7 @@ export function TianshiQuiz({
             transition={{ duration: 0.3 }}
           />
         </div>
-        <div className="mt-1.5 flex justify-between text-[10px] text-slate-400">
+        <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-slate-400">
           <span>
             第 {index + 1} 题 · 共 {items.length} 题
           </span>
@@ -161,13 +164,13 @@ export function TianshiQuiz({
       <TianshiRule />
 
       <h3
-        className="break-words text-lg font-semibold leading-8 text-slate-900 sm:text-xl"
+        className="break-words text-xl font-semibold leading-8 text-slate-900 sm:text-2xl sm:leading-9"
         style={{ fontFamily: tianshiSerifFont }}
       >
         {currentItem.stem}
       </h3>
 
-      <div className="space-y-2.5" role="group" aria-label="选项">
+      <div className="space-y-3" role="group" aria-label="选项">
         {currentItem.options.map((option, optionIndex) => {
           const selected = currentAnswer === option.id;
           return (
@@ -178,7 +181,7 @@ export function TianshiQuiz({
               onClick={() => onSelect(currentItem.id, option.id)}
               whileTap={{ scale: 0.995 }}
               className={cn(
-                'flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition',
+                'flex min-h-12 w-full items-start gap-3 rounded-2xl border px-4 py-3.5 text-left text-[15px] transition',
                 selected
                   ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
                   : 'border-slate-200 bg-white/85 text-slate-700 hover:border-slate-400 hover:bg-white',
@@ -193,7 +196,7 @@ export function TianshiQuiz({
               >
                 {option.id}
               </span>
-              <span className="min-w-0 break-words leading-6">{option.text}</span>
+              <span className="min-w-0 break-words leading-7">{option.text}</span>
               <kbd
                 className={cn(
                   'mt-0.5 ml-auto hidden shrink-0 rounded-2xl border px-1.5 py-0.5 text-[10px] font-semibold sm:block',
@@ -251,16 +254,16 @@ export function TianshiQuiz({
         </div>
       </div>
 
-      <div className={cn(tianshiSunkClassName, 'p-4')}>
+      <div data-tianshi-tour={cardTourTarget} className={cn(tianshiSunkClassName, 'p-4 sm:p-5')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">答题卡</p>
+          <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">答题卡</p>
           {/* 触屏设备上没有键盘可按键，这条提示只在有物理键盘的宽屏出现。 */}
-          <span className="hidden items-center gap-1.5 text-[10px] text-slate-400 sm:inline-flex">
-            <FaKeyboard className="h-2.5 w-2.5" />
+          <span className="hidden items-center gap-1.5 text-xs text-slate-400 sm:inline-flex">
+            <FaKeyboard className="h-3 w-3" />
             数字键选项 · ← → 翻页 · Enter 下一题
           </span>
         </div>
-        <div className="mt-3 grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-12">
+        <div className="mt-3 grid grid-cols-8 gap-2 sm:grid-cols-10 lg:grid-cols-12">
           {items.map((item, itemIndex) => {
             const answered = Boolean(answers[item.id]);
             const isCurrent = itemIndex === index;
@@ -272,7 +275,7 @@ export function TianshiQuiz({
                 aria-label={`第 ${itemIndex + 1} 题${answered ? '，已作答' : '，未作答'}`}
                 aria-current={isCurrent ? 'step' : undefined}
                 className={cn(
-                  'flex h-7 items-center justify-center rounded-2xl border text-[11px] font-semibold transition',
+                  'flex h-9 items-center justify-center rounded-2xl border text-xs font-semibold transition sm:h-8',
                   isCurrent
                     ? 'border-slate-900 bg-slate-900 text-white'
                     : answered
@@ -285,7 +288,7 @@ export function TianshiQuiz({
             );
           })}
         </div>
-        <p className="mt-3 text-[10px] leading-4 text-slate-400">
+        <p className="mt-3 text-xs leading-5 text-slate-400">
           可以任意跳题；未作答的题不判错，也不会被算进报告的正确率。
         </p>
       </div>

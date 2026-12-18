@@ -31,7 +31,7 @@ export const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(functi
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.3em] text-rose-700">天时 · 中国人的时间课</p>
+          <p className="text-[11px] font-semibold tracking-[0.24em] text-rose-700">天时 · 中国人的时间课</p>
           <h3 className="mt-3 text-2xl font-semibold leading-snug" style={{ fontFamily: SERIF }}>
             我以为我懂二十四节气，
             <br />
@@ -53,7 +53,7 @@ export const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(functi
           <span className="text-2xl font-semibold leading-none" style={{ fontFamily: SERIF }}>
             {accuracyPercent}%
           </span>
-          <span className="mt-1 text-[10px] text-slate-500">正确率</span>
+          <span className="mt-1 text-[11px] text-slate-500">正确率</span>
         </div>
         <div className="min-w-0 text-xs leading-5 text-slate-600">
           <p className="break-words">{lunarLine}</p>
@@ -67,7 +67,7 @@ export const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(functi
           <ul className="mt-3 space-y-2">
             {topMisconceptions.map((item, index) => (
               <li key={item.id} className="flex items-start gap-2 text-xs leading-5 text-slate-700">
-                <span className="mt-0.5 shrink-0 text-[10px] font-semibold text-slate-400">{index + 1}</span>
+                <span className="mt-0.5 shrink-0 text-[11px] font-semibold text-slate-400">{index + 1}</span>
                 <span
                   className={
                     item.status === 'confirmed'
@@ -83,7 +83,7 @@ export const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(functi
       )}
 
       <div className="mt-6 flex items-end justify-between gap-4 border-t border-slate-200 pt-4">
-        <div className="min-w-0 text-[11px] leading-5 text-slate-500">
+        <div className="min-w-0 text-xs leading-5 text-slate-500">
           <p>50 题诊断 · 天象实时计算</p>
           <p className="break-all text-slate-400">{shareUrl}</p>
         </div>

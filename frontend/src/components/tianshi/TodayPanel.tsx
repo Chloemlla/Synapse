@@ -33,14 +33,16 @@ export interface TodayPanelProps {
   isToday: boolean;
   onOpenStage?: () => void;
   className?: string;
+  /** 新手引导聚光目标标记。 */
+  tourTarget?: string;
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2.5">
+    <div className="flex items-baseline justify-between gap-3 py-3">
       <dt className={tianshiLabelClassName}>{label}</dt>
       <dd
-        className="min-w-0 break-words text-right text-[13px] font-medium leading-5 text-slate-800"
+        className="min-w-0 break-words text-right text-sm font-medium leading-6 text-slate-800"
         style={{ fontFamily: tianshiSerifFont }}
       >
         {value}
@@ -55,13 +57,13 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
  * 数据全部来自服务端内核，这里只做排版与公历日期的差值；不做任何前端天文推算，
  * 免得页面上出现第二套「今天月相应该是什么」的答案。
  */
-export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPanelProps) {
+export function TodayPanel({ almanac, isToday, onOpenStage, className, tourTarget }: TodayPanelProps) {
   const { current, next, daysSinceCurrent } = almanac.solarTerm;
   const untilNext = useMemo(() => daysBetween(almanac.dateString, next.dateString), [almanac.dateString, next.dateString]);
   const illumination = Math.round(almanac.moon.illumination * 100);
 
   return (
-    <section className={cn(tianshiPaperClassName, 'px-5 py-5', className)}>
+    <section data-tianshi-tour={tourTarget} className={cn(tianshiPaperClassName, 'px-5 py-6 sm:px-5 sm:py-5', className)}>
       <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20" aria-hidden />
 
       <div className="flex items-start justify-between gap-3">
@@ -73,7 +75,7 @@ export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPa
           >
             {almanac.dateString}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">{weekdayOf(almanac.dateString)}</p>
+          <p className="mt-1.5 text-xs text-slate-500">{weekdayOf(almanac.dateString)}</p>
         </div>
         <div className="flex shrink-0 flex-col items-center gap-1">
           <MoonDisc phaseAngle={almanac.moon.phaseAngle} size={64} showCraters={false} label={almanac.moon.phaseName} />
@@ -85,11 +87,11 @@ export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPa
       <dl className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
         <Row label="农历" value={almanac.lunar.displayName} />
         <Row label="岁次" value={`${almanac.lunar.yearGanzhi}年 · 属${almanac.lunar.zodiac}`} />
-        <div className="py-2.5">
+        <div className="py-3">
           <div className="flex items-baseline justify-between gap-3">
             <dt className={tianshiLabelClassName}>节气</dt>
             <dd
-              className="min-w-0 break-words text-right text-[13px] font-medium leading-5 text-slate-800"
+              className="min-w-0 break-words text-right text-sm font-medium leading-6 text-slate-800"
               style={{ fontFamily: tianshiSerifFont }}
             >
               {current.term.name}
@@ -98,7 +100,7 @@ export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPa
               </span>
             </dd>
           </div>
-          <p className="mt-1 text-[10px] leading-4 text-slate-400">
+          <p className="mt-1.5 text-xs leading-5 text-slate-500">
             已过 {Math.floor(daysSinceCurrent)} 天 · 下一个 {next.term.name} {next.dateString}
             {untilNext !== null && `（${untilNext} 天后）`}
           </p>
@@ -113,12 +115,12 @@ export function TodayPanel({ almanac, isToday, onOpenStage, className }: TodayPa
         </button>
       )}
 
-      <div className="mt-3 space-y-1 border-t border-slate-100 pt-3">
-        <p className="flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
+      <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3">
+        <p className="flex items-start gap-1.5 text-[11px] leading-5 text-slate-500">
           <FaCalendarAlt className="mt-0.5 h-2.5 w-2.5 shrink-0" />
           <span className="min-w-0">按北京时间计算；观测时刻为当日 20:00。</span>
         </p>
-        <p className="flex items-start gap-1.5 text-[10px] leading-4 text-slate-400">
+        <p className="flex items-start gap-1.5 text-[11px] leading-5 text-slate-500">
           <FaMoon className="mt-0.5 h-2.5 w-2.5 shrink-0" />
           <span className="min-w-0">月相为日月黄经差，不是地球影子的形状。</span>
         </p>

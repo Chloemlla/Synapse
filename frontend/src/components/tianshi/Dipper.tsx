@@ -214,10 +214,10 @@ export function Dipper({
 
       <div className="text-center">
         <p className="text-sm font-semibold text-slate-900">{seasonLabel || SEASONS.find((item) => item.key === activeSeason)?.zh}</p>
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1.5 text-xs leading-5 text-slate-400">
           「斗柄东指，天下皆春；南指，天下皆夏；西指，天下皆秋；北指，天下皆冬。」—— 《鹖冠子·环流》
         </p>
-        <ScrubHint className="mt-2 justify-center" label="拖动星空 = 改日期" hint="转一圈约一年" dateString={dateString} />
+        <ScrubHint className="mt-2.5 justify-center" label="拖动星空 = 改日期" hint="转一圈约一年" dateString={dateString} />
       </div>
     </div>
   );

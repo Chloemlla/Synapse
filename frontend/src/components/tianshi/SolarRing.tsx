@@ -133,10 +133,10 @@ export function SolarRing({
                   dominantBaseline="middle"
                   className={
                     term.isCurrent
-                      ? 'fill-slate-900 text-[9.5px] font-bold'
+                      ? 'fill-slate-900 text-[11px] font-bold'
                       : term.isNext
-                        ? 'fill-sky-700 text-[9px] font-semibold'
-                        : 'fill-slate-500 text-[8.5px]'
+                        ? 'fill-sky-700 text-[10.5px] font-semibold'
+                        : 'fill-slate-500 text-[10px]'
                   }
                 >
                   {term.name}
@@ -160,7 +160,7 @@ export function SolarRing({
                 y={-Math.sin(radians) * 52}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                className="fill-slate-300 text-[13px] font-semibold"
+                className="fill-slate-300 text-[14px] font-semibold"
               >
                 {label}
               </text>
@@ -179,27 +179,27 @@ export function SolarRing({
           </motion.g>
 
           <circle cx="0" cy="0" r="34" fill="#f8fafc" stroke="#e2e8f0" />
-          <text x="0" y="-4" textAnchor="middle" className="fill-slate-900 text-[12px] font-semibold">
+          <text x="0" y="-4" textAnchor="middle" className="fill-slate-900 text-[13px] font-semibold">
             {normalized.toFixed(1)}°
           </text>
-          <text x="0" y="11" textAnchor="middle" className="fill-slate-400 text-[8px]">
+          <text x="0" y="12" textAnchor="middle" className="fill-slate-400 text-[9.5px]">
             太阳黄经
           </text>
         </svg>
       </div>
 
       <div className="text-center">
-        <p className="text-sm font-semibold text-slate-900">
+        <p className="text-[15px] font-semibold text-slate-900">
           {currentTermName ? `当前：${currentTermName}` : '二十四节气'}
           {nextTermName && (
-            <span className="ml-2 text-xs font-normal text-slate-500">
+            <span className="ml-2 text-[13px] font-normal text-slate-500">
               下一个：{nextTermName}
               {nextTermDate ? ` · ${nextTermDate}` : ''}
             </span>
           )}
         </p>
-        <p className="mt-1 text-[11px] text-slate-400">实心刻点是中气（30° 整数倍），空心是节气</p>
-        <ScrubHint className="mt-2 justify-center" label="拖动圆环 = 改日期" hint="一圈 = 一年" dateString={dateString} />
+        <p className="mt-1.5 text-xs leading-5 text-slate-400">实心刻点是中气（30° 整数倍），空心是节气</p>
+        <ScrubHint className="mt-2.5 justify-center" label="拖动圆环 = 改日期" hint="一圈 = 一年" dateString={dateString} />
       </div>
     </div>
   );

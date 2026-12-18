@@ -2462,6 +2462,40 @@
         "src/tianshi/models.ts",
         "src/tianshi/services/sessionService.ts"
       ]
+    },
+    {
+      "id": "browser-tianshi-tour",
+      "collection": "browser (localStorage)",
+      "fields": [
+        "tianshi.tour.v1"
+      ],
+      "purpose": "Remember whether a guest or signed-in account has seen the「天时」onboarding tour and which step it stopped on, so it auto-opens once and can be resumed.",
+      "legalBasis": "service_delivery",
+      "userFacing": {
+        "label": "天时新手引导进度",
+        "category": "客户端本地",
+        "what": "只记录一个进度对象（是否自动展示过、上次停在第几步、是否走完、更新时间），按账号摘要或游客身份分开保存在你当前的浏览器里。",
+        "why": "让新用户或游客首次进入「天时」时自动看到一次新手引导；关闭后不再打扰，并可从页面入口接着上次的步骤或重新打开。",
+        "retention": "只保存在当前浏览器的本地存储里，你可以随时清除站点数据；清除后会按首次进入重新展示一次引导。",
+        "policySection": "cookies"
+      },
+      "retention": {
+        "type": "client_ttl",
+        "description": "Only a small record (autoSeen / lastStep / completed / updatedAt) lives in localStorage until the user clears site data. Signed-in identities use an opaque 8-char hash of the account id; never stores the raw account id or any personal data."
+      },
+      "delete": {
+        "onUserDelete": "client_only",
+        "user": "清除浏览器站点数据",
+        "accountDeletion": "not applicable"
+      },
+      "export": {
+        "supported": false,
+        "surface": "-",
+        "includes": []
+      },
+      "evidence": [
+        "frontend/src/components/tianshi/tourStorage.ts"
+      ]
     }
   ]
 }

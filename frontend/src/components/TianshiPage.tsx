@@ -5,6 +5,7 @@ import {
   FaCalendarAlt,
   FaChevronRight,
   FaCompass,
+  FaGraduationCap,
   FaPenNib,
   FaPlay,
   FaRedo,
@@ -36,6 +37,13 @@ import { TodayPanel } from './tianshi/TodayPanel';
 import { TianshiQuiz } from './tianshi/TianshiQuiz';
 import { KnowledgeLibrary } from './tianshi/KnowledgeLibrary';
 import { TermCalendar } from './tianshi/TermCalendar';
+import { TianshiTour } from './tianshi/TianshiTour';
+import {
+  TIANSHI_TOUR_STEPS,
+  type TianshiTourStageTab,
+  type TianshiTourStep,
+} from './tianshi/tourSteps';
+import { readTourRecord, tourIdentityKey, writeTourRecord } from './tianshi/tourStorage';
 import {
   TianshiBackdrop,
   TianshiChapter,
@@ -141,8 +149,19 @@ export const TianshiPage: React.FC = () => {
   // —— 视图 ——
   const [tab, setTab] = useState<TabId>('sky');
 
+  // —— 新手引导 ——
+  // 登录用户与游客各记各的：同一个浏览器换一个新账号登录，这个账号的首次引导仍会自动出现。
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
+  const [tourOpen, setTourOpen] = useState(false);
+  // 从上次停下的位置继续（缺省从头开始）：给游客留一个「二次打开」的落点。
+  const [tourInitialIndex, setTourInitialIndex] = useState(0);
+  const [tourProgress, setTourProgress] = useState<{ lastStep: number; completed: boolean } | null>(null);
+  const [stageTab, setStageTab] = useState<TianshiTourStageTab>('moon');
+  const tourStorageIdentityRef = useRef(tourIdentityKey(isAuthenticated ? user?.id : null));
+  const tourStepIndexRef = useRef(0);
+  const tourOpenedCardRef = useRef<string | null>(null);
+
   // —— 掌握度（登录用户才有跨会话记录） ——
-  const { isAuthenticated } = useAuth();
   const [masteryHistory, setMasteryHistory] = useState<TianshiMasteryItem[] | null>(null);
 
   // —— 补救 ——
@@ -435,6 +454,96 @@ export const TianshiPage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [remedyTarget]);
 
+  /**
+   * 新手引导入口：
+   * - `startTour()`：有未走完的记录就从上次停下的步骤继续，否则从头开始；
+   * - `startTourFromStart()`：始终从第一步重新看；
+   * - 首次进入自动打开一次；关闭后只保留入口，不再自动打扰。
+   */
+  const startTour = useCallback(() => {
+    const identity = tourIdentityKey(isAuthenticated ? user?.id : null);
+    const record = readTourRecord(identity);
+    tourStepIndexRef.current = 0;
+    tourStorageIdentityRef.current = identity;
+    if (!record) writeTourRecord(identity, { autoSeen: true, lastStep: 0 });
+    setTourInitialIndex(record && !record.completed && record.lastStep > 0 ? record.lastStep : 0);
+    setTourOpen(true);
+  }, [isAuthenticated, user?.id]);
+
+  const startTourFromStart = useCallback(() => {
+    const identity = tourIdentityKey(isAuthenticated ? user?.id : null);
+    tourStorageIdentityRef.current = identity;
+    if (!readTourRecord(identity)) writeTourRecord(identity, { autoSeen: true, lastStep: 0 });
+    tourStepIndexRef.current = 0;
+    setTourInitialIndex(0);
+    setTourOpen(true);
+  }, [isAuthenticated, user?.id]);
+
+  const closeTour = useCallback((completed: boolean) => {
+    const identity = tourStorageIdentityRef.current;
+    writeTourRecord(identity, {
+      autoSeen: true,
+      lastStep: tourStepIndexRef.current,
+      completed,
+    });
+    setTourOpen(false);
+    setTourProgress({ lastStep: tourStepIndexRef.current, completed });
+    // 引导演示过知识卡后收起它，回到普通页面。
+    if (tourOpenedCardRef.current) {
+      const opened = tourOpenedCardRef.current;
+      tourOpenedCardRef.current = null;
+      setRemedyTarget((current) => (current?.cardId === opened ? null : current));
+    }
+  }, []);
+
+  /** 引导步骤切换：把页面切到该步骤需要的卷签/动画页签，并打开/收起演示知识卡。 */
+  const handleTourStepChange = useCallback(
+    (step: TianshiTourStep, stepIndex: number) => {
+      tourStepIndexRef.current = stepIndex;
+      // 每切一步就落盘，刷新或关页后能从这一步接着走。
+      writeTourRecord(tourStorageIdentityRef.current, { autoSeen: true, lastStep: stepIndex });
+      if (step.tab) setTab(step.tab);
+      setStageTab(step.stageTab || 'moon');
+      if (step.openCardId && step.tab === 'learn') {
+        const cardId = step.openCardId;
+        tourOpenedCardRef.current = cardId;
+        setRemedyTarget((current) =>
+          current?.cardId === cardId
+            ? current
+            : { cardId, date: almanacDate || almanac?.dateString || '' },
+        );
+      } else if (tourOpenedCardRef.current) {
+        const opened = tourOpenedCardRef.current;
+        tourOpenedCardRef.current = null;
+        setRemedyTarget((current) => (current?.cardId === opened ? null : current));
+      }
+    },
+    [almanac, almanacDate],
+  );
+
+  // 首次进入自动打开：等登录态稳定后再开，避免和「继续答题」的恢复同时弹。
+  // 每个身份只自动弹一次；之后靠页面顶部的「新手引导」入口二次打开（未走完会接着上次的步骤）。
+  // 判据直接读本地记录（而不是 React ref）：StrictMode 下 effect 会跑两遍，ref 会把第二遍挡掉。
+  useEffect(() => {
+    if (authLoading || tourOpen) return undefined;
+    const identity = tourIdentityKey(isAuthenticated ? user?.id : null);
+    const record = readTourRecord(identity);
+    tourStorageIdentityRef.current = identity;
+    if (record) {
+      setTourProgress({ lastStep: record.lastStep, completed: record.completed });
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      if (readTourRecord(identity)) return;
+      writeTourRecord(identity, { autoSeen: true, lastStep: 0 });
+      setTourInitialIndex(0);
+      setTourOpen(true);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [authLoading, isAuthenticated, user?.id, tourOpen]);
+
+  // 引导打开时不锁页面滚动：TianshiTour 要靠 scrollIntoView 把目标滚进视线，
+  // 锁住正文滚动反而会让目标停在屏幕外。
   const items = session?.items || [];
   const isToday = Boolean(almanac && todayString && almanac.dateString === todayString);
 
@@ -509,11 +618,17 @@ export const TianshiPage: React.FC = () => {
     <section className={tianshiPageClassName}>
       <TianshiBackdrop />
 
+      {(tab === 'quiz' || tab === 'learn') && almanac && stage && (
+        <div className="mb-7 lg:hidden">
+          <TodayPanel almanac={almanac} isToday={isToday} />
+        </div>
+      )}
+
       <div className="relative">
         {/* ————— 卷首 ————— */}
         <header className="pt-6 sm:pt-10">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <div className="min-w-0">
+            <div className="min-w-0" data-tianshi-tour="hero-title">
               <div className="flex items-center gap-3">
                 <span className="h-px w-10 shrink-0 bg-rose-700/60" aria-hidden />
                 <p className="text-[11px] font-semibold tracking-[0.42em] text-slate-500">天时 · 中国传统时间认知</p>
@@ -521,7 +636,7 @@ export const TianshiPage: React.FC = () => {
 
               <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-2">
                 <h1
-                  className="text-[64px] font-semibold leading-[0.86] text-slate-900 sm:text-[92px]"
+                  className="text-[56px] font-semibold leading-[0.9] text-slate-900 sm:text-[92px]"
                   style={{ fontFamily: tianshiSerifFont }}
                 >
                   天时
@@ -555,6 +670,17 @@ export const TianshiPage: React.FC = () => {
                   <FaCompass className="h-3.5 w-3.5" />
                   先看今天的月相
                 </button>
+                <button
+                  type="button"
+                  data-tianshi-tour="tour-reopen"
+                  className={studioSecondaryButtonClassName}
+                  onClick={tourProgress && !tourProgress.completed && tourProgress.lastStep > 0 ? startTour : startTourFromStart}
+                >
+                  <FaGraduationCap className="h-3.5 w-3.5" />
+                  {tourProgress && !tourProgress.completed && tourProgress.lastStep > 0
+                    ? `继续新手引导（第 ${tourProgress.lastStep + 1} / ${TIANSHI_TOUR_STEPS.length} 步）`
+                    : '新手引导'}
+                </button>
               </div>
             </div>
 
@@ -581,7 +707,11 @@ export const TianshiPage: React.FC = () => {
 
         {/* ————— 历表：六栏一日 ————— */}
         {almanac ? (
-          <section className={cn(tianshiPaperClassName, 'mt-8')} aria-label="这一天的六栏历表">
+          <section
+            data-tianshi-tour="almanac-table"
+            className={cn(tianshiPaperClassName, 'mt-8')}
+            aria-label="这一天的六栏历表"
+          >
             <dl className="grid grid-cols-2 gap-px bg-slate-200/60 sm:grid-cols-3 lg:grid-cols-6">
               {almanacColumns.map((column) => (
                 <div key={column.label} className="bg-white/95 px-4 py-4 sm:px-5 sm:py-5">
@@ -602,7 +732,10 @@ export const TianshiPage: React.FC = () => {
         {/* ————— 三卷 ————— */}
         <div className="mt-9 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
           <div className="min-w-0">
-            <div className="sticky top-0 z-20 -mx-1 mb-6 border-b border-slate-200/90 bg-white/80 px-1 backdrop-blur-xl">
+            <div
+              data-tianshi-tour="volume-tabs"
+              className="sticky top-0 z-20 -mx-1 mb-6 border-b border-slate-200/90 bg-white/80 px-1 backdrop-blur-xl"
+            >
               <TianshiTabs items={TABS} active={tab} onChange={setTab} />
             </div>
 
@@ -619,7 +752,7 @@ export const TianshiPage: React.FC = () => {
                   <div className="space-y-7">
                     {almanac && stage && (
                       <div className="lg:hidden">
-                        <TodayPanel almanac={almanac} isToday={isToday} />
+                        <TodayPanel almanac={almanac} isToday={isToday} tourTarget="today-panel" />
                       </div>
                     )}
 
@@ -632,7 +765,7 @@ export const TianshiPage: React.FC = () => {
                         icon={FaCalendarAlt}
                       />
 
-                      <div className="flex flex-wrap items-end gap-3">
+                      <div data-tianshi-tour="date-picker" className="flex flex-wrap items-end gap-3">
                         <label className="flex min-w-0 flex-1 flex-col gap-1.5">
                           <span className={tianshiLabelClassName}>日期</span>
                           <input
@@ -702,7 +835,14 @@ export const TianshiPage: React.FC = () => {
                       {almanac && stage && (
                         <div className="mt-7">
                           <TianshiRule className="mb-6" />
-                          <TianshiStagePanel almanac={almanac} stage={stage} onScrubDate={scrubTo} onScrubEnd={scrubEnd} />
+                          <TianshiStagePanel
+                            almanac={almanac}
+                            stage={stage}
+                            activeTab={stageTab}
+                            onTabChange={setStageTab}
+                            onScrubDate={scrubTo}
+                            onScrubEnd={scrubEnd}
+                          />
                         </div>
                       )}
                     </TianshiSheet>
@@ -715,13 +855,15 @@ export const TianshiPage: React.FC = () => {
                         description="二十四节气按交节时刻排开；朔决定初一，望不等于十五。可以订阅到手机或电脑日历。"
                         icon={FaSeedling}
                       />
-                      <TermCalendar
-                        activeDate={almanacDate || new Date().toISOString().slice(0, 10)}
-                        onJumpDate={(date) => {
-                          void loadAlmanac(date, { syncInput: true });
-                          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      />
+                      <div data-tianshi-tour="term-calendar">
+                        <TermCalendar
+                          activeDate={almanacDate || new Date().toISOString().slice(0, 10)}
+                          onJumpDate={(date) => {
+                            void loadAlmanac(date, { syncInput: true });
+                            if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                        />
+                      </div>
                     </TianshiSheet>
                   </div>
                 )}
@@ -740,7 +882,7 @@ export const TianshiPage: React.FC = () => {
                           icon={FaPenNib}
                         />
 
-                        <div className="border-y border-slate-200/80">
+                        <div data-tianshi-tour="quiz-modes" className="border-y border-slate-200/80">
                           {MODE_OPTIONS.map((option) => {
                             const active = mode === option.key;
                             return (
@@ -835,9 +977,9 @@ export const TianshiPage: React.FC = () => {
                                 : `开始「${DOMAIN_LABEL[modeDomain]}」闯关`}
                         </button>
 
-                        <div className={cn(tianshiSunkClassName, 'mt-6 p-4')}>
+                        <div data-tianshi-tour="quiz-rules" className={cn(tianshiSunkClassName, 'mt-6 p-4')}>
                           <p className={tianshiLabelClassName}>判读规则</p>
-                          <ul className="mt-2.5 space-y-1.5 text-xs leading-5 text-slate-600">
+                          <ul className="mt-2.5 space-y-2 text-[13px] leading-6 text-slate-600">
                             <li>· 同一误解被两个不同题面命中才判「确认」，只错一次记「疑似」，避免手滑被钉死。</li>
                             <li>· 交卷后可以针对命中的误解做 10 道变式复测，当场看正确率变化。</li>
                             <li>· 不收集姓名、学校等身份信息；匿名会话 7 天后自动清除。</li>
@@ -870,6 +1012,7 @@ export const TianshiPage: React.FC = () => {
                           resumeHint={resumeHint}
                           retestTargets={retestInfo?.targets.length || 0}
                           retestRepeats={retestInfo?.repeatItemIds.length || 0}
+                          cardTourTarget="quiz-rules"
                           onSelect={selectOption}
                           onGoTo={goTo}
                           onSubmit={() => void submitQuiz()}
@@ -911,10 +1054,12 @@ export const TianshiPage: React.FC = () => {
                       description="十六张知识卡对应诊断里可能命中的每一条误解。点开可以看参数化动画，并就这张卡追问。"
                       icon={FaBookOpen}
                     />
-                    <KnowledgeLibrary
-                      activeCardId={remedyTarget?.cardId || null}
-                      onOpenCard={(cardId) => openRemedy(cardId)}
-                    />
+                    <div data-tianshi-tour="learn-library">
+                      <KnowledgeLibrary
+                        activeCardId={remedyTarget?.cardId || null}
+                        onOpenCard={(cardId) => openRemedy(cardId)}
+                      />
+                    </div>
                   </TianshiSheet>
                 )}
               </motion.div>
@@ -940,7 +1085,9 @@ export const TianshiPage: React.FC = () => {
           <aside className="hidden min-w-0 lg:block">
             <div className="sticky top-16 space-y-4">
               {almanac ? (
-                <TodayPanel almanac={almanac} isToday={isToday} onOpenStage={() => setTab('sky')} />
+                <div data-tianshi-tour="today-panel">
+                  <TodayPanel almanac={almanac} isToday={isToday} onOpenStage={() => setTab('sky')} />
+                </div>
               ) : (
                 <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
                   <StudioLoadingState text="正在读取今日天象…" minHeightClassName="min-h-[160px]" />
@@ -948,21 +1095,21 @@ export const TianshiPage: React.FC = () => {
               )}
 
               {masteryHistory && masteryHistory.length > 0 && (
-                <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
+                <TianshiSheet className="px-5 py-6 sm:px-5 sm:py-5">
                   <div className="flex items-baseline justify-between gap-2">
                     <p className={tianshiLabelClassName}>我的误解</p>
-                    <span className={cn('text-[11px] text-slate-400', tianshiNumeralClassName)}>
+                    <span className={cn('text-xs text-slate-400', tianshiNumeralClassName)}>
                       累计 {masteryHistory.length} 条
                     </span>
                   </div>
-                  <ul className="mt-3 space-y-2.5">
+                  <ul className="mt-3.5 space-y-3">
                     {masteryHistory.slice(0, 6).map((item) => (
-                      <li key={item.id} className="flex items-start gap-2 text-[11px] leading-5 text-slate-600">
+                      <li key={item.id} className="flex items-start gap-2 text-xs leading-6 text-slate-600">
                         <span
                           className={
                             item.confirmed > 0
-                              ? 'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500'
-                              : 'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500'
+                              ? 'mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500'
+                              : 'mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500'
                           }
                         />
                         <span className="min-w-0 break-words">
@@ -978,48 +1125,61 @@ export const TianshiPage: React.FC = () => {
                 </TianshiSheet>
               )}
 
-              <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
+              <TianshiSheet className="px-5 py-6 sm:px-5 sm:py-5">
                 <p className={tianshiLabelClassName}>怎么读这份诊断</p>
-                <dl className="mt-3 space-y-3 text-[11px] leading-5 text-slate-600">
+                <dl className="mt-3.5 space-y-3.5 text-xs leading-6 text-slate-600">
                   <div>
-                    <dt className="font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
+                    <dt className="text-[13px] font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
                       确认
                     </dt>
-                    <dd className="mt-0.5">同一误解被两个不同题面都命中。</dd>
+                    <dd className="mt-1">同一误解被两个不同题面都命中。</dd>
                   </div>
-                  <div className="border-t border-slate-100 pt-3">
-                    <dt className="font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
+                  <div className="border-t border-slate-100 pt-3.5">
+                    <dt className="text-[13px] font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
                       疑似
                     </dt>
-                    <dd className="mt-0.5">只被一个题面命中，可能是手滑，也可能真没掌握。</dd>
+                    <dd className="mt-1">只被一个题面命中，可能是手滑，也可能真没掌握。</dd>
                   </div>
-                  <div className="border-t border-slate-100 pt-3">
-                    <dt className="font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
+                  <div className="border-t border-slate-100 pt-3.5">
+                    <dt className="text-[13px] font-semibold text-slate-800" style={{ fontFamily: tianshiSerifFont }}>
                       变式复测
                     </dt>
-                    <dd className="mt-0.5">针对命中的误解重新出题，用另一道题面验证是否真的补上了。</dd>
+                    <dd className="mt-1">针对命中的误解重新出题，用另一道题面验证是否真的补上了。</dd>
                   </div>
                 </dl>
-                <p className="mt-4 flex items-start gap-1.5 border-t border-slate-100 pt-3 text-[10px] leading-4 text-slate-400">
-                  <FaShieldAlt className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+                <p className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-3.5 text-[11px] leading-5 text-slate-500">
+                  <FaShieldAlt className="mt-1 h-3 w-3 shrink-0" />
                   <span className="min-w-0">不收集姓名与学校；匿名会话 7 天后自动清除。</span>
                 </p>
               </TianshiSheet>
 
-              <TianshiSheet className="px-5 py-5 sm:px-5 sm:py-5">
+              <TianshiSheet className="px-5 py-6 sm:px-5 sm:py-5">
                 <p className={tianshiLabelClassName}>小提示</p>
-                <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600">
-                  <li className="flex items-start gap-1.5">
-                    <FaChevronRight className="mt-1 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
+                <ul className="mt-3.5 space-y-2.5 text-xs leading-6 text-slate-600">
+                  <li className="flex items-start gap-2">
+                    <FaChevronRight className="mt-1.5 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
                     <span className="min-w-0">答题页支持数字键选项、← → 翻页、Enter 下一题。</span>
                   </li>
-                  <li className="flex items-start gap-1.5">
-                    <FaChevronRight className="mt-1 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
+                  <li className="flex items-start gap-2">
+                    <FaChevronRight className="mt-1.5 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
                     <span className="min-w-0">六域动画都能拖：拖月亮盘一圈就是一个农历月。</span>
                   </li>
-                  <li className="flex items-start gap-1.5">
-                    <FaChevronRight className="mt-1 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
+                  <li className="flex items-start gap-2">
+                    <FaChevronRight className="mt-1.5 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
                     <span className="min-w-0">年表里的节气可以直接点开，跳到那天看动画。</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <FaChevronRight className="mt-1.5 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
+                    <span className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={startTourFromStart}
+                        className="font-semibold text-slate-700 underline underline-offset-4 hover:text-slate-900"
+                      >
+                        重新查看新手引导
+                      </button>
+                      ，把上面这些功能再走一遍。
+                    </span>
                   </li>
                 </ul>
               </TianshiSheet>
@@ -1030,12 +1190,30 @@ export const TianshiPage: React.FC = () => {
         {/* ————— 卷末 ————— */}
         <footer className="mt-14">
           <TianshiRule />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[10px] tracking-[0.24em] text-slate-400">天时 · 一日一时辰，一岁一节气</p>
-            <p className="text-[10px] leading-4 text-slate-300">天象由天文历法内核现算 · 不收集身份信息</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs tracking-[0.16em] text-slate-400">天时 · 一日一时辰，一岁一节气</p>
+            <p className="text-xs leading-5 text-slate-400">天象由天文历法内核现算 · 不收集身份信息</p>
+          </div>
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={startTourFromStart}
+              className="inline-flex items-center gap-1.5 rounded-full px-1 py-1 text-xs font-medium text-slate-500 underline-offset-4 transition hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+            >
+              <FaGraduationCap className="h-3 w-3" />
+              重新查看新手引导
+            </button>
           </div>
         </footer>
       </div>
+
+      {tourOpen && (
+        <TianshiTour
+          initialIndex={tourInitialIndex}
+          onClose={closeTour}
+          onStepChange={handleTourStepChange}
+        />
+      )}
     </section>
   );
 };

@@ -46,12 +46,12 @@ function Stat({ label, value, detail, tone }: { label: string; value: string; de
         ? 'border-amber-200 bg-amber-50/70 text-amber-800'
         : 'border-slate-200 bg-slate-50/70 text-slate-800';
   return (
-    <div className={cn('flex flex-col justify-between gap-2 rounded-2xl border px-4 py-3', toneClass)}>
-      <p className="text-[10px] font-semibold tracking-[0.2em] opacity-70">{label}</p>
+    <div className={cn('flex flex-col justify-between gap-2.5 rounded-2xl border px-4 py-3.5', toneClass)}>
+      <p className="text-xs font-semibold tracking-[0.16em] opacity-80">{label}</p>
       <p className="text-3xl font-semibold leading-none" style={{ fontFamily: tianshiSerifFont }}>
         {value}
       </p>
-      <p className="text-[11px] opacity-70">{detail}</p>
+      <p className="text-xs opacity-80">{detail}</p>
     </div>
   );
 }
@@ -112,7 +112,7 @@ export function TianshiReportView({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3.5 sm:grid-cols-3">
         <Stat label="正确率" value={`${accuracyPercent}%`} detail={`${report.correct} / ${report.total} 题`} tone="ink" />
         <Stat label="确认误解" value={String(confirmed.length)} detail="两个题面都命中" tone="rose" />
         <Stat label="疑似误解" value={String(suspected.length)} detail="只命中一次" tone="amber" />
@@ -122,17 +122,17 @@ export function TianshiReportView({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={cn(tianshiPaperClassName, 'p-4')}>
-          <p className="mb-2 text-[10px] font-semibold tracking-[0.2em] text-slate-400">五域掌握度</p>
+          <p className="mb-2.5 text-xs font-semibold tracking-[0.16em] text-slate-500">五域掌握度</p>
           <TianshiRadar data={report.byDomain} />
         </div>
 
         <div className={cn(tianshiPaperClassName, 'space-y-3 p-4')}>
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">分域明细</p>
+          <p className="text-xs font-semibold tracking-[0.16em] text-slate-500">分域明细</p>
           {report.byDomain.map((domain) => {
             const ratio = domain.total ? domain.correct / domain.total : 0;
             return (
-              <div key={domain.domain} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+              <div key={domain.domain} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[13px] text-slate-600">
                   <span className="min-w-0 truncate">{domain.label}</span>
                   <span className="shrink-0 tabular-nums">
                     {domain.correct} / {domain.total}
@@ -157,10 +157,10 @@ export function TianshiReportView({
         </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">误概念画像</p>
-          <p className="text-[11px] text-slate-400">按影响面排序；先补确认项，再看疑似项</p>
+          <p className="text-xs font-semibold tracking-[0.16em] text-slate-500">误概念画像</p>
+          <p className="text-xs text-slate-400">按影响面排序；先补确认项，再看疑似项</p>
         </div>
 
         {report.misconceptions.length === 0 && (
@@ -175,9 +175,9 @@ export function TianshiReportView({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(findingIndex * 0.03, 0.24) }}
-            className={cn(tianshiPaperClassName, 'p-4')}
+            className={cn(tianshiPaperClassName, 'p-4 sm:p-5')}
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-2xl border border-slate-300 text-[11px] font-semibold text-slate-500"
                 style={{ fontFamily: tianshiSerifFont }}
@@ -188,17 +188,17 @@ export function TianshiReportView({
               <InfoBadge tone={finding.status === 'confirmed' ? 'rose' : 'amber'}>
                 {finding.status === 'confirmed' ? '确认' : '疑似'}
               </InfoBadge>
-              <span className="text-[10px] tracking-[0.14em] text-slate-400">{finding.id}</span>
+              <span className="text-[11px] tracking-[0.12em] text-slate-400">{finding.id}</span>
               {mastery?.[finding.id] && (
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-400">
                   累计：确认 {mastery[finding.id].confirmed} 次 / 疑似 {mastery[finding.id].suspected} 次
                 </span>
               )}
             </div>
-            <p className="mt-2 break-words text-sm font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
+            <p className="mt-2.5 break-words text-[15px] font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
               {finding.label}
             </p>
-            <p className="mt-1 break-words text-xs leading-6 text-slate-600">{finding.correction}</p>
+            <p className="mt-1.5 break-words text-[13px] leading-7 text-slate-600">{finding.correction}</p>
             <button
               type="button"
               className={cn(studioSecondaryButtonClassName, 'mt-3')}
@@ -211,9 +211,9 @@ export function TianshiReportView({
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">逐题回顾</p>
+          <p className="text-xs font-semibold tracking-[0.16em] text-slate-500">逐题回顾</p>
           <button
             type="button"
             className={tianshiGhostButtonClassName}
@@ -245,8 +245,8 @@ export function TianshiReportView({
                 )}
               </span>
             </summary>
-            <p className="mt-3 break-words text-xs leading-6 text-slate-600">{result.explain}</p>
-            <p className="mt-2 break-words text-[11px] text-slate-400">出处：{result.sources.join('；')}</p>
+            <p className="mt-3 break-words text-[13px] leading-7 text-slate-600">{result.explain}</p>
+            <p className="mt-2 break-words text-xs text-slate-400">出处：{result.sources.join('；')}</p>
             {!result.correct && (
               <button
                 type="button"
@@ -324,7 +324,7 @@ export function TianshiReportView({
         </div>
       )}
 
-      <div className={cn(tianshiInsetClassName, 'text-[11px] leading-5 text-slate-500')}>
+      <div className={cn(tianshiInsetClassName, 'text-xs leading-6 text-slate-500')}>
         「确认」= 同一误解被两个不同题面都命中；「疑似」= 只命中一次。报告不按分数给人下结论，
         只指出下一步该补哪一条。
       </div>

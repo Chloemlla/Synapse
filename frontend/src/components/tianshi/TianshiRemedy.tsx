@@ -130,7 +130,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6 scroll-mt-24">
-      <section className={cn(tianshiPaperClassName, 'p-5 sm:p-6')}>
+      <section className={cn(tianshiPaperClassName, 'p-4 sm:p-6')}>
         <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20" aria-hidden />
         <TianshiChapter
           index="补"
@@ -154,8 +154,11 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
         {loading && !remedy && <StudioLoadingState text="正在计算动画参数…" minHeightClassName="min-h-[220px]" />}
 
         {remedy && (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+            <div
+              data-tianshi-tour="remedy-animation"
+              className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 sm:p-4"
+            >
               <div className="w-full overflow-hidden">
                 {remedy.animation.kind === 'moon' && (
                   <MoonPhasePanel
@@ -253,43 +256,43 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                   />
                 )}
               </div>
-              <p className="text-center text-[11px] leading-5 text-slate-400">
+              <p className="text-center text-xs leading-5 text-slate-500">
                 动画参数由天文历法内核按 {remedy.almanac.dateString} 现算，换日期会重放。
               </p>
             </div>
 
-            <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-5">
               {remedy.misconception && (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <InfoBadge tone="amber">你命中的误解</InfoBadge>
-                    <span className="text-[10px] tracking-[0.14em] text-amber-700">{remedy.misconception.id}</span>
+                    <span className="text-[11px] tracking-[0.12em] text-amber-700">{remedy.misconception.id}</span>
                   </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-amber-900">{remedy.misconception.label}</p>
-                  <p className="mt-1 break-words text-xs leading-6 text-amber-800">{remedy.misconception.correction}</p>
+                  <p className="mt-2 break-words text-[15px] font-semibold text-amber-900">{remedy.misconception.label}</p>
+                  <p className="mt-1 break-words text-[13px] leading-7 text-amber-800">{remedy.misconception.correction}</p>
                 </div>
               )}
 
               <p
-                className="break-words text-sm leading-7 text-slate-700"
+                className="break-words text-[15px] leading-8 text-slate-700"
                 style={{ fontFamily: tianshiSerifFont }}
               >
                 {remedy.card.body}
               </p>
-              <p className="break-words text-[11px] text-slate-400">出处：{remedy.card.sources.join('；')}</p>
+              <p className="break-words text-xs leading-5 text-slate-400">出处：{remedy.card.sources.join('；')}</p>
 
               <TianshiRule />
 
-              <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
-                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <FaPaperPlane className="h-3.5 w-3.5 text-sky-600" />
+              <div data-tianshi-tour="remedy-ask" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <p className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+                  <FaPaperPlane className="h-3.5 w-3.5 shrink-0 text-sky-600" />
                   还不懂？就着这条知识卡问
                 </p>
-                <p className="text-[11px] leading-5 text-slate-500">
+                <p className="text-xs leading-6 text-slate-500">
                   讲解里的日期、月相、节气数值全部来自内核，模型只负责解释。需要更长的对话，可以转到 LibreChat。
                 </p>
 
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-2.5 sm:flex-row">
                   <input
                     value={question}
                     onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
@@ -302,7 +305,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                   />
                   <button
                     type="button"
-                    className={cn(studioPrimaryButtonClassName, 'shrink-0')}
+                    className={cn(studioPrimaryButtonClassName, 'min-h-11 shrink-0')}
                     onClick={() => void submitQuestion()}
                     disabled={asking || !question.trim()}
                   >
@@ -313,7 +316,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                 {askError && <StudioErrorNote>{askError}</StudioErrorNote>}
 
                 {answer && (
-                  <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
+                  <div className="rounded-2xl bg-slate-50 px-4 py-3.5 text-sm leading-7 text-slate-700">
                     <p className="whitespace-pre-wrap break-words">{answer}</p>
                   </div>
                 )}
@@ -324,15 +327,15 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                 </a>
               </div>
 
-              <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
-                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <FaSyncAlt className="h-3.5 w-3.5 text-emerald-600" />
+              <div data-tianshi-tour="remedy-explain" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <p className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+                  <FaSyncAlt className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                   用自己的话讲一遍
                 </p>
-                <p className="text-[11px] leading-5 text-slate-500">
+                <p className="text-xs leading-6 text-slate-500">
                   检验自己是不是真懂：模型只判定你讲对了没有，不替你讲。判定需要登录并同意相关条款。
                 </p>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2.5">
                   <textarea
                     value={explainText}
                     onChange={(event) => setExplainText(event.target.value.slice(0, 300))}
@@ -354,7 +357,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                 {explainError && <StudioErrorNote>{explainError}</StudioErrorNote>}
 
                 {explainResult && (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <InfoBadge tone={explainResult.verdict === 'understood' ? 'emerald' : explainResult.verdict === 'partial' ? 'amber' : 'rose'}>
                       {explainResult.verdict === 'understood'
                         ? '抓到了核心机制'
@@ -362,14 +365,14 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                           ? '讲对了一部分'
                           : '仍然带着那条误解'}
                     </InfoBadge>
-                    <p className="text-sm leading-6 text-slate-700">{explainResult.note}</p>
+                    <p className="text-sm leading-7 text-slate-700">{explainResult.note}</p>
                     {explainResult.missing.length > 0 && (
                       <div>
-                        <p className="text-[11px] font-semibold text-slate-500">还没讲到的环节</p>
-                        <ul className="mt-1 space-y-1">
+                        <p className="text-xs font-semibold text-slate-500">还没讲到的环节</p>
+                        <ul className="mt-1.5 space-y-1.5">
                           {explainResult.missing.map((item) => (
-                            <li key={item} className="flex gap-2 text-xs leading-5 text-slate-600">
-                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                            <li key={item} className="flex gap-2 text-[13px] leading-6 text-slate-600">
+                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
                               <span className="min-w-0 break-words">{item}</span>
                             </li>
                           ))}
@@ -380,7 +383,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                 )}
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2.5 sm:grid-cols-3">
                 <MiniStat icon={FaSun} label="节气" value={remedy.animation.params.currentTermName} />
                 <MiniStat icon={FaMoon} label="农历" value={remedy.almanac.lunar.displayName} />
                 <MiniStat icon={FaLightbulb} label="干支" value={`${remedy.animation.params.dayGanzhi}日`} />
@@ -395,12 +398,12 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
 
 function MiniStat({ icon: Icon, label, value }: { icon: IconType; label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
-      <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] text-slate-400">
-        <Icon className="h-3 w-3" />
+    <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-slate-500">
+        <Icon className="h-3 w-3 shrink-0" />
         {label}
       </p>
-      <p className="mt-1 break-words text-xs text-slate-700" style={{ fontFamily: tianshiSerifFont }}>
+      <p className="mt-1.5 break-words text-[13px] text-slate-700" style={{ fontFamily: tianshiSerifFont }}>
         {value}
       </p>
     </div>

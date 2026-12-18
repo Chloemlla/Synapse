@@ -35,6 +35,9 @@ export interface TianshiStagePanelProps {
   onScrubDate?: (dateString: string) => void;
   /** 松手时回调：父组件可立即取一次权威数据。 */
   onScrubEnd?: () => void;
+  /** 受控页签（新手引导要切到指定动画）；缺省由组件自己管理。 */
+  activeTab?: StageTabId;
+  onTabChange?: (tab: StageTabId) => void;
 }
 
 const TAB_HINT: Record<StageTabId, string> = {
@@ -46,8 +49,24 @@ const TAB_HINT: Record<StageTabId, string> = {
   sky: '北斗的斗柄朝向随季节改变；圭表把太阳的高度变成一段可量的影子。拖星空或拖影长曲线都能换日期。',
 };
 
-export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrubDate, onScrubEnd }: TianshiStagePanelProps) {
-  const [tab, setTab] = useState<StageTabId>(initialTab);
+export function TianshiStagePanel({
+  almanac,
+  stage,
+  initialTab = 'moon',
+  onScrubDate,
+  onScrubEnd,
+  activeTab,
+  onTabChange,
+}: TianshiStagePanelProps) {
+  const [innerTab, setInnerTab] = useState<StageTabId>(initialTab);
+  const tab = activeTab ?? innerTab;
+  const setTab = useCallback(
+    (next: StageTabId) => {
+      setInnerTab(next);
+      onTabChange?.(next);
+    },
+    [onTabChange],
+  );
   const referenceYear = yearOf(stage.dateString);
 
   const scrubBySolarAngle = useCallback(
@@ -77,16 +96,16 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2.5">
         <InfoBadge tone="sky">{stage.dateString}</InfoBadge>
         <InfoBadge tone="slate">
           {almanac.lunar.yearGanzhi}年 · 属{almanac.lunar.zodiac}
         </InfoBadge>
         <InfoBadge tone="emerald">太阳黄经 {stage.solarLongitude.toFixed(1)}°</InfoBadge>
-        <span className="text-[11px] text-slate-400">全部参数由天文历法内核按该日期现算</span>
+        <span className="text-xs leading-5 text-slate-400">全部参数由天文历法内核按该日期现算</span>
       </div>
 
-      <StageTabs active={tab} onChange={setTab} counts={counts}>
+      <StageTabs active={tab} onChange={setTab} counts={counts} tourTarget="stage-tabs">
         {tab === 'moon' && (
           <MoonPhasePanel
             phaseAngle={stage.moon.phaseAngle}
@@ -114,7 +133,7 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
 
         {tab === 'solar' && (
           <div className="space-y-4">
-            <div className="mx-auto flex w-full max-w-[320px] justify-center">
+            <div className="mx-auto flex w-full max-w-[340px] justify-center">
               <SolarRing
                 solarLongitude={stage.solarLongitude}
                 currentTermName={stage.solarTerms.find((term) => term.isCurrent)?.name}
@@ -127,18 +146,18 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
                 size={300}
               />
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               {stage.solarTerms
                 .filter((term) => term.isCurrent || term.isNext)
                 .map((term) => (
-                  <div key={term.name} className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                  <div key={term.name} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                       {term.isCurrent ? '当前节气' : '下一个节气'}
                     </p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                      {term.name} <span className="text-xs font-normal text-slate-500">黄经 {term.angle}°</span>
+                    <p className="mt-1 text-[15px] font-semibold text-slate-900">
+                      {term.name} <span className="text-[13px] font-normal text-slate-500">黄经 {term.angle}°</span>
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-xs leading-5 text-slate-500">
                       {term.dateString} {term.timeString} · {term.isMajor ? '中气' : '节气'}
                     </p>
                   </div>
@@ -148,7 +167,7 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
         )}
 
         {tab === 'shichen' && (
-          <div className="mx-auto w-full max-w-[320px]">
+          <div className="mx-auto w-full max-w-[340px]">
           <ShichenClock
             hour={stage.shichen.hour}
             currentIndex={stage.shichen.currentIndex}
@@ -209,10 +228,10 @@ export function TianshiStagePanel({ almanac, stage, initialTab = 'moon', onScrub
         key={`hint-${tab}`}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="mt-4 flex items-start gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3"
+        className="mt-5 flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3.5"
       >
-        <FaLightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <p className="min-w-0 text-xs leading-6 text-slate-600">{TAB_HINT[tab]}</p>
+        <FaLightbulb className="mt-1 h-3.5 w-3.5 shrink-0 text-amber-500" />
+        <p className="min-w-0 text-[13px] leading-7 text-slate-600">{TAB_HINT[tab]}</p>
       </motion.div>
     </div>
   );

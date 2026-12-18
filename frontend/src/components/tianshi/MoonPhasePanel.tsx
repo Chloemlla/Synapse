@@ -132,14 +132,14 @@ export function MoonPhasePanel({
               </div>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.24em] text-sky-700">这一天的月相</p>
-              <p className="mt-1 break-words text-2xl font-semibold text-slate-900">{phaseName}</p>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="text-xs font-semibold tracking-[0.18em] text-sky-700">这一天的月相</p>
+              <p className="mt-2 break-words text-[28px] font-semibold leading-tight text-slate-900">{phaseName}</p>
+              <p className="mt-1.5 text-[15px] text-slate-600">
                 照亮 {(illumination * 100).toFixed(1)}%
                 <span className="mx-1.5 text-slate-300">·</span>
                 相位角 {phaseAngle.toFixed(1)}°
               </p>
-              <p className="mt-1 break-words text-xs leading-5 text-slate-400">
+              <p className="mt-1.5 break-words text-[13px] leading-6 text-slate-500">
                 {dateString} · 观测时刻 20:00（北京时间）
               </p>
             </div>
@@ -154,8 +154,8 @@ export function MoonPhasePanel({
 
       {/* 八个标准相位：点一下跳到那一相，拖动改日期 */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">八相全景</p>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+        <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-slate-500">八相全景</p>
+        <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-8">
           {EIGHT_PHASES.map((phase, index) => {
             const active = index === activeIndex;
             return (
@@ -165,32 +165,32 @@ export function MoonPhasePanel({
                 transition={{ type: 'spring', stiffness: 260, damping: 20 }}
                 className={
                   active
-                    ? 'flex flex-col items-center gap-1 rounded-2xl border border-slate-900 bg-slate-900 px-1 py-2 text-white'
-                    : 'flex flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white px-1 py-2 text-slate-600'
+                    ? 'flex flex-col items-center gap-1.5 rounded-2xl border border-slate-900 bg-slate-900 px-1 py-2.5 text-white'
+                    : 'flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1 py-2.5 text-slate-600'
                 }
               >
                 <MoonDisc phaseAngle={phase.angle} size={46} halo={false} showCraters={false} />
-                <span className="text-[10px] font-semibold">{phase.label}</span>
-                <span className={active ? 'text-[9px] text-slate-300' : 'text-[9px] text-slate-400'}>
+                <span className="text-[11px] font-semibold">{phase.label}</span>
+                <span className={active ? 'text-[10px] text-slate-300' : 'text-[10px] text-slate-400'}>
                   {phase.angle}°
                 </span>
               </motion.div>
             );
           })}
         </div>
-        <p className="mt-2 text-xs leading-5 text-slate-500">
+        <p className="mt-2.5 text-[13px] leading-6 text-slate-500">
           {EIGHT_PHASES[activeIndex].label}：{EIGHT_PHASES[activeIndex].hint}
         </p>
       </div>
 
       {/* 当月逐日条带：可拖动 */}
       <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-slate-500">
             本月逐日（{lunarMonth.isLeapMonth ? '闰' : ''}
             {lunarMonth.monthName} · 共 {total} 天）
           </p>
-          <p className="text-[11px] text-slate-400">拖动选中任意一天</p>
+          <p className="text-xs text-slate-400">拖动选中任意一天</p>
         </div>
         <div
           ref={stripScrub.ref}
@@ -211,18 +211,18 @@ export function MoonPhasePanel({
                 key={day.dateString}
                 className={
                   isCurrent || isHover
-                    ? 'flex w-11 shrink-0 flex-col items-center gap-1 rounded-2xl border border-slate-900 bg-slate-900 py-2 text-white'
-                    : 'flex w-11 shrink-0 flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white py-2 text-slate-500'
+                    ? 'flex w-12 shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-slate-900 bg-slate-900 py-2.5 text-white'
+                    : 'flex w-12 shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-2.5 text-slate-500'
                 }
               >
                 <MoonDisc phaseAngle={day.phaseAngle} size={30} halo={false} showCraters={false} />
-                <span className="text-[10px] font-semibold">{day.day === 1 ? '初一' : day.day}</span>
-                <span className="text-[9px] text-slate-400">{Math.round(day.illumination * 100)}%</span>
+                <span className="text-[11px] font-semibold">{day.day === 1 ? '初一' : day.day}</span>
+                <span className="text-[10px] text-slate-400">{Math.round(day.illumination * 100)}%</span>
               </div>
             );
           })}
         </div>
-        <p className="mt-2 text-[11px] leading-5 text-slate-400">
+        <p className="mt-2.5 text-xs leading-5 text-slate-400">
           条带上的相位按每一天 20:00 现算；拖动只改日期，数值以最终结果为准。
         </p>
       </div>

@@ -20,25 +20,25 @@ export const tianshiSerifFont =
 export const tianshiNumeralClassName = 'tabular-nums';
 
 /** 页面骨架交给 App 外壳的 max-w-7xl 与横向内边距，这里不再二次内缩。 */
-export const tianshiPageClassName = 'relative mx-auto w-full pb-20 pt-1 sm:pt-4';
+export const tianshiPageClassName = 'relative mx-auto w-full pb-20 pt-1 sm:pb-24 sm:pt-4';
 
 export const tianshiPaperClassName =
   'relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/85 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-xl';
 
 export const tianshiSunkClassName = 'min-w-0 rounded-2xl border border-slate-200/70 bg-slate-50/60';
 
-export const tianshiInsetClassName = 'min-w-0 rounded-2xl border border-slate-200/70 bg-white px-4 py-3';
+export const tianshiInsetClassName = 'min-w-0 rounded-2xl border border-slate-200/70 bg-white px-4 py-3.5';
 
 export const tianshiHairlineClassName = 'h-px w-full bg-slate-200/90';
 
 /** 小字号栏目名：宽字距的宋体，像书眉。 */
-export const tianshiLabelClassName = 'text-[10px] font-semibold tracking-[0.34em] text-slate-400';
+export const tianshiLabelClassName = 'text-[11px] font-semibold tracking-[0.22em] text-slate-500';
 
 export const tianshiSealClassName =
   'inline-flex flex-col items-center justify-center rounded-2xl bg-rose-700 px-2 py-2 text-white shadow-[0_4px_14px_-8px_rgba(190,18,60,0.9)]';
 
 export const tianshiChipClassName =
-  'inline-flex shrink-0 items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
+  'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
 
 export const tianshiChipActiveClassName = 'border-slate-900 bg-slate-900 text-white';
 
@@ -46,13 +46,13 @@ export const tianshiChipIdleClassName =
   'border-slate-200 bg-white/80 text-slate-600 hover:border-slate-400 hover:text-slate-900';
 
 export const tianshiTabListClassName =
-  'relative flex items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]';
+  'relative flex items-stretch gap-1 overflow-x-auto [scrollbar-width:none]';
 
 export const tianshiTabButtonClassName =
-  'group relative flex shrink-0 items-baseline gap-2 px-3 py-3 transition sm:px-5 sm:py-3.5';
+  'group relative flex min-h-12 shrink-0 items-baseline gap-2 px-3.5 py-3.5 transition sm:px-5 sm:py-4';
 
 export const tianshiGhostButtonClassName =
-  'inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
+  'inline-flex min-h-9 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3.5 py-2 text-[13px] font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
 
 /**
  * 一页纸：卡片本体 + 顶部一道极淡的朱线。
@@ -62,13 +62,20 @@ export function TianshiSheet({
   children,
   className,
   ariaLabel,
+  tourTarget,
 }: {
   children: React.ReactNode;
   className?: string;
   ariaLabel?: string;
+  /** 新手引导的聚光目标标记（渲染为 data-tianshi-tour）。 */
+  tourTarget?: string;
 }) {
   return (
-    <section aria-label={ariaLabel} className={cn(tianshiPaperClassName, 'px-5 py-5 sm:px-7 sm:py-7', className)}>
+    <section
+      aria-label={ariaLabel}
+      data-tianshi-tour={tourTarget}
+      className={cn(tianshiPaperClassName, 'px-4 py-6 sm:px-7 sm:py-8', className)}
+    >
       <span className='pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20' aria-hidden />
       {children}
     </section>
@@ -92,26 +99,26 @@ export function TianshiChapter({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 items-start gap-4">
         <span
-          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white"
+          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white"
           style={{ fontFamily: tianshiSerifFont }}
           aria-hidden
         >
           {index}
         </span>
         <div className="min-w-0">
-          {eyebrow && <p className={cn(tianshiLabelClassName, 'mb-1.5')}>{eyebrow}</p>}
+          {eyebrow && <p className={cn(tianshiLabelClassName, 'mb-2')}>{eyebrow}</p>}
           <h2
-            className="flex flex-wrap items-baseline gap-x-2 break-words text-xl font-semibold leading-8 text-slate-900 sm:text-[22px]"
+            className="flex flex-wrap items-baseline gap-x-2 break-words text-[22px] font-semibold leading-9 text-slate-900 sm:text-2xl"
             style={{ fontFamily: tianshiSerifFont }}
           >
             {Icon && <Icon className="mb-1 h-3.5 w-3.5 shrink-0 text-slate-300" aria-hidden />}
             {title}
           </h2>
           {description && (
-            <p className="mt-1.5 max-w-2xl break-words text-[13px] leading-6 text-slate-500">{description}</p>
+            <p className="mt-2 max-w-2xl break-words text-sm leading-7 text-slate-600">{description}</p>
           )}
         </div>
       </div>
@@ -227,17 +234,17 @@ export function TianshiTabs<T extends string>({ items, active, onChange }: Tians
           >
             <span
               className={cn(
-                'text-[10px] font-semibold tracking-[0.24em] transition',
-                isActive ? 'text-rose-700/80' : 'text-slate-300 group-hover:text-slate-400',
+                'text-[11px] font-semibold tracking-[0.2em] transition',
+                isActive ? 'text-rose-700/80' : 'text-slate-400 group-hover:text-slate-500',
               )}
               style={{ fontFamily: tianshiSerifFont }}
             >
               {item.mark}
             </span>
-            <span className="text-sm font-semibold sm:text-base" style={{ fontFamily: tianshiSerifFont }}>
+            <span className="text-[15px] font-semibold sm:text-base" style={{ fontFamily: tianshiSerifFont }}>
               {item.label}
             </span>
-            {item.hint && <span className="hidden text-[10px] text-slate-400 sm:inline">{item.hint}</span>}
+            {item.hint && <span className="hidden text-xs text-slate-400 sm:inline">{item.hint}</span>}
             {isActive && (
               <motion.span
                 layoutId="tianshi-tab-ink"

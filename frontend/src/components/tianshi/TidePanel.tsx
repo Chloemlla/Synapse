@@ -86,10 +86,10 @@ export function TidePanel({
       <div className="flex flex-wrap items-center gap-3">
         <MoonDisc phaseAngle={phaseAngle} size={54} halo={false} />
         <div className="min-w-0">
-          <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${accent.chip}`}>
+          <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${accent.chip}`}>
             {springNeapLabel}
           </span>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
+          <p className="mt-1.5 text-[13px] leading-5 text-slate-500">
             潮差示意 {(amplitude * 100).toFixed(0)}%（以望日为 100%）
           </p>
         </div>
@@ -140,14 +140,14 @@ export function TidePanel({
             .map((point) => (
               <g key={`high-${point.hour}`}>
                 <circle cx={toX(point.hour)} cy={toY(point.level)} r="3" fill={accent.stroke} />
-                <text x={toX(point.hour)} y={toY(point.level) - 7} textAnchor="middle" className="fill-slate-500 text-[8px]">
+                <text x={toX(point.hour)} y={toY(point.level) - 7} textAnchor="middle" className="fill-slate-500 text-[9.5px]">
                   {String(point.hour).padStart(2, '0')}:00
                 </text>
               </g>
             ))}
 
           {[0, 6, 12, 18, 23].map((hour) => (
-            <text key={hour} x={toX(hour)} y={HEIGHT - 4} textAnchor="middle" className="fill-slate-400 text-[8px]">
+            <text key={hour} x={toX(hour)} y={HEIGHT - 4} textAnchor="middle" className="fill-slate-400 text-[9.5px]">
               {hour}:00
             </text>
           ))}
@@ -166,13 +166,13 @@ export function TidePanel({
         </svg>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-3">
         <TideFact title="朔望" value="大潮" hint="日、地、月近乎一线，引潮力叠加" />
         <TideFact title="上下弦" value="小潮" hint="日月成直角，引潮力部分抵消" />
         <TideFact title="周期" value="12.42 小时" hint="一个太阴日两次高潮" />
       </div>
 
-      <p className={`text-xs leading-5 ${accent.text}`}>
+      <p className={`text-[13px] leading-6 ${accent.text}`}>
         当前相位 {phaseAngle.toFixed(1)}°——
         {springNeap === 'spring'
           ? '正是朔或望附近，潮差最大。'
@@ -187,10 +187,10 @@ export function TidePanel({
 
 function TideFact({ title, value, hint }: { title: string; value: string; hint: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">{title}</p>
-      <p className="mt-0.5 text-sm font-semibold text-slate-900">{value}</p>
-      <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{hint}</p>
+    <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</p>
+      <p className="mt-1 text-[15px] font-semibold text-slate-900">{value}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-500">{hint}</p>
     </div>
   );
 }

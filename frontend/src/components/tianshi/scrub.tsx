@@ -285,8 +285,8 @@ export const ScrubHint: React.FC<{
   hint?: string;
   className?: string;
 }> = ({ label = '拖动可改日期', dateString, hint, className = '' }) => (
-  <div className={`flex flex-wrap items-center gap-2 text-[11px] ${className}`}>
-    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 font-semibold text-sky-700">
+  <div className={`flex flex-wrap items-center gap-2 text-xs leading-5 ${className}`}>
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 font-semibold text-sky-700">
       <span aria-hidden>↔</span>
       {label}
     </span>

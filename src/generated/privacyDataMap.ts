@@ -648,6 +648,18 @@ export const PRIVACY_DATASETS: readonly PrivacyDataMapDataset[] = [
     exportable: "full",
     deleteOnUserDelete: "delete_document",
   },
+  {
+    id: "browser-tianshi-tour",
+    label: "天时新手引导进度",
+    category: "客户端本地",
+    what: "只记录一个进度对象（是否自动展示过、上次停在第几步、是否走完、更新时间），按账号摘要或游客身份分开保存在你当前的浏览器里。",
+    why: "让新用户或游客首次进入「天时」时自动看到一次新手引导；关闭后不再打扰，并可从页面入口接着上次的步骤或重新打开。",
+    retention: "只保存在当前浏览器的本地存储里，你可以随时清除站点数据；清除后会按首次进入重新展示一次引导。",
+    policySection: "cookies",
+    retentionType: "client_ttl",
+    exportable: "none",
+    deleteOnUserDelete: "client_only",
+  },
 ];
 
 /** 类别 → 数据集 id，供页面分组渲染（顺序与 PRIVACY_DATA_CATEGORY_ORDER 一致）。 */
@@ -657,5 +669,5 @@ export const PRIVACY_DATASET_IDS_BY_CATEGORY: Readonly<Record<string, readonly s
   "服务与业务": ["tts-jobs", "recommendation-feedback", "geogebra-projects", "geogebra-project-versions", "geogebra-review-comments", "geogebra-public-shares", "geogebra-share-covers", "geogebra-assets", "geogebra-jobs", "pixel-cdk-mappings", "pixel-task-access", "pixel-integration-configs", "tickets", "ticket-attachments", "tianshi-sessions", "tianshi-mastery"],
   "合规与审计": ["policy-consents", "audit-logs", "pixel-evidence-holds", "pixel-evidence-approvals", "pixel-account-evidence", "legal-holds", "forensic-audit-logs", "forensic-export-requests"],
   "通信与集成": ["bilibili-cookie-reports", "email-suppressions", "webhook-events"],
-  "客户端本地": ["browser-local-fingerprint-cache", "browser-pixel-workbench", "browser-geogebra-projects"],
+  "客户端本地": ["browser-local-fingerprint-cache", "browser-pixel-workbench", "browser-geogebra-projects", "browser-tianshi-tour"],
 };

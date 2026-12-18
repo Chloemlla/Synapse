@@ -158,7 +158,7 @@ export function ShichenClock({
                   y={y - 2}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  className={item.isCurrent ? 'fill-slate-900 text-[11px] font-bold' : 'fill-slate-500 text-[10px]'}
+                  className={item.isCurrent ? 'fill-slate-900 text-[12.5px] font-bold' : 'fill-slate-500 text-[11.5px]'}
                 >
                   {item.branch}
                 </text>
@@ -166,7 +166,7 @@ export function ShichenClock({
                   x={x}
                   y={y + 10}
                   textAnchor="middle"
-                  className="fill-slate-400 text-[7.5px]"
+                  className="fill-slate-400 text-[9px]"
                 >
                   {String(item.startHour).padStart(2, '0')}–{String(item.endHour).padStart(2, '0')}
                 </text>
@@ -176,13 +176,13 @@ export function ShichenClock({
 
           {/* 表盘中心信息 */}
           <circle cx="0" cy="0" r="46" fill="#f8fafc" stroke="#e2e8f0" />
-          <text x="0" y="-12" textAnchor="middle" className="fill-slate-900 text-[16px] font-semibold">
+          <text x="0" y="-12" textAnchor="middle" className="fill-slate-900 text-[17px] font-semibold">
             {items[currentIndex]?.name || ''}
           </text>
-          <text x="0" y="6" textAnchor="middle" className="fill-slate-500 text-[9px]">
+          <text x="0" y="6" textAnchor="middle" className="fill-slate-500 text-[10px]">
             {String(Math.floor(hour)).padStart(2, '0')}:00（北京）
           </text>
-          <text x="0" y="22" textAnchor="middle" className="fill-slate-400 text-[9px]">
+          <text x="0" y="23" textAnchor="middle" className="fill-slate-400 text-[10px]">
             {dayGanzhi}日
           </text>
 
@@ -199,14 +199,14 @@ export function ShichenClock({
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
-        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-600">
+      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-600">
           当前：{items[currentIndex]?.name || '—'}
         </span>
-        <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-sky-700">
+        <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sky-700">
           {watches.find((watch) => watch.isCurrent)?.name || '—'}
         </span>
-        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-600">
+        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-600">
           {dayGanzhi}日
         </span>
       </div>

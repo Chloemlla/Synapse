@@ -146,7 +146,7 @@ export function TermCalendar({ activeDate, onJumpDate }: TermCalendarProps) {
       {calendar && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
           <div>
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+            <div className="mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-5 text-slate-500">
               <FaSeedling className="h-3 w-3 text-emerald-600" />
               <span>二十四节气 · 定气</span>
               <span className="text-slate-300">|</span>
@@ -160,7 +160,7 @@ export function TermCalendar({ activeDate, onJumpDate }: TermCalendarProps) {
                 </>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {calendar.terms.map((term) => {
                 const isNext = nextTerm?.name === term.name && nextTerm.dateString === term.dateString;
                 const isPast = term.dateString < activeDate;
@@ -171,23 +171,23 @@ export function TermCalendar({ activeDate, onJumpDate }: TermCalendarProps) {
                     onClick={() => onJumpDate?.(term.dateString)}
                     className={cn(
                       tianshiInsetClassName,
-                      'flex flex-col items-start gap-0.5 text-left transition hover:border-slate-400',
+                      'flex min-h-[4.5rem] flex-col items-start gap-1 text-left transition hover:border-slate-400',
                       isNext && 'border-slate-900 ring-1 ring-slate-900',
                       isPast && !isNext && 'opacity-70',
                     )}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
+                      <span className="text-[15px] font-semibold text-slate-900" style={{ fontFamily: tianshiSerifFont }}>
                         {term.name}
                       </span>
-                      <span className="text-[9px] font-semibold tracking-[0.14em] text-slate-400">
+                      <span className="text-[11px] font-semibold tracking-[0.12em] text-slate-400">
                         {term.isMajor ? '中气' : '节气'}
                       </span>
                     </span>
-                    <span className="text-[11px] text-slate-600">
+                    <span className="text-[13px] text-slate-600">
                       {term.dateString.slice(5)} {term.timeString}
                     </span>
-                    <span className="text-[10px] text-slate-400">黄经 {term.angle}°</span>
+                    <span className="text-[11px] text-slate-400">黄经 {term.angle}°</span>
                   </button>
                 );
               })}
@@ -195,10 +195,10 @@ export function TermCalendar({ activeDate, onJumpDate }: TermCalendarProps) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-400">朔望</p>
-            <div className={cn(tianshiSunkClassName, 'max-h-[420px] space-y-1.5 overflow-y-auto p-2.5')}>
+            <p className="text-xs font-semibold tracking-[0.18em] text-slate-500">朔望</p>
+            <div className={cn(tianshiSunkClassName, 'max-h-[420px] space-y-1 overflow-y-auto p-3')}>
               {calendar.newMoons.map((moment) => (
-                <div key={`new-${moment.dateString}`} className="flex items-center justify-between gap-2 text-[11px]">
+                <div key={`new-${moment.dateString}`} className="flex items-center justify-between gap-2 py-1 text-[13px]">
                   <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-700">
                     <span className="h-2 w-2 shrink-0 rounded-full border border-slate-400" />
                     <span className="truncate">
@@ -208,9 +208,9 @@ export function TermCalendar({ activeDate, onJumpDate }: TermCalendarProps) {
                   <span className="shrink-0 text-slate-400">{moment.dateString.slice(5)}</span>
                 </div>
               ))}
-              {calendar.newMoons.length === 0 && <p className="px-1 py-2 text-[11px] text-slate-400">这一年没有朔。</p>}
+              {calendar.newMoons.length === 0 && <p className="px-1 py-2 text-xs text-slate-400">这一年没有朔。</p>}
             </div>
-            <p className="text-[10px] leading-4 text-slate-400">
+            <p className="text-xs leading-5 text-slate-400">
               全年 {calendar.newMoons.length} 次朔、{calendar.fullMoons.length} 次望。
               朔决定初一，望不等于农历十五——两者差一两天很常见。
             </p>
