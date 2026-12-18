@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
-import { FaChevronLeft, FaChevronRight, FaLightbulb, FaTimes } from 'react-icons/fa';
+import { FaArrowsAlt, FaChevronLeft, FaChevronRight, FaLightbulb, FaTimes } from 'react-icons/fa';
 import { cn } from '../../utils/cn';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
@@ -13,6 +13,8 @@ import { tianshiSerifFont } from './theme';
  * - 目标块可能异步出现（天象加载、知识卡加载、切卷动画）——轮询 200ms，
  *   找到后持续跟随滚动/缩放，找不到时降级为居中的普通弹窗，绝不卡死；
  * - 桌面端浮层贴近目标（优先下方、其次上方、必要时贴底），手机端固定为底部抽屉；
+ * - 标题栏可拖动：当浮层挡住聚光的内容时，拖开即可，松手后停在拖到的位置；
+ *   换一步自动回到默认位置（每一步重新贴近它自己的目标）；
  * - 键盘 ← → 切换、Esc 关闭、Tab 焦点留在弹窗内；尊重「减少动态效果」。
  */
 export interface TianshiTourProps {
@@ -33,6 +35,7 @@ interface TargetRect {
 const SPOTLIGHT_PADDING = 8;
 const POPOVER_WIDTH = 380;
 const POPOVER_GAP = 14;
+const EDGE_MARGIN = 12;
 const MOBILE_BREAKPOINT = 640;
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -58,6 +61,17 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
     height: typeof window !== 'undefined' ? window.innerHeight : 800,
   }));
   const [cardHeight, setCardHeight] = useState(280);
+  // 用户拖动后的固定位置；null = 按当前步骤的目标自动摆位。
+  const [manualPos, setManualPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    baseLeft: number;
+    baseTop: number;
+    width: number;
+  } | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   const total = TIANSHI_TOUR_STEPS.length;
@@ -129,6 +143,27 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
     };
   }, [step.target, reduced]);
 
+  // 换一步时放弃拖动位置，回到「贴近目标」的自动摆位。
+  useEffect(() => {
+    setManualPos(null);
+    dragRef.current = null;
+    setDragging(false);
+  }, [index]);
+
+  // 视口缩小时把拖到的位置重新收进屏幕内（不改变大小，只挪位置）。
+  useEffect(() => {
+    if (!manualPos) return;
+    const width = manualPos.width;
+    const height = cardHeight || 280;
+    const maxLeft = Math.max(EDGE_MARGIN, window.innerWidth - width - EDGE_MARGIN);
+    const maxTop = Math.max(EDGE_MARGIN, window.innerHeight - height - EDGE_MARGIN);
+    const left = Math.min(maxLeft, Math.max(EDGE_MARGIN, manualPos.left));
+    const top = Math.min(maxTop, Math.max(EDGE_MARGIN, manualPos.top));
+    if (Math.abs(left - manualPos.left) > 0.5 || Math.abs(top - manualPos.top) > 0.5) {
+      setManualPos({ left, top, width });
+    }
+  }, [cardHeight, manualPos, viewport.height, viewport.width]);
+
   // 弹窗实际高度：步骤文案长短不一，摆位要用真实高度而不是估算值。
   useEffect(() => {
     const element = cardRef.current;
@@ -199,7 +234,70 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
     }
   }, []);
 
+  const handleDragPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    // 按钮（关闭）仍走点击，不抢占成拖动。
+    if (target?.closest('button, a, input, textarea, select')) return;
+    const element = cardRef.current;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      baseLeft: box.left,
+      baseTop: box.top,
+      width: box.width || Math.min(POPOVER_WIDTH, window.innerWidth - EDGE_MARGIN * 2),
+    };
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    } catch {
+      // 个别环境不支持指针捕获：不拦路，拖动仍由同一元素上的 move 事件驱动。
+    }
+    setDragging(true);
+    event.preventDefault();
+  }, []);
+
+  const handleDragPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    // 小于一个指尖抖动阈值就当作点击，避免轻点标题栏也挪一小格。
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    const height = cardRef.current?.offsetHeight || cardHeight || 280;
+    const maxLeft = Math.max(EDGE_MARGIN, window.innerWidth - drag.width - EDGE_MARGIN);
+    const maxTop = Math.max(EDGE_MARGIN, window.innerHeight - height - EDGE_MARGIN);
+    const left = Math.min(maxLeft, Math.max(EDGE_MARGIN, drag.baseLeft + dx));
+    const top = Math.min(maxTop, Math.max(EDGE_MARGIN, drag.baseTop + dy));
+    setManualPos({ left, top, width: drag.width });
+  }, [cardHeight]);
+
+  const handleDragPointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    try {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // 指针已被系统释放时 release 会抛：忽略。
+    }
+  }, []);
+
   const popoverStyle = useMemo<React.CSSProperties>(() => {
+    if (manualPos) {
+      return {
+        position: 'fixed',
+        top: manualPos.top,
+        left: manualPos.left,
+        width: manualPos.width,
+        right: 'auto',
+        bottom: 'auto',
+        maxHeight: Math.max(160, viewport.height - manualPos.top - EDGE_MARGIN),
+      };
+    }
     if (isMobile) return {};
     if (!rect) {
       return {
@@ -221,17 +319,17 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
     } else {
       top = viewport.height - cardHeight - 12;
     }
-    top = Math.max(12, Math.min(viewport.height - cardHeight - 12, top));
+    top = Math.max(EDGE_MARGIN, Math.min(viewport.height - cardHeight - EDGE_MARGIN, top));
     let left = rect.left + rect.width / 2 - POPOVER_WIDTH / 2;
-    left = Math.max(12, Math.min(viewport.width - POPOVER_WIDTH - 12, left));
+    left = Math.max(EDGE_MARGIN, Math.min(viewport.width - POPOVER_WIDTH - EDGE_MARGIN, left));
     return {
       position: 'fixed',
       top,
       left,
       width: POPOVER_WIDTH,
-      maxHeight: Math.max(180, viewport.height - top - 12),
+      maxHeight: Math.max(180, viewport.height - top - EDGE_MARGIN),
     };
-  }, [cardHeight, isMobile, rect, viewport.height, viewport.width]);
+  }, [cardHeight, isMobile, manualPos, rect, viewport.height, viewport.width]);
 
   const spotlightStyle = useMemo<React.CSSProperties | undefined>(() => {
     if (!rect) return undefined;
@@ -277,9 +375,21 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
         )}
       >
         <div className='flex items-start justify-between gap-4'>
-          <div className='min-w-0'>
-            <p className='text-[11px] font-semibold tracking-[0.22em] text-rose-700'>
+          <div
+            className={cn(
+              'min-w-0 flex-1 touch-none select-none',
+              dragging ? 'cursor-grabbing' : 'cursor-grab',
+            )}
+            onPointerDown={handleDragPointerDown}
+            onPointerMove={handleDragPointerMove}
+            onPointerUp={handleDragPointerUp}
+            onPointerCancel={handleDragPointerUp}
+            title='拖动卡片可挪开遮挡内容的位置'
+          >
+            <p className='flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.22em] text-rose-700'>
+              <FaArrowsAlt className='h-3 w-3 shrink-0 text-slate-400' aria-hidden />
               新手引导 · {index + 1} / {total}
+              <span className='hidden font-normal tracking-[0.08em] text-slate-400 sm:inline'>· 可拖动</span>
             </p>
             <h2
               id='tianshi-tour-title'

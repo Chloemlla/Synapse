@@ -961,21 +961,23 @@ export const TianshiPage: React.FC = () => {
                           </div>
                         )}
 
-                        <button
-                          type="button"
-                          className={cn(studioPrimaryButtonClassName, 'mt-6 w-full justify-center sm:w-auto')}
-                          onClick={() => void startQuiz()}
-                          disabled={busy}
-                        >
-                          <FaPlay className="h-3.5 w-3.5" />
-                          {busy
-                            ? '正在组卷…'
-                            : mode === 'standard'
-                              ? '开始 50 题诊断'
-                              : mode === 'quick'
-                                ? '开始 10 题快测'
-                                : `开始「${DOMAIN_LABEL[modeDomain]}」闯关`}
-                        </button>
+                        <div data-tianshi-tour="quiz-loop" className="mt-6">
+                          <button
+                            type="button"
+                            className={cn(studioPrimaryButtonClassName, 'w-full justify-center sm:w-auto')}
+                            onClick={() => void startQuiz()}
+                            disabled={busy}
+                          >
+                            <FaPlay className="h-3.5 w-3.5" />
+                            {busy
+                              ? '正在组卷…'
+                              : mode === 'standard'
+                                ? '开始 50 题诊断'
+                                : mode === 'quick'
+                                  ? '开始 10 题快测'
+                                  : `开始「${DOMAIN_LABEL[modeDomain]}」闯关`}
+                          </button>
+                        </div>
 
                         <div data-tianshi-tour="quiz-rules" className={cn(tianshiSunkClassName, 'mt-6 p-4')}>
                           <p className={tianshiLabelClassName}>判读规则</p>
@@ -1168,19 +1170,6 @@ export const TianshiPage: React.FC = () => {
                     <FaChevronRight className="mt-1.5 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
                     <span className="min-w-0">年表里的节气可以直接点开，跳到那天看动画。</span>
                   </li>
-                  <li className="flex items-start gap-2">
-                    <FaChevronRight className="mt-1.5 h-2.5 w-2.5 shrink-0 text-rose-700/40" />
-                    <span className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={startTourFromStart}
-                        className="font-semibold text-slate-700 underline underline-offset-4 hover:text-slate-900"
-                      >
-                        重新查看新手引导
-                      </button>
-                      ，把上面这些功能再走一遍。
-                    </span>
-                  </li>
                 </ul>
               </TianshiSheet>
             </div>
@@ -1193,16 +1182,6 @@ export const TianshiPage: React.FC = () => {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs tracking-[0.16em] text-slate-400">天时 · 一日一时辰，一岁一节气</p>
             <p className="text-xs leading-5 text-slate-400">天象由天文历法内核现算 · 不收集身份信息</p>
-          </div>
-          <div className="mt-3">
-            <button
-              type="button"
-              onClick={startTourFromStart}
-              className="inline-flex items-center gap-1.5 rounded-full px-1 py-1 text-xs font-medium text-slate-500 underline-offset-4 transition hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
-            >
-              <FaGraduationCap className="h-3 w-3" />
-              重新查看新手引导
-            </button>
           </div>
         </footer>
       </div>

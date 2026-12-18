@@ -123,4 +123,21 @@ describe('TianshiTour overlay', () => {
     expect(lastCall[0].id).toBe(TIANSHI_TOUR_STEPS[1].id);
     expect(lastCall[1]).toBe(1);
   });
+
+  it('拖动标题栏可把卡片挪到新位置，换一步后回到自动摆位', () => {
+    render(<TianshiTour onClose={vi.fn()} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.style.left).toBe('50%');
+
+    const handle = screen.getByTitle('拖动卡片可挪开遮挡内容的位置');
+    fireEvent.pointerDown(handle, { pointerId: 1, clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 260, clientY: 240 });
+    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 260, clientY: 240 });
+
+    expect(dialog.style.left).not.toBe('50%');
+    expect(dialog.style.top).not.toBe('50%');
+
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(dialog.style.left).toBe('50%');
+  });
 });
