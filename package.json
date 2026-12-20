@@ -124,7 +124,7 @@
     "libsodium-wrappers": "^0.8.4",
     "lru-cache": "^11.5.4",
     "marked": "^18.4.0",
-    "mongodb": "^7.10.0",
+    "mongodb": "^7.10.1",
     "mongoose": "^9.13.2",
     "multer": "^2.5.0",
     "mysql2": "^3.26.1",
