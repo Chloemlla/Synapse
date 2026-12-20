@@ -207,8 +207,8 @@ importers:
         specifier: ^10.7.1
         version: 10.7.1(postcss@8.5.34)
       javascript-obfuscator:
-        specifier: ^5.11.0
-        version: 5.11.0
+        specifier: ^5.12.1
+        version: 5.12.1
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -1045,8 +1045,8 @@ packages:
     peerDependencies:
       reflect-metadata: ~0.2.2
 
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  '@isaacs/nonrecursive-glob-match@1.1.4':
+    resolution: {integrity: sha512-uzApiJumFUl2ealpVFR+2rT69BuL0SXGLJk6IXVuLhMeBJL6ueUD21fMFnXnU5BqUlkWy4zVfQsxlIzTidyNEg==}
 
   '@javascript-obfuscator/escodegen@2.4.2':
     resolution: {integrity: sha512-3N7EUdYxuldwvtOtZIlAxNwPW1qTUFwWt3PxNkik6hB1uSSXLXj9JMlSyUbTCXK3Osjn0Nu0s/aa4mbvkGouXQ==}
@@ -2148,8 +2148,8 @@ packages:
   bcp-47@2.1.2:
     resolution: {integrity: sha512-wsv86UuNFuPnVieKLyECTT+CP1WSAHeoIg5P3xu2kA9Z+7fVPoKt7dxzSeEhtJel0AI+NW3fIW3KtTKQKUCngg==}
 
-  brace-expansion@5.1.2:
-    resolution: {integrity: sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   browserslist@4.29.6:
@@ -2951,8 +2951,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  javascript-obfuscator@5.11.0:
-    resolution: {integrity: sha512-RERFituck43dN8kUJW52SS0CzN//nBYgKbxfT0DH4XLpI8P5bar2zZ7hgVYtUl/ch3GteK4+qdVCdm+RNQF3Eg==}
+  javascript-obfuscator@5.12.1:
+    resolution: {integrity: sha512-6vYT7C5r9Gjy7HSDrxwzWH8zWUwoSWeTyPtslwoHUuI1cekmdXfcoV1Wei1d+7HNdjsDjYgZASOYUwUUmwsx5Q==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
@@ -3025,8 +3025,8 @@ packages:
     resolution: {integrity: sha512-0OO4y2iOHix2W6ujICbKIaEQXvFQHue65vUG3pb5EUomzPI90z9hsA1VsO/dbIIpC53J8gxM9Q4Oho0jrCM/yA==}
     engines: {node: '>= 0.8.0'}
 
-  libphonenumber-js@1.13.18:
-    resolution: {integrity: sha512-2Llz3WJHYERXg0S23G9oSK2FX2eVDwjJlNiCaujI7CPedP44tFfChBv6f63hzuHQJnkIXoMOxQZ0M+XmEKjc3Q==}
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -3330,8 +3330,8 @@ packages:
     resolution: {integrity: sha512-bjdr2xW1dBCMsMGGsUeqM4eFI60m94+szhxWys+B1ztIt6gWSfeGBdSVCIawezeHYLYn0j6zrsXdQS/JllBzww==}
     engines: {node: '>=6'}
 
-  minimatch@11.0.10:
-    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+  minimatch@11.0.15:
+    resolution: {integrity: sha512-L/XAHCdt0oIB4bHqDAg6NpWGNYJ31chVkNcTWl22hmYikJGieeRpGIYQzQ4a59mI+T7++Zyb325wA3dhB4mhAQ==}
     engines: {node: 20 || >=22}
 
   monaco-editor@0.58.0:
@@ -4013,6 +4013,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.3.2:
     resolution: {integrity: sha512-ZCmOJdvOWDBYJlzAoFkC+Q0+bUyEOS1ltgp1MGU03fqHG+dbi9tBFU2Rd9QKiDZFAYrhPh2JUf7rZRIuHRKtOg==}
@@ -5220,7 +5221,7 @@ snapshots:
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.4': {}
 
   '@javascript-obfuscator/escodegen@2.4.2':
     dependencies:
@@ -5912,7 +5913,7 @@ snapshots:
       '@swagger-api/apidom-error': 1.16.0
       '@types/ramda': 0.30.2
       axios: 1.22.0
-      minimatch: 11.0.10
+      minimatch: 11.0.15
       ramda: 0.30.1
       ramda-adjunct: 5.1.0(ramda@0.30.1)
     optionalDependencies:
@@ -6544,7 +6545,7 @@ snapshots:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
-  brace-expansion@5.1.2:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -6632,7 +6633,7 @@ snapshots:
   class-validator@0.14.3:
     dependencies:
       '@types/validator': 13.15.11
-      libphonenumber-js: 1.13.18
+      libphonenumber-js: 1.13.19
       validator: 13.15.35
 
   class-variance-authority@0.7.1:
@@ -7387,7 +7388,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  javascript-obfuscator@5.11.0:
+  javascript-obfuscator@5.12.1:
     dependencies:
       '@javascript-obfuscator/escodegen': 2.4.2
       '@javascript-obfuscator/estraverse': 5.4.0
@@ -7406,7 +7407,7 @@ snapshots:
       inversify: 7.11.0(reflect-metadata@0.2.2)
       js-string-escape: 1.0.1
       md5: 2.3.0
-      minimatch: 11.0.10
+      minimatch: 11.0.15
       process: 0.11.10
       reflect-metadata: 0.2.2
       string-template: 1.0.0
@@ -7488,7 +7489,7 @@ snapshots:
       prelude-ls: 1.1.2
       type-check: 0.3.2
 
-  libphonenumber-js@1.13.18: {}
+  libphonenumber-js@1.13.19: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -8008,10 +8009,10 @@ snapshots:
     dependencies:
       lodash: 4.18.1
 
-  minimatch@11.0.10:
+  minimatch@11.0.15:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.1.2
+      '@isaacs/nonrecursive-glob-match': 1.1.4
+      brace-expansion: 5.1.6
 
   monaco-editor@0.58.0:
     dependencies:
