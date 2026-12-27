@@ -136,7 +136,7 @@
     "resend": "^6.42.0",
     "socks-proxy-agent": "^10.1.0",
     "speakeasy": "^2.0.0",
-    "ssh2": "^1.17.0",
+    "ssh2": "^2.0.0",
     "svix": "^2.11.2",
     "swagger-jsdoc": "^6.3.0",
     "tar": "^8.1.3",
