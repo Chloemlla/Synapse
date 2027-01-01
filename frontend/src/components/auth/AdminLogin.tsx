@@ -57,6 +57,11 @@ export default function AdminLogin() {
       setLoading(true);
       const result = await login(username, password);
 
+      if (result.requiresCapStepup) {
+        setError(result.error || '当前账号需要额外安全验证，请前往常规登录页完成验证。');
+        return;
+      }
+
       // 检查是否是管理员
       if (result && result.user && !isAdminRole(result.user.role)) {
         setError('权限不足：该账号不是管理员。');

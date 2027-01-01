@@ -29,15 +29,15 @@ describe('P9/P11 重依赖懒加载（FD-071）', () => {
     await waitFor(() => expect(screen.getByTestId('lazy-code-highlighter')).toBeInTheDocument());
 
     const markdownSource = source('components', 'markdown/MarkdownRenderer.tsx');
-    expect(markdownSource).not.toMatch(/from ['"]\.\.\/utils\/codeHighlight['"]/);
+    expect(markdownSource).not.toMatch(/from ['"]\.\.\/\.\.\/utils\/codeHighlight['"]/);
     expect(markdownSource).not.toMatch(/from ['"]react-syntax-highlighter/);
-    expect(markdownSource).toContain("import('../utils/codeHighlight')");
+    expect(markdownSource).toContain("import('../../utils/codeHighlight')");
   });
 
   it('ArtifactSharePage 与 GeoGebraEditor 也不再静态引入重依赖', () => {
     const artifactSource = source('components', 'markdown/ArtifactSharePage.tsx');
-    expect(artifactSource).not.toMatch(/from ['"]\.\.\/utils\/codeHighlight['"]/);
-    expect(artifactSource).toContain("import('../utils/codeHighlight')");
+    expect(artifactSource).not.toMatch(/from ['"]\.\.\/\.\.\/utils\/codeHighlight['"]/);
+    expect(artifactSource).toContain("import('../../utils/codeHighlight')");
 
     const editorSource = source('components', 'geogebra', 'GeoGebraEditor.tsx');
     expect(editorSource).not.toMatch(/^import\s+\*\s+as\s+monaco/m);
