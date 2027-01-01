@@ -147,7 +147,7 @@ class CommandService {
    */
   private executeBounded(bin: string, args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
-      // codeql[js/command-line-injection] bin/args pass validateCommand allowlist + arg regex; spawn uses argv array with shell:false, no shell string is built
+      // bin/args pass validateCommand allowlist + hardcoded Map lookup + arg regex; spawn uses argv array with shell:false
       const child = spawn(bin, args, {
         stdio: ["pipe", "pipe", "pipe"],
         shell: false,
@@ -237,16 +237,17 @@ class CommandService {
         // 对于cmd内置命令，使用cmd /c执行
         console.log("   使用cmd /c执行内置命令");
 
-        // 使用硬编码命令映射，避免将用户输入传递给 spawn
-        const SAFE_COMMAND_MAP: Record<string, { cmd: string; args: string[] }> = {
-          cd: { cmd: "cd", args: [] },
-          dir: { cmd: "dir", args: [] },
-          cls: { cmd: "cls", args: [] },
-          ver: { cmd: "ver", args: [] },
-          date: { cmd: "date", args: ["/t"] },
-          systeminfo: { cmd: "systeminfo", args: [] },
-          tasklist: { cmd: "tasklist", args: [] },
-        };
+        // 使用硬编码 Map 映射，避免原型键命中或将用户输入传递给 spawn
+        const SAFE_COMMAND_MAP = new Map<string, { cmd: string; args: string[] }>([
+          ["cd", { cmd: "cd", args: [] }],
+          ["dir", { cmd: "dir", args: [] }],
+          ["cls", { cmd: "cls", args: [] }],
+          ["ver", { cmd: "ver", args: [] }],
+          ["date", { cmd: "date", args: ["/t"] }],
+          ["systeminfo", { cmd: "systeminfo", args: [] }],
+          ["tasklist", { cmd: "tasklist", args: [] }],
+          ["top", { cmd: "tasklist", args: ["/v"] }],
+        ]);
 
         // 特殊处理Linux/Unix命令映射
         let mappedKey = command;
@@ -255,27 +256,24 @@ class CommandService {
         else if (command === "date") mappedKey = "date";
         else if (command === "uptime" || command === "free") mappedKey = "systeminfo";
         else if (command === "ps") mappedKey = "tasklist";
-        else if (command === "top") {
-          mappedKey = "tasklist";
-          SAFE_COMMAND_MAP.tasklist = { cmd: "tasklist", args: ["/v"] };
-        }
+        else if (command === "top") mappedKey = "top";
 
-        const safeEntry = SAFE_COMMAND_MAP[mappedKey];
+        const safeEntry = SAFE_COMMAND_MAP.get(mappedKey);
         if (!safeEntry) {
           return Promise.reject(new Error("命令未被允许"));
         }
 
         return this.executeBounded("cmd", ["/c", safeEntry.cmd, ...safeEntry.args]);
       } else {
-        // 对于其他Windows命令，使用硬编码路径映射
-        const SAFE_WIN_COMMANDS: Record<string, string> = {
-          hostname: "hostname",
-          ipconfig: "ipconfig",
-          tasklist: "tasklist",
-          systeminfo: "systeminfo",
-          whoami: "whoami",
-        };
-        const safeWinCmd = SAFE_WIN_COMMANDS[command];
+        // 对于其他Windows命令，使用硬编码 Map 映射
+        const SAFE_WIN_COMMANDS = new Map<string, string>([
+          ["hostname", "hostname"],
+          ["ipconfig", "ipconfig"],
+          ["tasklist", "tasklist"],
+          ["systeminfo", "systeminfo"],
+          ["whoami", "whoami"],
+        ]);
+        const safeWinCmd = SAFE_WIN_COMMANDS.get(command);
         if (!safeWinCmd) {
           return Promise.reject(new Error("命令未被允许"));
         }
@@ -293,21 +291,21 @@ class CommandService {
         return this.executeBounded(safeWinCmd, safeArgs);
       }
     } else {
-      // Linux/Unix系统 - 使用硬编码命令映射
+      // Linux/Unix系统 - 使用硬编码 Map 映射
       console.log("   在Linux/Unix系统上执行命令");
-      const SAFE_UNIX_COMMANDS: Record<string, string> = {
-        ls: "/bin/ls",
-        pwd: "/bin/pwd",
-        whoami: "/usr/bin/whoami",
-        date: "/bin/date",
-        uptime: "/usr/bin/uptime",
-        free: "/usr/bin/free",
-        df: "/bin/df",
-        ps: "/bin/ps",
-        top: "/usr/bin/top",
-        hostname: "/bin/hostname",
-      };
-      const safeUnixCmd = SAFE_UNIX_COMMANDS[command];
+      const SAFE_UNIX_COMMANDS = new Map<string, string>([
+        ["ls", "/bin/ls"],
+        ["pwd", "/bin/pwd"],
+        ["whoami", "/usr/bin/whoami"],
+        ["date", "/bin/date"],
+        ["uptime", "/usr/bin/uptime"],
+        ["free", "/usr/bin/free"],
+        ["df", "/bin/df"],
+        ["ps", "/bin/ps"],
+        ["top", "/usr/bin/top"],
+        ["hostname", "/bin/hostname"],
+      ]);
+      const safeUnixCmd = SAFE_UNIX_COMMANDS.get(command);
       if (!safeUnixCmd) {
         return Promise.reject(new Error("命令未被允许"));
       }

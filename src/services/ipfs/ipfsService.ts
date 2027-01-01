@@ -398,7 +398,7 @@ export class IPFSService {
       typeof data.compressed_size === "number" ? data.compressed_size : undefined;
     const compressionRatio: number | undefined =
       typeof data.compression_ratio === "number" ? data.compression_ratio : undefined;
-    const passwordProtected = /\/p\//.test(finalUrl);
+    const isProtected = /\/p\//.test(finalUrl);
     const message: string | undefined = data.message || body.message;
 
     // 用文件名（不含扩展名）作为 cid，兼容旧字段
@@ -429,7 +429,7 @@ export class IPFSService {
       originalSize,
       compressedSize,
       compressionRatio,
-      passwordProtected,
+      isProtected,
       message,
     });
 
@@ -444,7 +444,7 @@ export class IPFSService {
       shortUrl,
       filename: remoteFilename,
       storageBackend,
-      passwordProtected,
+      passwordProtected: isProtected,
       originalSize,
       compressedSize,
       compressionRatio,

@@ -106,7 +106,7 @@ class ImageDataService {
   // 验证单个图片数据
   async validateImageData(imageId: string, fileHash: string, md5Hash: string): Promise<ValidationResult> {
     try {
-      if (!isValidImageId(imageId)) throw new Error("非法 imageId");
+      if (typeof imageId !== "string" || !isValidImageId(imageId)) throw new Error("非法 imageId");
       if (process.env.NODE_ENV === "test") {
         const imageData = testImageDataStore.get(imageId);
         if (!imageData) {
@@ -139,7 +139,7 @@ class ImageDataService {
         };
       }
 
-      const imageData = await ImageDataModel.findOne({ imageId });
+      const imageData = await ImageDataModel.findOne({ imageId: { $eq: String(imageId) } });
 
       if (!imageData) {
         return {
@@ -202,7 +202,7 @@ class ImageDataService {
         return testImageDataStore.get(imageId) || null;
       }
 
-      const imageData = await ImageDataModel.findOne({ imageId });
+      const imageData = await ImageDataModel.findOne({ imageId: { $eq: String(imageId) } });
       return imageData ? toImageDataRecord(imageData) : null;
     } catch (error) {
       console.error("❌ 获取图片数据信息失败:", error);

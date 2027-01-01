@@ -246,7 +246,7 @@ function validateBaseVersion(value: unknown): number {
   if (!Number.isInteger(value) || (value as number) < 0) {
     throw new BilibiliSyncError("baseVersion 必须是非负整数", "BILIBILI_SETTINGS_VERSION_INVALID");
   }
-  return value as number;
+  return Number(value);
 }
 
 function validateSearchRecord(input: unknown, now: string): BilibiliSearchRecordInput {
@@ -393,9 +393,9 @@ export async function updateBilibiliSettings(
   const now = new Date();
   await ensureDocument(userId);
 
-  const safeVersion: number = baseVersion;
+  const safeVersion = Number(baseVersion);
   const updated = await BilibiliSyncModel.findOneAndUpdate(
-    { userId: String(userId), settingsVersion: safeVersion },
+    { userId: { $eq: String(userId) }, settingsVersion: { $eq: safeVersion } },
     { $set: { settings, settingsUpdatedAt: now }, $inc: { settingsVersion: 1 } },
     { returnDocument: "after" },
   ).lean<BilibiliSyncDoc | null>();

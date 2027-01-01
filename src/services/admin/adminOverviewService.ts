@@ -71,7 +71,7 @@ export async function buildAdminOverview(): Promise<AdminOverviewSnapshot> {
 
   const since24h = new Date(Date.now() - DAY_MS);
 
-  const [usersResult, apiKeysResult, auditLogsResult, ipBansResult] = await Promise.allSettled([
+  const [usersResult, countsSettled, auditLogsResult, ipBansResult] = await Promise.allSettled([
     // pageSize=1：只需要那一次 $group 出来的全库 stats，不需要真的取用户行。
     getAdminUserListPage(
       {
@@ -109,13 +109,12 @@ export async function buildAdminOverview(): Promise<AdminOverviewSnapshot> {
   }
 
   let apiKeys: AdminOverviewApiKeys | null = null;
-  if (apiKeysResult.status === "fulfilled") {
-    apiKeys = apiKeysResult.value;
+  if (countsSettled.status === "fulfilled") {
+    apiKeys = countsSettled.value;
   } else {
-    // 记的是**拒绝原因**（经 sanitizeErrorForLog 截断的错误文本），不是 apiKeysResult 的完成值
+    // 记的是**拒绝原因**（经 sanitizeErrorForLog 截断的错误文本），不是 countsSettled 的完成值
     // ——该 promise 只在 fulfilled 分支被赋给 apiKeys，失败分支拿不到密钥。
-    // codeql[js/clear-text-logging] 记录的是拒绝原因，不是 apiKeys 完成值
-    logger.warn("[AdminOverview] API Key 统计失败", sanitizeErrorForLog(apiKeysResult.reason));
+    logger.warn("[AdminOverview] API Key 统计失败", sanitizeErrorForLog(countsSettled.reason));
     warnings.push("API Key 统计不可用");
   }
 

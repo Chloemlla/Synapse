@@ -646,7 +646,9 @@ export class ShortUrlService {
                 for (let i = dataStart; i < lines.length; i++) {
                   const l = lines[i];
                   // 遇到看起来像新的键:值头或文件结尾则停止
-                  if (/^\s*\w[\w\- ]*\s*:\s*\S*/.test(l)) break;
+                  const trimmedLine = l.trimStart();
+                  const colonIdx = trimmedLine.indexOf(":");
+                  if (colonIdx > 0 && /^\w[\w\- ]*$/.test(trimmedLine.slice(0, colonIdx).trimEnd())) break;
                   if (l.trim().length === 0) continue;
                   b64Parts.push(l.trim());
                 }
@@ -772,7 +774,11 @@ export class ShortUrlService {
       // 5) 没有解析出任何有效链接时，尝试解析 CSV/TSV（header 包含 code/target）
       if (linksToImport.length === 0) {
         const firstLine = content.split("\n")[0] || "";
-        if (/code\s*[,\t]\s*target/i.test(firstLine)) {
+        const headerCols = firstLine.split(/[\t,]/).map((v) => v.trim().toLowerCase());
+        const hasCodeTargetHeader = headerCols.some(
+          (col, idx) => col.endsWith("code") && idx + 1 < headerCols.length && headerCols[idx + 1].startsWith("target"),
+        );
+        if (hasCodeTargetHeader) {
           const rows = content.split(/\r?\n/).filter(Boolean);
           // 跳过表头
           for (let i = 1; i < rows.length; i++) {
