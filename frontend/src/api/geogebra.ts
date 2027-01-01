@@ -63,8 +63,11 @@ export async function createGeoGebraComment(input: {
   return data(await api.post<Envelope<{ comment: GeoGebraReviewComment }>>("/api/geogebra/review-comments", input)).comment;
 }
 
-export async function resolveGeoGebraComment(commentId: string): Promise<GeoGebraReviewComment> {
-  return data(await api.patch<Envelope<{ comment: GeoGebraReviewComment }>>(`/api/geogebra/review-comments/${encodeURIComponent(commentId)}`, { status: "resolved" })).comment;
+export async function resolveGeoGebraComment(
+  commentId: string,
+  status: "resolved" | "open" = "resolved",
+): Promise<GeoGebraReviewComment> {
+  return data(await api.patch<Envelope<{ comment: GeoGebraReviewComment }>>(`/api/geogebra/review-comments/${encodeURIComponent(commentId)}`, { status })).comment;
 }
 
 export async function listGeoGebraShares(): Promise<GeoGebraShare[]> {

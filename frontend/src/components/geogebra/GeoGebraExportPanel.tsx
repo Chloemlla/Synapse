@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FaDownload, FaFileArchive } from "react-icons/fa";
+import { FaDownload, FaFileArchive, FaHistory } from "react-icons/fa";
 import { cn } from "../../utils/cn";
 import { studioFieldClassName, studioGhostButtonClassName, studioPanelClassName, studioSubPanelClassName } from "../studioTheme";
 import { StudioEmptyState, StudioErrorNote, StudioErrorState, StudioLoadingState, StudioSuccessNote } from "../studioFeedback";
@@ -8,6 +8,7 @@ import {
   downloadGeoGebraAsset,
   getGeoGebraExportJob,
   listGeoGebraExportCapabilities,
+  listGeoGebraJobs,
 } from "../../api/geogebra";
 import type { GeoGebraExportCapability, GeoGebraExportFormat, GeoGebraJob, GeoGebraLocalProject } from "../../types/geogebra";
 
@@ -18,6 +19,15 @@ import type { GeoGebraExportCapability, GeoGebraExportFormat, GeoGebraJob, GeoGe
 // 能力清单来自服务端 /exports/capabilities，前端不硬编码第二份判断。
 const POLL_INTERVAL_MS = 2_500;
 const TERMINAL_STATUSES = new Set(["completed", "failed", "cancelled", "expired"]);
+
+function formatExportStatus(status: GeoGebraJob["status"]): string {
+  if (status === "queued") return "排队中";
+  if (status === "running") return "处理中";
+  if (status === "completed") return "已完成";
+  if (status === "cancelled") return "已取消";
+  if (status === "expired") return "已过期";
+  return "未完成";
+}
 
 type Props = {
   project: GeoGebraLocalProject | null;
@@ -32,6 +42,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
   const [capabilities, setCapabilities] = useState<GeoGebraExportCapability[]>([]);
   const [format, setFormat] = useState<GeoGebraExportFormat>("zip-bundle");
   const [job, setJob] = useState<GeoGebraJob | null>(null);
+  const [history, setHistory] = useState<GeoGebraJob[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -50,6 +61,15 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
 
   useEffect(() => stopPolling, [stopPolling]);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const items = await listGeoGebraJobs(10);
+      setHistory(items.filter((item) => item.kind === "export"));
+    } catch {
+      // 未登录或接口暂不可用时静默忽略，不影响画布侧直接导出。
+    }
+  }, []);
+
   const loadCapabilities = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -66,7 +86,10 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
     }
   }, []);
 
-  useEffect(() => { void loadCapabilities(); }, [loadCapabilities]);
+  useEffect(() => {
+    void loadCapabilities();
+    void loadHistory();
+  }, [loadCapabilities, loadHistory]);
 
   useEffect(() => {
     stopPolling();
@@ -79,13 +102,16 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       return undefined;
     }
     pollRef.current = window.setInterval(() => {
-      void getGeoGebraExportJob(job.jobId).then(setJob).catch(() => {
+      void getGeoGebraExportJob(job.jobId).then((next) => {
+        setJob(next);
+        if (TERMINAL_STATUSES.has(next.status)) void loadHistory();
+      }).catch(() => {
         stopPolling();
         setError("导出状态暂时无法刷新。");
       });
     }, POLL_INTERVAL_MS);
     return () => stopPolling();
-  }, [job, stopPolling]);
+  }, [job, loadHistory, stopPolling]);
 
   const handleCreate = async () => {
     if (!project || busy) {
@@ -99,6 +125,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       const created = await createGeoGebraExportJob(project.projectId, format);
       setJob(created);
       setNotice("已提交打包，完成后可在下方下载。");
+      void loadHistory();
     } catch (caught) {
       const status = (caught as { response?: { status?: number } })?.response?.status;
       setError(status === 409 ? "暂不支持导出该格式，请用画布自身导出。" : "暂时无法提交导出，请稍后重试。");
@@ -107,11 +134,11 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
     }
   };
 
-  const handleDownload = async () => {
-    const assetId = job?.result?.assetId;
-    if (!assetId) return;
+  const handleDownload = async (assetId?: string) => {
+    const targetAssetId = assetId ?? job?.result?.assetId;
+    if (!targetAssetId) return;
     try {
-      const file = await downloadGeoGebraAsset(assetId);
+      const file = await downloadGeoGebraAsset(targetAssetId);
       const url = URL.createObjectURL(file);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -135,10 +162,10 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
         <h3 className="text-sm font-semibold text-slate-900">画布直接导出</h3>
         <p className="mt-1 text-xs text-slate-500">立即下载当前画布与脚本，无需等待。</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <button type="button" onClick={onExportPng} disabled={!onExportPng} className={studioGhostButtonClassName}><FaDownload /> PNG 图片</button>
-          <button type="button" onClick={onExportSvg} disabled={!onExportSvg} className={studioGhostButtonClassName}><FaDownload /> SVG 矢量图</button>
-          <button type="button" onClick={onExportGgb} disabled={!onExportGgb} className={studioGhostButtonClassName}><FaDownload /> GGB 文件</button>
-          <button type="button" onClick={onExportScript} disabled={!onExportScript} className={studioGhostButtonClassName}><FaDownload /> 脚本文本</button>
+          <button type="button" onClick={onExportPng} disabled={!onExportPng} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> PNG 图片</button>
+          <button type="button" onClick={onExportSvg} disabled={!onExportSvg} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> SVG 矢量图</button>
+          <button type="button" onClick={onExportGgb} disabled={!onExportGgb} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> GGB 文件</button>
+          <button type="button" onClick={onExportScript} disabled={!onExportScript} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> 脚本文本</button>
         </div>
         <p className="mt-2 text-xs text-slate-500">PNG / SVG / GGB 需要画布已经运行；脚本文本随时可导出。</p>
       </div>
@@ -148,7 +175,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       ) : capabilities.length === 0 ? (
         <StudioErrorState message={error || "导出能力暂时无法读取，请稍后重试。"} onRetry={() => void loadCapabilities()} retryLabel="重新读取格式" />
       ) : (
-        <div className="space-y-3">
+        <div className="mt-3 space-y-3">
           <div className={studioSubPanelClassName}>
             <h3 className="text-sm font-semibold text-slate-900">在线打包</h3>
             {serverSideFormats.length ? (
@@ -164,7 +191,7 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
                   </select>
                 </label>
                 <button type="button" onClick={() => void handleCreate()} disabled={busy || !project} className={studioGhostButtonClassName}>
-                  <FaFileArchive /> {busy ? "提交中…" : "开始打包"}
+                  <FaFileArchive aria-hidden="true" /> {busy ? "提交中…" : "开始打包"}
                 </button>
               </div>
             ) : (
@@ -192,9 +219,9 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
       {job && (
         <div className={cn(studioSubPanelClassName, "mt-3")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-800">打包任务</span>
-            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">
-              {job.status === "queued" ? "排队中" : job.status === "running" ? "处理中" : job.status === "completed" ? "已完成" : job.status === "cancelled" ? "已取消" : job.status === "expired" ? "已过期" : "未完成"}
+            <span className="min-w-0 text-sm font-semibold text-slate-800">打包任务</span>
+            <span className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">
+              {formatExportStatus(job.status)}
             </span>
           </div>
           {job.status === "failed" && <p className="mt-2 text-sm text-rose-700">{job.errorMessage ?? "打包未完成，请重试。"}</p>}
@@ -202,9 +229,44 @@ export default function GeoGebraExportPanel({ project, onExportPng, onExportSvg,
           {job.result?.notes?.length ? <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-slate-600">{job.result.notes.map((note) => <li key={note}>{note}</li>)}</ul> : null}
           {job.result?.assetId && (
             <button type="button" onClick={() => void handleDownload()} className={cn(studioGhostButtonClassName, "mt-2")}>
-              <FaDownload /> 下载打包文件
+              <FaDownload aria-hidden="true" /> 下载打包文件
             </button>
           )}
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <div className={cn(studioSubPanelClassName, "mt-3")}>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900">
+              <FaHistory className="shrink-0 text-slate-500" aria-hidden="true" />
+              <span className="truncate">最近打包记录</span>
+            </h3>
+            <span className="shrink-0 text-xs text-slate-500 tabular-nums">{history.length} 条</span>
+          </div>
+          <ul className="space-y-2">
+            {history.map((item) => (
+              <li key={item.jobId} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-slate-800">
+                    {item.result?.summary || "导出打包"}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                    {new Date(item.createdAt).toLocaleString("zh-CN")} · {formatExportStatus(item.status)}
+                  </span>
+                </div>
+                {item.status === "completed" && item.result?.assetId && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDownload(item.result?.assetId)}
+                    className={cn(studioGhostButtonClassName, "shrink-0")}
+                  >
+                    <FaDownload aria-hidden="true" /> 重新下载
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

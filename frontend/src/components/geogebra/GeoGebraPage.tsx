@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   FaCheck,
-  FaCode,
   FaCopy,
   FaDownload,
   FaExpand,
@@ -24,18 +23,41 @@ import {
   studioPageClassName,
   studioPanelClassName,
   studioPrimaryButtonClassName,
-  studioSubPanelClassName,
 } from "../studioTheme";
+import {
+  StudioErrorNote,
+  StudioModal,
+  StudioModalHeader,
+  StudioSuccessNote,
+} from "../studioFeedback";
 import { getGeoGebraProject, listGeoGebraVersions } from "../../api/geogebra";
-import GeoGebraApplet, { type GeoGebraHandle, type GeoGebraRunStep } from "./GeoGebraApplet";
+import GeoGebraApplet, { type GeoGebraHandle } from "./GeoGebraApplet";
 import GeoGebraAiPanel from "./GeoGebraAiPanel";
 import GeoGebraExportPanel from "./GeoGebraExportPanel";
 import GeoGebraCloudPanel from "./GeoGebraCloudPanel";
 import GeoGebraCommentsPanel from "./GeoGebraCommentsPanel";
-import GeoGebraEditor from "./GeoGebraEditor";
+import GeoGebraEditor, { type GeoGebraEditorHandle, type GeoGebraEditorIssue } from "./GeoGebraEditor";
+import GeoGebraDiagnosticsPanel from "./GeoGebraDiagnosticsPanel";
 import GeoGebraProjectPanel from "./GeoGebraProjectPanel";
+import {
+  analyzeGeoGebraUsage,
+  applyAllGeoGebraLineFixes,
+  applyGeoGebraLineFix,
+  type GeoGebraUsageDiagnostic,
+} from "./diagnostics";
 import GeoGebraSharePanel from "./GeoGebraSharePanel";
 import GeoGebraTabBar from "./GeoGebraTabBar";
+import {
+  GeoGebraActivityPanel,
+  GeoGebraLessonPanel,
+  GeoGebraParametersPanel,
+  GeoGebraShortcutsPanel,
+  GeoGebraStructurePanel,
+  GeoGebraStylePanel,
+  type GeoGebraActivityLogEntry,
+  type GeoGebraActivityRunSummary,
+  type GeoGebraPlaybackSpeed,
+} from "./GeoGebraToolsPanels";
 import { resolveGeoGebraWorkbenchTab, type GeoGebraWorkbenchTabId } from "./workbenchTabs";
 import {
   CANVAS_MODES,
@@ -54,6 +76,7 @@ import {
   analyzeGeoGebraVariables,
   describeGeoGebraPointChanges,
   extractGeoGebraControls,
+  formatGeoGebraScript,
   mergeFreePointStates,
   prepareGeoGebraScript,
   replaceGeoGebraAssignment,
@@ -64,17 +87,7 @@ import {
 } from "./script";
 import type { GeoGebraLocalProject, GeoGebraLocalVersion, GeoGebraProject } from "../../types/geogebra";
 
-type LogEntry = { id: string; message: string; tone: "info" | "success" | "warning" | "error"; at: string };
 type ConfirmAction = { title: string; message: string; action: () => void } | null;
-
-type RunSummary = {
-  success: boolean;
-  successCount: number;
-  errorCount: number;
-  duration: number;
-  steps: GeoGebraRunStep[];
-  stopped?: boolean;
-};
 
 type RunOptions = {
   /** 成功后是否记一份版本快照；全屏重建的自动运行不记，否则切一次全屏就多一份版本。 */
@@ -110,13 +123,14 @@ export default function GeoGebraPage() {
   const [currentProjectId, setCurrentProjectId] = useState(() => initialProjects[0]?.projectId ?? "");
   const currentProject = useMemo(() => projects.find((item) => item.projectId === currentProjectId) ?? projects[0] ?? null, [currentProjectId, projects]);
   const appletRef = useRef<GeoGebraHandle | null>(null);
-  const cancelConfirmRef = useRef<HTMLButtonElement | null>(null);
-  const proceedConfirmRef = useRef<HTMLButtonElement | null>(null);
+  const editorRef = useRef<GeoGebraEditorHandle | null>(null);
+  const editorSectionRef = useRef<HTMLElement | null>(null);
   const runHandlerRef = useRef<((ignoreDrift?: boolean, codeOverride?: string) => Promise<void>) | null>(null);
-  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const snapshotHandlerRef = useRef<(() => void) | null>(null);
+  const [logs, setLogs] = useState<GeoGebraActivityLogEntry[]>([]);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [runReport, setRunReport] = useState<RunSummary | null>(null);
+  const [runReport, setRunReport] = useState<GeoGebraActivityRunSummary | null>(null);
   const [canvasObjects, setCanvasObjects] = useState<string[]>([]);
   const [canvasMovedNames, setCanvasMovedNames] = useState<string[]>([]);
   const [selectedMovedNames, setSelectedMovedNames] = useState<string[]>([]);
@@ -124,16 +138,26 @@ export default function GeoGebraPage() {
   const [locked, setLocked] = useState(() => typeof window !== "undefined" && window.innerWidth <= 480);
   const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth <= 1024);
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.innerWidth <= 480);
+  const [windowHeight, setWindowHeight] = useState(() => (typeof window !== "undefined" ? window.innerHeight : 760));
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [versionCursor, setVersionCursor] = useState(-1);
   const versionDraftRef = useRef<{ code: string; canvasMode: GeoGebraMode } | null>(null);
   const [selectedStyleNames, setSelectedStyleNames] = useState<string[]>([]);
   const [parameterValues, setParameterValues] = useState<Record<string, GeoGebraScalar>>({});
+  const [liveAutoRun, setLiveAutoRun] = useState(false);
+  const liveApplyPendingRef = useRef(false);
   const [lectureCommands, setLectureCommands] = useState<string[]>([]);
   const [lectureStep, setLectureStep] = useState(0);
   const [lecturePlaying, setLecturePlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<GeoGebraPlaybackSpeed>(1);
+  const playbackSpeedRef = useRef<GeoGebraPlaybackSpeed>(1);
+  playbackSpeedRef.current = playbackSpeed;
   const lectureTokenRef = useRef(0);
   const [presentationMode, setPresentationMode] = useState(false);
+  const presentationModeRef = useRef(false);
+  presentationModeRef.current = presentationMode;
+  const confirmOpenRef = useRef(false);
+  confirmOpenRef.current = Boolean(confirmAction);
   // 画布全屏：只把画布本身铺满屏幕（不是整个页面）。浏览器不支持 Fullscreen API 时
   // 退回 CSS 覆盖层，表现一致、只是不占系统全屏。
   const [canvasFullscreen, setCanvasFullscreen] = useState(false);
@@ -163,7 +187,38 @@ export default function GeoGebraPage() {
     }, { replace: true });
   }, [setSearchParams]);
   const currentCode = currentProject?.code ?? DEFAULT_CODE;
+  const currentMode = currentProject?.canvasMode ?? "geometry";
   const prepared = useMemo(() => prepareGeoGebraScript(currentCode), [currentCode]);
+  const failedRunStep = useMemo(() => {
+    if (!runReport || runReport.stopped) return null;
+    const failed = runReport.steps.find((step) => step.status === "failed");
+    if (!failed) return null;
+    // runReport.steps 中的 lineNumber 为指令序号；优先按命令原文反查脚本真实行号。
+    const sourceLines = currentCode.split("\n");
+    const matchedIdx = sourceLines.findIndex((line) => line.trim() === failed.command.trim());
+    const sourceLineNumber = matchedIdx >= 0 ? matchedIdx + 1 : failed.lineNumber;
+    return { lineNumber: sourceLineNumber, command: failed.command, message: failed.message };
+  }, [currentCode, runReport]);
+  const usageDiagnostics = useMemo(
+    () => analyzeGeoGebraUsage(currentCode, currentMode, failedRunStep),
+    [currentCode, currentMode, failedRunStep],
+  );
+  const editorIssues = useMemo<GeoGebraEditorIssue[]>(() => {
+    const merged: GeoGebraEditorIssue[] = [];
+    const seen = new Set<string>();
+    const pushIssue = (lineNumber: number, message: string, severity: "error" | "warning") => {
+      const key = `${lineNumber}:${severity}:${message}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push({ lineNumber, message, severity });
+    };
+    for (const item of prepared.errors) pushIssue(item.lineNumber, item.message, "error");
+    for (const item of prepared.warnings) pushIssue(item.lineNumber, item.message, "warning");
+    for (const diag of usageDiagnostics) {
+      pushIssue(diag.lineNumber, `${diag.title}：${diag.suggestion}`, diag.severity);
+    }
+    return merged;
+  }, [prepared.errors, prepared.warnings, usageDiagnostics]);
   const controls = useMemo(() => extractGeoGebraControls(currentCode), [currentCode]);
   const variableReport = useMemo(() => analyzeGeoGebraVariables(currentCode), [currentCode]);
   const [movedPointStates, setMovedPointStates] = useState<GeoGebraPointState[]>([]);
@@ -175,34 +230,7 @@ export default function GeoGebraPage() {
   const canvasDrift = canvasMovedNames.length > 0;
   const driftConflict = canvasDrift && driftBaselineRef.current !== null && driftBaselineRef.current !== currentCode;
 
-  useEffect(() => {
-    if (!confirmAction) return undefined;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const timer = window.setTimeout(() => cancelConfirmRef.current?.focus(), 0);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        setConfirmAction(null);
-        return;
-      }
-      if (event.key !== "Tab") return;
-      if (event.shiftKey && document.activeElement === cancelConfirmRef.current) {
-        event.preventDefault();
-        proceedConfirmRef.current?.focus();
-      } else if (!event.shiftKey && document.activeElement === proceedConfirmRef.current) {
-        event.preventDefault();
-        cancelConfirmRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus?.();
-    };
-  }, [confirmAction]);
-
-  const pushLog = useCallback((message: string, tone: LogEntry["tone"] = "info") => {
+  const pushLog = useCallback((message: string, tone: GeoGebraActivityLogEntry["tone"] = "info") => {
     setLogs((items) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, message, tone, at: new Date().toISOString() }, ...items].slice(0, 100));
   }, []);
 
@@ -236,6 +264,7 @@ export default function GeoGebraPage() {
     const onResize = () => {
       setCompact(window.innerWidth <= 1024);
       setPhone(window.innerWidth <= 480);
+      setWindowHeight(window.innerHeight);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -243,10 +272,20 @@ export default function GeoGebraPage() {
 
   useEffect(() => {
     setParameterValues({});
+    liveApplyPendingRef.current = false;
     setCanvasObjects([]);
+    setSelectedStyleNames([]);
+    setCanvasMovedNames([]);
+    setSelectedMovedNames([]);
+    setMovedPointStates([]);
+    driftBaselineRef.current = null;
     setRunReport(null);
     setVersionCursor(-1);
     versionDraftRef.current = null;
+    lectureTokenRef.current += 1;
+    setLecturePlaying(false);
+    setLectureCommands([]);
+    setLectureStep(0);
   }, [currentProjectId]);
 
   const openCloudProject = useCallback(async (project: GeoGebraProject) => {
@@ -480,6 +519,25 @@ export default function GeoGebraPage() {
     setConfirmAction({ title: "载入示例", message: "当前脚本会被示例替换。", action: () => applySnippet(snippet) });
   };
 
+  const handleApplyDiagnosticFix = (diagnostic: GeoGebraUsageDiagnostic) => {
+    if (typeof diagnostic.afterLine !== "string") return;
+    const nextCode = applyGeoGebraLineFix(currentCode, diagnostic.lineNumber, diagnostic.afterLine);
+    if (nextCode === currentCode) return;
+    updateCode(nextCode);
+    appendSnapshot("采纳建议修正", "diagnostic_fix", nextCode);
+    setError("");
+    setNotice(`已按建议修正第 ${diagnostic.lineNumber} 行，可点击「运行脚本」查看效果。`);
+  };
+
+  const handleApplyAllDiagnosticFixes = () => {
+    const result = applyAllGeoGebraLineFixes(currentCode, currentMode);
+    if (result.appliedCount === 0 || result.code === currentCode) return;
+    updateCode(result.code);
+    appendSnapshot("一键修正全部建议", "diagnostic_fix", result.code);
+    setError("");
+    setNotice(`已一键改正 ${result.appliedCount} 处脚本问题，可点击「运行脚本」查看效果。`);
+  };
+
   const handleResetWorkbench = () => {
     setConfirmAction({
       title: "重置工作台",
@@ -494,12 +552,50 @@ export default function GeoGebraPage() {
         driftBaselineRef.current = null;
         versionDraftRef.current = null;
         setVersionCursor(-1);
+        lectureTokenRef.current += 1;
+        setLecturePlaying(false);
         setLectureCommands([]);
         setLectureStep(0);
         setNotice("工作台已重置。");
         setError("");
       },
     });
+  };
+
+  const handleDuplicateProject = () => {
+    if (!currentProject) return;
+    const baseTitle = currentProject.title.trim() || "未命名项目";
+    const cloned = createLocalGeoGebraProject({
+      title: `${baseTitle}（副本）`,
+      folder: currentProject.folder,
+      tags: [...currentProject.tags],
+      canvasMode: currentProject.canvasMode,
+      code: currentProject.code,
+    });
+    setProjects((items) => upsertLocalGeoGebraProject(items, cloned));
+    setCurrentProjectId(cloned.projectId);
+    setError("");
+    setNotice("已创建项目副本。");
+  };
+
+  const handleImportProject = (imported: {
+    title: string;
+    code: string;
+    canvasMode?: GeoGebraMode;
+    folder?: string;
+    tags?: string[];
+  }) => {
+    const next = createLocalGeoGebraProject({
+      title: imported.title.trim() || "导入项目",
+      code: imported.code.slice(0, 50_000),
+      canvasMode: imported.canvasMode ?? "geometry",
+      folder: imported.folder?.trim() || "个人空间",
+      tags: imported.tags?.slice(0, 20) ?? [],
+    });
+    setProjects((items) => upsertLocalGeoGebraProject(items, next));
+    setCurrentProjectId(next.projectId);
+    setError("");
+    setNotice(`已导入项目：${next.title}`);
   };
 
   const handleOpenLocalProject = (project: GeoGebraLocalProject) => {
@@ -518,10 +614,31 @@ export default function GeoGebraPage() {
     setNotice("项目已保存在此浏览器。");
   };
 
-  const handleSnapshot = () => {
+  const handleSnapshot = useCallback(() => {
     appendSnapshot("手动快照", "manual");
     setNotice("快照已保存。");
-  };
+  }, [appendSnapshot]);
+  snapshotHandlerRef.current = handleSnapshot;
+
+  const handleFormatScript = useCallback(() => {
+    const formatted = formatGeoGebraScript(currentCode);
+    if (formatted === currentCode) {
+      setNotice("脚本格式已整齐，无需调整。");
+      return;
+    }
+    updateCode(formatted);
+    setError("");
+    setNotice("脚本已格式化。");
+  }, [currentCode, updateCode]);
+
+  const handleRevealLine = useCallback((lineNumber: number) => {
+    const switchTab = compact && !mobileCodeTab;
+    if (switchTab) setMobileCodeTab(true);
+    window.setTimeout(() => {
+      editorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      editorRef.current?.revealLine(lineNumber);
+    }, switchTab ? 60 : 0);
+  }, [compact, mobileCodeTab]);
 
   const applyVersion = (version: GeoGebraLocalVersion, cursor: number) => {
     if (!currentProject) return;
@@ -607,9 +724,20 @@ export default function GeoGebraPage() {
     return { ok: true, message: mode === "replace" ? "已替换编辑器内容，建议先运行确认。" : "已追加到脚本末尾，建议先运行确认。" };
   }, [appendSnapshot, currentCode, updateCode]);
 
-  const handleParameterValueChange = (name: string, value: GeoGebraScalar) => setParameterValues((previous) => ({ ...previous, [name]: value }));
+  const handleParameterValueChange = (name: string, value: GeoGebraScalar) => {
+    liveApplyPendingRef.current = true;
+    setParameterValues((previous) => ({ ...previous, [name]: value }));
+  };
+
+  const handleResetParameters = () => {
+    liveApplyPendingRef.current = false;
+    setParameterValues({});
+    setNotice("参数已还原为脚本中的数值。");
+  };
+
   const applyParameters = async (runAfter: boolean) => {
     if (!currentProject) return;
+    liveApplyPendingRef.current = false;
     let code = currentProject.code;
     for (const control of controls) {
       const value = parameterValues[control.name] ?? control.value;
@@ -621,13 +749,54 @@ export default function GeoGebraPage() {
     if (runAfter) await handleRun(true, code);
   };
 
-  const [styleColor, setStyleColor] = useState("#2563eb");
+  // 开启「拖动实时重绘」时防抖 300ms 自动应用参数并重跑，且不产生噪声快照与日志。
+  useEffect(() => {
+    if (!liveAutoRun || !liveApplyPendingRef.current || !currentProject || !controls.length) return undefined;
+    const timer = window.setTimeout(() => {
+      if (!liveApplyPendingRef.current || running) return;
+      liveApplyPendingRef.current = false;
+      let code = currentProject.code;
+      for (const control of controls) {
+        const value = parameterValues[control.name] ?? control.value;
+        code = replaceGeoGebraAssignment(code, control.name, value);
+      }
+      if (code === currentProject.code) return;
+      updateCode(code);
+      void executeCommands(code, {
+        snapshot: false,
+        log: false,
+        clearDrift: true,
+        completionNotice: "参数已实时重绘。",
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [controls, currentProject, executeCommands, liveAutoRun, parameterValues, running, updateCode]);
+
+  const [styleColor, setStyleColor] = useState("#0284c7");
   const [lineThickness, setLineThickness] = useState(3);
   const [pointSize, setPointSize] = useState(5);
   const [labelsVisible, setLabelsVisible] = useState(true);
   const [gridVisible, setGridVisible] = useState(false);
   const [axesVisible, setAxesVisible] = useState(true);
+  const gridVisibleRef = useRef(gridVisible);
+  gridVisibleRef.current = gridVisible;
+  const axesVisibleRef = useRef(axesVisible);
+  axesVisibleRef.current = axesVisible;
   const [styleScope, setStyleScope] = useState<"all" | "selected">("all");
+  const handleToggleGrid = useCallback(() => {
+    const next = !gridVisibleRef.current;
+    setGridVisible(next);
+    appletRef.current?.setGridVisible(next);
+  }, []);
+  const handleToggleAxes = useCallback(() => {
+    const next = !axesVisibleRef.current;
+    setAxesVisible(next);
+    appletRef.current?.setAxesVisible(next);
+  }, []);
+  const handleResetView = useCallback(() => {
+    appletRef.current?.resetView();
+    setNotice("画布视角已重置。");
+  }, []);
   const applyStyles = () => {
     const names = styleScope === "all" ? canvasObjects : selectedStyleNames;
     if (!names.length || !appletRef.current) {
@@ -670,12 +839,14 @@ export default function GeoGebraPage() {
       return;
     }
     const token = ++lectureTokenRef.current;
+    const startStep = lectureStep >= commands.length ? 0 : lectureStep;
     setLectureCommands(commands);
+    if (startStep === 0 && lectureStep >= commands.length) setLectureStep(0);
     setLecturePlaying(true);
-    for (let step = lectureStep + 1; step <= commands.length; step += 1) {
+    for (let step = startStep + 1; step <= commands.length; step += 1) {
       if (lectureTokenRef.current !== token) break;
       await runLectureStep(step, commands);
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 900));
+      await new Promise<void>((resolve) => window.setTimeout(resolve, Math.round(900 / playbackSpeedRef.current)));
     }
     if (lectureTokenRef.current === token) setLecturePlaying(false);
   };
@@ -683,8 +854,8 @@ export default function GeoGebraPage() {
     lectureTokenRef.current += 1;
     setLecturePlaying(false);
   };
-  const togglePresentation = async () => {
-    const next = !presentationMode;
+  const togglePresentation = useCallback(async () => {
+    const next = !presentationModeRef.current;
     setPresentationMode(next);
     try {
       if (next) await document.documentElement.requestFullscreen?.();
@@ -692,7 +863,27 @@ export default function GeoGebraPage() {
     } catch {
       setNotice(next ? "演示模式已开启。" : "已退出演示模式。");
     }
-  };
+  }, []);
+
+  // 全局快捷键：Ctrl/Cmd+S 保存快照，Escape 退出演示模式（弹窗开启时交由弹窗处理）。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (confirmOpenRef.current) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"], [aria-modal="true"]')) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        snapshotHandlerRef.current?.();
+        return;
+      }
+      if (event.key === "Escape" && presentationModeRef.current) {
+        event.preventDefault();
+        void togglePresentation();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [togglePresentation]);
 
   // 全屏切换会同时改布局并走 Fullscreen API，按钮回调与 fullscreenchange 可能各触发一次；
   // 用一次短延时把它们收敛成一次重建，也让新布局先落到 DOM 上、注入时量到的是新尺寸。
@@ -860,19 +1051,19 @@ export default function GeoGebraPage() {
           </section>
         )}
 
-        {!presentationMode && notice && <p role="status" aria-live="polite" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
-        {!presentationMode && error && <p role="alert" className="whitespace-pre-line rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+        {!presentationMode && notice && <StudioSuccessNote>{notice}</StudioSuccessNote>}
+        {!presentationMode && error && <StudioErrorNote className="whitespace-pre-line">{error}</StudioErrorNote>}
 
         {compact && !presentationMode && (
           <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white/80 p-2" role="tablist" aria-label="工作台面板">
-            <button type="button" role="tab" aria-selected={mobileCodeTab} onClick={() => setMobileCodeTab(true)} className={cn(studioGhostButtonClassName, mobileCodeTab && "border-slate-900 bg-slate-900 text-white")}>脚本</button>
-            <button type="button" role="tab" aria-selected={!mobileCodeTab} onClick={() => setMobileCodeTab(false)} className={cn(studioGhostButtonClassName, !mobileCodeTab && "border-slate-900 bg-slate-900 text-white")}>画布</button>
+            <button type="button" role="tab" aria-selected={mobileCodeTab} onClick={() => setMobileCodeTab(true)} className={cn(studioGhostButtonClassName, mobileCodeTab && "border-slate-900 bg-slate-900 text-white hover:bg-slate-800 hover:text-white")}>脚本</button>
+            <button type="button" role="tab" aria-selected={!mobileCodeTab} onClick={() => setMobileCodeTab(false)} className={cn(studioGhostButtonClassName, !mobileCodeTab && "border-slate-900 bg-slate-900 text-white hover:bg-slate-800 hover:text-white")}>画布</button>
           </div>
         )}
 
         <div className={cn("grid min-w-0 gap-4 xl:grid-cols-2", presentationMode && "grid-cols-1")}>
           {!presentationMode && currentProject && (
-            <section className={cn(studioPanelClassName, "min-w-0", compact && !mobileCodeTab && "hidden")} aria-labelledby="geogebra-editor-heading">
+            <section ref={editorSectionRef} className={cn(studioPanelClassName, "min-w-0", compact && !mobileCodeTab && "hidden")} aria-labelledby="geogebra-editor-heading">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Script Editor</p>
@@ -884,32 +1075,71 @@ export default function GeoGebraPage() {
               </div>
 
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">示例</span>
-                {STARTER_SNIPPETS.map((snippet) => (
-                  <button key={snippet.title} type="button" onClick={() => handleLoadSnippet(snippet)} className={cn(studioGhostButtonClassName, "min-h-9 px-3 py-1 text-xs")}>
-                    {snippet.title}
+                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">示例</span>
+                <div className="flex min-w-0 flex-wrap gap-1.5">
+                  {STARTER_SNIPPETS.map((snippet) => {
+                    const description = (snippet as GeoGebraStarterSnippet & { description?: string }).description;
+                    const modeLabel = CANVAS_MODES.find((item) => item.id === snippet.mode)?.label ?? "平面几何";
+                    return (
+                      <button
+                        key={snippet.title}
+                        type="button"
+                        onClick={() => handleLoadSnippet(snippet)}
+                        title={description || `${modeLabel}示例`}
+                        className={cn(studioGhostButtonClassName, "min-h-9 px-3 py-1 text-xs tracking-[0.06em]")}
+                      >
+                        {snippet.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <GeoGebraEditor
+                ref={editorRef}
+                value={currentProject.code}
+                onChange={updateCode}
+                onRun={() => void handleRun()}
+                issues={editorIssues}
+                onFormat={handleFormatScript}
+                canvasMode={currentProject.canvasMode}
+              />
+
+              <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="主操作">
+                  <button type="button" onClick={() => running ? handleStopRun() : void handleRun()} className={studioPrimaryButtonClassName}>
+                    {running ? <><FaStop className="shrink-0" aria-hidden="true" /> 停止运行</> : <><FaPlay className="shrink-0" aria-hidden="true" /> 运行脚本</>}
                   </button>
-                ))}
-              </div>
+                  <button type="button" onClick={handleSnapshot} disabled={running} className={studioGhostButtonClassName}><FaSave className="shrink-0" aria-hidden="true" /> 保存快照</button>
+                </div>
 
-              <GeoGebraEditor value={currentProject.code} onChange={updateCode} onRun={() => void handleRun()} />
+                <span className="hidden h-5 w-px bg-slate-200 sm:block" aria-hidden="true" />
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={() => running ? handleStopRun() : void handleRun()} className={studioPrimaryButtonClassName}>
-                  {running ? <><FaStop /> 停止运行</> : <><FaPlay /> 运行脚本</>}
-                </button>
-                <button type="button" onClick={handleSnapshot} disabled={running} className={studioGhostButtonClassName}><FaSave /> 保存快照</button>
-                <button type="button" onClick={() => setConfirmAction({ title: "清空画布", message: "当前图形将被移除，但脚本不会更改。", action: () => { appletRef.current?.clear(); setCanvasObjects([]); setNotice("画布已清空。"); } })} disabled={running} className={studioGhostButtonClassName}>清空画布</button>
-                <button type="button" onClick={handleResetWorkbench} disabled={running} className={studioGhostButtonClassName}><FaRedo /> 重置</button>
-                <button type="button" onClick={exportPng} disabled={running} className={studioGhostButtonClassName}><FaDownload /> PNG</button>
-                <button type="button" onClick={exportSvg} disabled={running} className={studioGhostButtonClassName}><FaDownload /> SVG</button>
-                <button type="button" onClick={exportGgb} disabled={running} className={studioGhostButtonClassName}><FaDownload /> GGB</button>
-                <button type="button" onClick={() => void copyScript()} className={studioGhostButtonClassName}><FaCopy /> 复制脚本</button>
-                <button type="button" onClick={() => setLocked((value) => !value)} className={studioGhostButtonClassName}>{locked ? <FaLock /> : <FaUnlock />} {locked ? "解锁拖动" : "锁定拖动"}</button>
-                <button type="button" onClick={() => void togglePresentation()} className={studioGhostButtonClassName}><FaExpand /> 演示模式</button>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="画布操作">
+                  <button type="button" onClick={() => setConfirmAction({ title: "清空画布", message: "当前图形将被移除，但脚本不会更改。", action: () => { appletRef.current?.clear(); setCanvasObjects([]); setNotice("画布已清空。"); } })} disabled={running} className={studioGhostButtonClassName}>清空画布</button>
+                  <button type="button" onClick={handleResetWorkbench} disabled={running} className={studioGhostButtonClassName}><FaRedo className="shrink-0" aria-hidden="true" /> 重置</button>
+                  <button type="button" onClick={() => setLocked((value) => !value)} className={studioGhostButtonClassName}>{locked ? <FaLock className="shrink-0" aria-hidden="true" /> : <FaUnlock className="shrink-0" aria-hidden="true" />} {locked ? "解锁拖动" : "锁定拖动"}</button>
+                  <button type="button" onClick={() => void togglePresentation()} className={studioGhostButtonClassName}><FaExpand className="shrink-0" aria-hidden="true" /> 演示模式</button>
+                </div>
+
+                <span className="hidden h-5 w-px bg-slate-200 sm:block" aria-hidden="true" />
+
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="导出操作">
+                  <button type="button" onClick={exportPng} disabled={running} className={studioGhostButtonClassName}><FaDownload className="shrink-0" aria-hidden="true" /> PNG</button>
+                  <button type="button" onClick={exportSvg} disabled={running} className={studioGhostButtonClassName}><FaDownload className="shrink-0" aria-hidden="true" /> SVG</button>
+                  <button type="button" onClick={exportGgb} disabled={running} className={studioGhostButtonClassName}><FaDownload className="shrink-0" aria-hidden="true" /> GGB</button>
+                  <button type="button" onClick={() => void copyScript()} className={studioGhostButtonClassName}><FaCopy className="shrink-0" aria-hidden="true" /> 复制脚本</button>
+                </div>
               </div>
+              <GeoGebraDiagnosticsPanel
+                diagnostics={usageDiagnostics}
+                onRevealLine={handleRevealLine}
+                onApplyFix={handleApplyDiagnosticFix}
+                onApplyAllFixes={handleApplyAllDiagnosticFixes}
+                onSwitchMode={handleModeChange}
+              />
               {prepared.warnings.length > 0 && <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">部分脚本指令可能需要较长时间运行，请确认内容后再继续。</p>}
-              {runReport && !runReport.stopped && <p className={cn("mt-3 rounded-2xl border px-3 py-2 text-xs", runReport.success ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700")}>{runReport.success ? `最近运行成功：${runReport.successCount} 条指令，${runReport.duration} ms。` : `最近运行未完成：${runReport.errorCount} 处需要检查。`}</p>}
+              {runReport && !runReport.stopped && <p className={cn("mt-3 rounded-2xl border px-3 py-2 text-xs tabular-nums", runReport.success ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700")}>{runReport.success ? `最近运行成功：${runReport.successCount} 条指令，${runReport.duration} ms。` : `最近运行未完成：${runReport.errorCount} 处需要检查。`}</p>}
               {runReport?.stopped && <p className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">最近一次运行已由你停止。</p>}
             </section>
           )}
@@ -933,9 +1163,15 @@ export default function GeoGebraPage() {
                 key={currentProject?.canvasMode ?? "geometry"}
                 ref={appletRef}
                 mode={currentProject?.canvasMode ?? "geometry"}
-                height={phone ? 390 : presentationMode ? Math.max(480, window.innerHeight - 120) : 560}
+                height={phone ? 390 : presentationMode ? Math.max(480, windowHeight - 120) : 560}
                 fill={canvasFullscreen}
                 hideHeader={canvasFullscreen}
+                objectCount={canvasObjects.length}
+                gridVisible={gridVisible}
+                axesVisible={axesVisible}
+                onToggleGrid={handleToggleGrid}
+                onToggleAxes={handleToggleAxes}
+                onResetView={handleResetView}
                 headerAction={(
                   <button
                     type="button"
@@ -943,7 +1179,7 @@ export default function GeoGebraPage() {
                     className={cn(studioGhostButtonClassName, "min-h-8 px-2.5 py-1 text-xs")}
                     aria-label="全屏展示画布"
                   >
-                    <FaExpand size={12} /> 全屏
+                    <FaExpand size={12} aria-hidden="true" /> 全屏
                   </button>
                 )}
                 locked={locked}
@@ -1016,6 +1252,8 @@ export default function GeoGebraPage() {
                 versionCursor={versionCursor}
                 onExport={exportScript}
                 onExportProject={exportProjectJson}
+                onDuplicate={handleDuplicateProject}
+                onImportProject={handleImportProject}
                 onDelete={handleDeleteLocalProject}
               />
               <GeoGebraCloudPanel
@@ -1034,62 +1272,48 @@ export default function GeoGebraPage() {
             </div>
 
             <div role="tabpanel" id="geogebra-workbench-panel-tools" aria-labelledby="geogebra-workbench-tab-tools" hidden={workbenchTab !== "tools"} className="grid min-w-0 gap-4 xl:grid-cols-2">
-              <section className={studioPanelClassName}>
-                <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Parameters</p><h2 className="mt-1 text-lg font-semibold text-slate-900">参数调节</h2><p className="mt-1 text-sm text-slate-500">识别脚本里的简单数字、开关与文本，改完可只改脚本或同时重跑。</p></div>
-                {controls.length ? <div className="space-y-3">{controls.map((control) => (
-                  <label key={control.name} className="block rounded-2xl border border-slate-200 bg-white/80 p-3">
-                    <span className="mb-2 flex justify-between text-xs font-semibold text-slate-600"><span>{control.name}</span><span>第 {control.lineNumber} 行</span></span>
-                    {control.type === "number" ? <div className="flex items-center gap-3"><input className="min-w-0 flex-1 accent-slate-900" type="range" min={control.min} max={control.max} step={control.step} value={Number(parameterValues[control.name] ?? control.value)} onChange={(event) => handleParameterValueChange(control.name, Number(event.target.value))} /><input className="w-24 rounded-2xl border border-slate-200 px-2 py-2 text-sm" type="number" value={Number(parameterValues[control.name] ?? control.value)} onChange={(event) => handleParameterValueChange(control.name, Number(event.target.value))} /></div> : control.type === "boolean" ? <span className="flex min-h-10 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(parameterValues[control.name] ?? control.value)} onChange={(event) => handleParameterValueChange(control.name, event.target.checked)} />启用</span> : <input className="w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm" value={String(parameterValues[control.name] ?? control.value)} onChange={(event) => handleParameterValueChange(control.name, event.target.value)} />}
-                  </label>
-                ))}</div> : <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-sm text-slate-500">脚本中还没有可调节的简单参数。</p>}
-                <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => void applyParameters(false)} disabled={!controls.length} className={studioGhostButtonClassName}>应用参数</button><button type="button" onClick={() => void applyParameters(true)} disabled={!controls.length || running} className={studioPrimaryButtonClassName}>应用并运行</button></div>
-              </section>
-
-              <section className={studioPanelClassName}>
-                <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Script Structure</p><h2 className="mt-1 text-lg font-semibold text-slate-900">脚本结构</h2><p className="mt-1 text-sm text-slate-500">确认变量是否已定义、在哪里被用到。</p></div>
-                <div className="flex flex-wrap gap-2 text-xs text-slate-600">
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">定义 {variableReport.stats.definitions}</span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">引用 {variableReport.stats.references}</span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">未使用 {variableReport.stats.unused}</span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">未定义 {variableReport.stats.undefined}</span>
-                </div>
-                {variableReport.undefinedNames.length > 0 && <p className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">这些名字在脚本里没有定义：{variableReport.undefinedNames.slice(0, 6).join("、")}。请检查拼写或补上定义行。</p>}
-                {variableReport.duplicateNames.length > 0 && <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">这些名字定义了多次，后一次会覆盖前一次：{variableReport.duplicateNames.slice(0, 6).join("、")}。</p>}
-                {variableReport.unusedNames.length > 0 && <p className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">这些定义暂时没有被引用：{variableReport.unusedNames.slice(0, 6).join("、")}。</p>}
-                {variableReport.definitions.length
-                  ? <ul className="mt-3 space-y-2">{variableReport.definitions.slice(0, 8).map((item) => <li key={`${item.name}-${item.lineNumber}`} className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-600"><span className="font-semibold text-slate-700">{item.name}</span><span className="ml-2 text-xs text-slate-400">第 {item.lineNumber} 行 · {item.kind === "function" ? "函数" : "值"}</span><span className="mt-1 block text-xs text-slate-500">{item.usedAtLines.length ? `在第 ${item.usedAtLines.slice(0, 5).join("、")} 行被使用` : "暂时没有被引用"}</span></li>)}</ul>
-                  : <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-sm text-slate-500">脚本里还没有可分析的变量。</p>}
-              </section>
-
-              <section className={studioPanelClassName}>
-                <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Canvas Style</p><h2 className="mt-1 text-lg font-semibold text-slate-900">画布样式</h2></div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="text-xs font-semibold text-slate-600">颜色<input type="color" value={styleColor} onChange={(event) => setStyleColor(event.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-slate-200 bg-white p-1" /></label>
-                  <label className="text-xs font-semibold text-slate-600">线宽<input type="number" min={1} max={13} value={lineThickness} onChange={(event) => setLineThickness(Math.max(1, Math.min(13, Number(event.target.value) || 1)))} className="mt-1 h-11 w-full rounded-2xl border border-slate-200 px-3" /></label>
-                  <label className="text-xs font-semibold text-slate-600">点大小<input type="number" min={1} max={12} value={pointSize} onChange={(event) => setPointSize(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} className="mt-1 h-11 w-full rounded-2xl border border-slate-200 px-3" /></label>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-700">
-                  <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={labelsVisible} onChange={(event) => setLabelsVisible(event.target.checked)} />显示标签</label>
-                  <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={gridVisible} onChange={(event) => setGridVisible(event.target.checked)} />显示网格</label>
-                  <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={axesVisible} onChange={(event) => setAxesVisible(event.target.checked)} />显示坐标轴</label>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => setStyleScope("all")} className={cn(studioGhostButtonClassName, styleScope === "all" && "border-slate-900 bg-slate-900 text-white")}>全部对象</button>
-                  <button type="button" onClick={() => setStyleScope("selected")} className={cn(studioGhostButtonClassName, styleScope === "selected" && "border-slate-900 bg-slate-900 text-white")}>选择对象</button>
-                </div>
-                {styleScope === "selected" && <div className="mt-3 flex flex-wrap gap-2">{canvasObjects.length ? canvasObjects.map((name) => <label key={name} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm text-slate-700"><input type="checkbox" checked={selectedStyleNames.includes(name)} onChange={() => setSelectedStyleNames((items) => items.includes(name) ? items.filter((item) => item !== name) : [...items, name])} />{name}</label>) : <p className="text-xs text-slate-500">运行脚本后可以在这里选择对象。</p>}</div>}
-                <button type="button" onClick={applyStyles} className={cn(studioPrimaryButtonClassName, "mt-3")}>应用样式</button>
-              </section>
-
-              <section className={studioPanelClassName}>
-                <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Shortcuts</p><h2 className="mt-1 text-lg font-semibold text-slate-900">快捷操作</h2><p className="mt-1 text-sm text-slate-500">这些操作在编辑器工具栏里也能找到。</p></div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <button type="button" onClick={exportPng} className={studioGhostButtonClassName}><FaDownload /> 下载 PNG 图片</button>
-                  <button type="button" onClick={exportSvg} className={studioGhostButtonClassName}><FaDownload /> 下载 SVG 矢量图</button>
-                  <button type="button" onClick={exportGgb} className={studioGhostButtonClassName}><FaDownload /> 下载 GGB 文件</button>
-                  <button type="button" onClick={exportScript} className={studioGhostButtonClassName}><FaCode /> 导出脚本文本</button>
-                </div>
-              </section>
+              <GeoGebraParametersPanel
+                controls={controls}
+                values={parameterValues}
+                liveAutoRun={liveAutoRun}
+                running={running}
+                onToggleLiveAutoRun={setLiveAutoRun}
+                onChange={handleParameterValueChange}
+                onResetValues={handleResetParameters}
+                onApply={(runAfter) => void applyParameters(runAfter)}
+              />
+              <GeoGebraStructurePanel
+                report={variableReport}
+                onRevealLine={handleRevealLine}
+              />
+              <GeoGebraStylePanel
+                color={styleColor}
+                lineThickness={lineThickness}
+                pointSize={pointSize}
+                labelsVisible={labelsVisible}
+                gridVisible={gridVisible}
+                axesVisible={axesVisible}
+                styleScope={styleScope}
+                canvasObjects={canvasObjects}
+                selectedStyleNames={selectedStyleNames}
+                onColorChange={setStyleColor}
+                onLineThicknessChange={setLineThickness}
+                onPointSizeChange={setPointSize}
+                onLabelsVisibleChange={setLabelsVisible}
+                onGridVisibleChange={setGridVisible}
+                onAxesVisibleChange={setAxesVisible}
+                onScopeChange={setStyleScope}
+                onToggleObject={(name) => setSelectedStyleNames((items) => items.includes(name) ? items.filter((item) => item !== name) : [...items, name])}
+                onApply={applyStyles}
+              />
+              <GeoGebraShortcutsPanel
+                onExportPng={exportPng}
+                onExportSvg={exportSvg}
+                onExportGgb={exportGgb}
+                onExportScript={exportScript}
+                onCopyScript={() => void copyScript()}
+                onFormatScript={handleFormatScript}
+              />
             </div>
 
             <div role="tabpanel" id="geogebra-workbench-panel-ai" aria-labelledby="geogebra-workbench-tab-ai" hidden={workbenchTab !== "ai"} className="grid min-w-0 gap-4 xl:grid-cols-2">
@@ -1110,48 +1334,65 @@ export default function GeoGebraPage() {
             </div>
 
             <div role="tabpanel" id="geogebra-workbench-panel-learn" aria-labelledby="geogebra-workbench-tab-learn" hidden={workbenchTab !== "learn"} className="grid min-w-0 gap-4 xl:grid-cols-2">
-              <section className={studioPanelClassName}>
-                <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Lesson Mode</p><h2 className="mt-1 text-lg font-semibold text-slate-900">课堂讲解</h2><p className="mt-1 text-sm text-slate-500">逐步展示脚本如何组成图形。</p></div>
-                <div className="flex flex-wrap gap-2 text-xs text-slate-600"><span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">步骤 {lectureStep}/{lectureCommands.length}</span><span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">{lecturePlaying ? "自动播放中" : "等待讲解"}</span></div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={prepareLecture} className={studioGhostButtonClassName}>准备讲解</button>
-                  <button type="button" onClick={() => void runLectureStep(Math.max(0, lectureStep - 1), lectureCommands)} disabled={!lectureCommands.length || lecturePlaying} className={studioGhostButtonClassName}>上一步</button>
-                  <button type="button" onClick={() => void runLectureStep(Math.min(lectureCommands.length, lectureStep + 1), lectureCommands)} disabled={!lectureCommands.length || lecturePlaying} className={studioGhostButtonClassName}>下一步</button>
-                  <button type="button" onClick={() => lecturePlaying ? stopLecture() : void playLecture()} className={studioPrimaryButtonClassName}>{lecturePlaying ? "停止" : "自动播放"}</button>
-                </div>
-              </section>
-
-              <section className={studioPanelClassName}>
-                <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Run History</p><h2 className="mt-1 text-lg font-semibold text-slate-900">最近活动</h2></div>
-                {runReport && runReport.steps.length > 0 && (
-                  <ul className="mb-3 max-h-56 space-y-1 overflow-y-auto">
-                    {runReport.steps.slice(0, 40).map((step) => (
-                      <li key={`${step.lineNumber}-${step.command}`} className={cn("rounded-2xl border px-3 py-1.5 text-xs", step.status === "ok" ? "border-slate-200 bg-white/80 text-slate-600" : "border-rose-200 bg-rose-50 text-rose-700")}>
-                        <span className="font-semibold">第 {step.lineNumber} 行</span>
-                        <span className="ml-2 font-mono text-[11px]">{step.command}</span>
-                        <span className="ml-2 opacity-70">{step.durationMs} ms</span>
-                        {step.message && <span className="mt-1 block">{step.message}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {logs.length ? <ul className="space-y-2">{logs.slice(0, 12).map((entry) => <li key={entry.id} className={cn("rounded-2xl border px-3 py-2 text-sm", entry.tone === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : entry.tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : entry.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-white/80 text-slate-600")}><span>{entry.message}</span><time className="ml-2 text-xs opacity-70">{new Date(entry.at).toLocaleTimeString("zh-CN")}</time></li>)}</ul> : <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-sm text-slate-500">运行后会显示最近结果。</p>}
-              </section>
+              <GeoGebraLessonPanel
+                lectureCommands={lectureCommands}
+                lectureStep={lectureStep}
+                lecturePlaying={lecturePlaying}
+                playbackSpeed={playbackSpeed}
+                onSpeedChange={setPlaybackSpeed}
+                onPrepare={prepareLecture}
+                onJumpStep={(step) => void runLectureStep(step, lectureCommands)}
+                onTogglePlay={() => lecturePlaying ? stopLecture() : void playLecture()}
+              />
+              <GeoGebraActivityPanel
+                runReport={runReport}
+                logs={logs}
+                onRevealLine={handleRevealLine}
+                onClearLogs={() => setLogs([])}
+              />
             </div>
           </>
         )}
 
-        {presentationMode && <div className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center justify-between gap-2 bg-white/90 px-4 py-3 shadow-sm backdrop-blur"><span className="text-sm font-semibold text-slate-700">演示模式</span><div className="flex flex-wrap gap-2"><button type="button" onClick={() => void handleRun(true)} className={studioGhostButtonClassName}>重新运行</button><button type="button" onClick={exportPng} className={studioGhostButtonClassName}>导出 PNG</button><button type="button" onClick={exportSvg} className={studioGhostButtonClassName}>导出 SVG</button><button type="button" onClick={exportGgb} className={studioGhostButtonClassName}>导出 GGB</button><button type="button" onClick={() => void togglePresentation()} className={studioPrimaryButtonClassName}>退出演示</button></div></div>}
+        {presentationMode && <div className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center justify-between gap-2 bg-white/90 px-4 py-3 shadow-sm backdrop-blur"><span className="min-w-0 text-sm font-semibold text-slate-700">演示模式</span><div className="flex shrink-0 flex-wrap gap-2"><button type="button" onClick={() => void handleRun(true)} className={studioGhostButtonClassName}>重新运行</button><button type="button" onClick={exportPng} className={studioGhostButtonClassName}>导出 PNG</button><button type="button" onClick={exportSvg} className={studioGhostButtonClassName}>导出 SVG</button><button type="button" onClick={exportGgb} className={studioGhostButtonClassName}>导出 GGB</button><button type="button" onClick={() => void togglePresentation()} className={studioPrimaryButtonClassName}>退出演示</button></div></div>}
 
-        {confirmAction && (
-          <div className="fixed inset-0 z-[10050] grid place-items-center bg-slate-950/30 p-4 backdrop-blur-sm" role="presentation" onClick={() => setConfirmAction(null)}>
-            <section role="dialog" aria-modal="true" aria-labelledby="geogebra-confirm-title" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
-              <h2 id="geogebra-confirm-title" className="text-lg font-semibold text-slate-900">{confirmAction.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{confirmAction.message}</p>
-              <div className="mt-5 flex justify-end gap-2"><button type="button" ref={cancelConfirmRef} onClick={() => setConfirmAction(null)} className={studioGhostButtonClassName}>取消</button><button type="button" ref={proceedConfirmRef} onClick={() => { const action = confirmAction.action; setConfirmAction(null); action(); }} className={studioPrimaryButtonClassName}>继续</button></div>
-            </section>
-          </div>
-        )}
+        <StudioModal
+          open={Boolean(confirmAction)}
+          onClose={() => setConfirmAction(null)}
+          titleId="geogebra-confirm-title"
+          maxWidthClassName="max-w-md"
+          footer={(
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className={cn(studioGhostButtonClassName, "flex-1")}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const action = confirmAction?.action;
+                  setConfirmAction(null);
+                  action?.();
+                }}
+                className={cn(studioPrimaryButtonClassName, "flex-1")}
+              >
+                继续
+              </button>
+            </>
+          )}
+        >
+          {confirmAction && (
+            <StudioModalHeader
+              titleId="geogebra-confirm-title"
+              title={confirmAction.title}
+              description={confirmAction.message}
+              onClose={() => setConfirmAction(null)}
+            />
+          )}
+        </StudioModal>
       </div>
     </div>
   );

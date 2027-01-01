@@ -30,15 +30,16 @@ export type GeoGebraDependencyTree = {
 };
 
 function stripLineComment(line: string): string {
-  let quote: string | null = null;
+  // GeoGebra 只用双引号表示字符串，单引号 `'` 用于导数撇号（f'(1.5)）与撇号点名（A'）。
+  let inString = false;
   for (let index = 0; index < line.length; index += 1) {
     const character = line[index];
-    if (quote) {
+    if (inString) {
       if (character === "\\") index += 1;
-      else if (character === quote) quote = null;
+      else if (character === '"') inString = false;
       continue;
     }
-    if (character === '"' || character === "'") quote = character;
+    if (character === '"') inString = true;
     else if (character === "/" && line[index + 1] === "/") return line.slice(0, index);
   }
   return line;
@@ -47,21 +48,21 @@ function stripLineComment(line: string): string {
 /** 字符串字面量里的名字不是引用：只扫代码部分，避免 "x0" 被当成依赖。 */
 function stripStrings(value: string): string {
   let output = "";
-  let quote: string | null = null;
+  let inString = false;
   for (let index = 0; index < value.length; index += 1) {
     const character = value[index];
-    if (quote) {
+    if (inString) {
       if (character === "\\") {
         output += "  ";
         index += 1;
         continue;
       }
-      if (character === quote) quote = null;
+      if (character === '"') inString = false;
       output += " ";
       continue;
     }
-    if (character === '"' || character === "'") {
-      quote = character;
+    if (character === '"') {
+      inString = true;
       output += " ";
       continue;
     }
@@ -95,8 +96,19 @@ export function collectGeoGebraDependencies(source: string): Map<string, GeoGebr
   for (const entry of parsed) {
     const dependencies: string[] = [];
     const seen = new Set<string>();
-    for (const match of stripStrings(entry.right).matchAll(IDENTIFIER_SCAN)) {
-      const name = match[0];
+    const scanRight = stripStrings(entry.right);
+    for (const match of scanRight.matchAll(IDENTIFIER_SCAN)) {
+      const rawName = match[0];
+      let name = rawName;
+      if (!definedNames.has(rawName)) {
+        // 导数调用 `f'(1.5)` 会被 IDENTIFIER_SCAN 连同撇号一起匹配为 `f'`；
+        // 仅当去掉末尾撇号后的基名已定义且紧跟左括号时，归并到原函数名。
+        const trailing = scanRight.slice((match.index ?? 0) + rawName.length);
+        const derivativeBase = rawName.replace(/['’]+$/, "");
+        if (derivativeBase && derivativeBase !== rawName && definedNames.has(derivativeBase) && /^\s*\(/.test(trailing)) {
+          name = derivativeBase;
+        }
+      }
       if (BUILTINS.has(name) || seen.has(name) || name === entry.target.name) continue;
       if (entry.target.params.includes(name)) continue;
       if (!definedNames.has(name)) continue;

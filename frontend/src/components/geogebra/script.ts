@@ -56,7 +56,7 @@ const ASSIGNMENT_TARGET = /^(?<name>[_\p{L}][_\p{L}\p{N}'’]*)(?:\s*\((?<params
 const NUMBER_VALUE = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const BOOLEAN_VALUE = /^(true|false)$/i;
 
-function stripLineComment(line: string): string {
+function splitLineComment(line: string): { code: string; comment: string } {
   let quote: '"' | null = null;
   let escaped = false;
 
@@ -76,10 +76,87 @@ function stripLineComment(line: string): string {
       quote = character;
       continue;
     }
-    if (character === "/" && line[index + 1] === "/") return line.slice(0, index);
+    if (character === "/" && line[index + 1] === "/") {
+      return { code: line.slice(0, index), comment: line.slice(index) };
+    }
   }
 
-  return line;
+  return { code: line, comment: "" };
+}
+
+function stripLineComment(line: string): string {
+  return splitLineComment(line).code;
+}
+
+/**
+ * 将双引号字符串内部（含引号本身）替换为空格，保持索引与原文 1:1 对齐，
+ * 避免 `Text("Hello world", (0, 0))` 里的文本被标识符扫描误报为未定义变量。
+ */
+function stripDoubleQuotedStrings(value: string): string {
+  let output = "";
+  let inString = false;
+  let escaped = false;
+
+  for (const character of value) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\") {
+        escaped = true;
+      } else if (character === '"') {
+        inString = false;
+      }
+      output += " ";
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+      output += " ";
+      continue;
+    }
+    output += character;
+  }
+
+  return output;
+}
+
+/**
+ * 轻量格式化 GeoGebra 脚本：去掉行尾空白、规范顶层赋值 `=` 两侧空格（保留行尾注释，
+ * 忽略引号内的 `//`），并将连续 2 行及以上空行折叠为最多 1 行；非空结果统一以单个换行结尾。
+ */
+export function formatGeoGebraScript(source: string): string {
+  const input = typeof source === "string" ? source : "";
+  const formattedLines = input.replace(/\r\n/g, "\n").split("\n").map((rawLine) => {
+    const line = rawLine.trimEnd();
+    const trimmed = line.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("//")) return line;
+    const { code, comment } = splitLineComment(line);
+    const leadingIndent = line.slice(0, line.length - line.trimStart().length);
+    const trimmedCode = code.trim();
+    const assignment = trimmedCode ? extractTopLevelAssignment(trimmedCode) : null;
+    if (!assignment) return line;
+    const target = parseAssignmentTarget(assignment.left);
+    if (!target || !assignment.right) return line;
+    const normalizedCode = `${leadingIndent}${assignment.left} = ${assignment.right}`;
+    if (!comment) return normalizedCode;
+    const rawGap = code.slice(code.trimEnd().length);
+    const gap = rawGap.length > 0 ? rawGap : " ";
+    return `${normalizedCode}${gap}${comment}`;
+  });
+
+  const collapsed: string[] = [];
+  let previousBlank = false;
+  for (const line of formattedLines) {
+    const isBlank = line.length === 0;
+    if (isBlank && previousBlank) continue;
+    collapsed.push(line);
+    previousBlank = isBlank;
+  }
+  while (collapsed.length > 0 && collapsed[0] === "") collapsed.shift();
+  while (collapsed.length > 0 && collapsed[collapsed.length - 1] === "") collapsed.pop();
+  if (collapsed.length === 0) return "";
+  return `${collapsed.join("\n")}\n`;
 }
 
 export function extractTopLevelAssignment(command: string): { left: string; right: string } | null {
@@ -403,12 +480,13 @@ export function analyzeGeoGebraVariables(source: string): GeoGebraVariableReport
   const references = new Map<string, number[]>();
   for (const entry of parsed) {
     const seen = new Set<string>();
-    for (const match of entry.body.matchAll(IDENTIFIER_SCAN)) {
+    const scanBody = stripDoubleQuotedStrings(entry.body);
+    for (const match of scanBody.matchAll(IDENTIFIER_SCAN)) {
       const name = match[0];
       if (GEO_GEBRA_BUILTIN_NAMES.has(name) || seen.has(name)) continue;
       if (entry.definition?.name === name) continue;
       if (entry.definition?.kind === "function" && entry.definition.params.includes(name)) continue;
-      const trailing = entry.body.slice((match.index ?? 0) + name.length);
+      const trailing = scanBody.slice((match.index ?? 0) + name.length);
       // 后面紧跟左括号且不是本地定义的名字 ⇒ 内建指令或未知函数调用，不计为用户变量引用。
       if (/^\s*\(/.test(trailing) && !definedNames.has(name)) continue;
       if (!definedNames.has(name) && entry.definition) definitionsWithUndefinedReferences.add(entry.definition.name);

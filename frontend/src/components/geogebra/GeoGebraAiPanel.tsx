@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FaComment, FaMagic } from "react-icons/fa";
+import { FaChevronDown, FaChevronUp, FaComment, FaHistory, FaMagic } from "react-icons/fa";
 import { cn } from "../../utils/cn";
+import { useAuth } from "../../hooks/useAuth";
 import { useConfirm } from "../confirm/ConfirmDialogProvider";
 import FeatureConsentGate from "../FeatureConsentGate";
 import useFeatureConsent from "../../hooks/useFeatureConsent";
@@ -19,6 +20,7 @@ import {
   createGeoGebraComment,
   deleteGeoGebraAsset,
   getGeoGebraJob,
+  listGeoGebraJobs,
   uploadGeoGebraReferenceImage,
 } from "../../api/geogebra";
 import { buildGeoGebraDependencyTree, formatGeoGebraDependencyTree } from "./dependency";
@@ -42,6 +44,21 @@ const AI_ACTIONS: Array<{ kind: GeoGebraAiKind; label: string; hint: string; nee
   { kind: "ai-explanation", label: "解释对象依赖", hint: "说明指定对象依赖哪些对象。", needsPrompt: false },
 ];
 
+const QUICK_DRAWING_PROMPTS = [
+  "画三角形并作外接圆",
+  "画二次函数并标注顶点",
+  "画圆及过圆外一点的切线",
+];
+
+function formatJobStatus(status: GeoGebraJob["status"]): string {
+  if (status === "queued") return "排队中";
+  if (status === "running") return "生成中";
+  if (status === "completed") return "已完成";
+  if (status === "cancelled") return "已取消";
+  if (status === "expired") return "已过期";
+  return "未完成";
+}
+
 type Props = {
   project: GeoGebraLocalProject | null;
   canvasMode: GeoGebraLocalProject["canvasMode"];
@@ -60,6 +77,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames, onApplyCommands }: Props) {
+  const { user } = useAuth();
   const confirm = useConfirm();
   const { ready: aiConsentReady } = useFeatureConsent("geogebra-ai");
   const [kind, setKind] = useState<GeoGebraAiKind>("ai-insight");
@@ -70,6 +88,8 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
   const [uploadBusy, setUploadBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [job, setJob] = useState<GeoGebraJob | null>(null);
+  const [history, setHistory] = useState<GeoGebraJob[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [applying, setApplying] = useState(false);
@@ -78,6 +98,23 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
   // GEO-16：对象标注要求「勾选要写回的项」。null = 全选（尚未手动调整过）。
   const [selectedCommandIndexes, setSelectedCommandIndexes] = useState<number[] | null>(null);
   const pollRef = useRef<number | null>(null);
+
+  const loadHistory = useCallback(async () => {
+    if (!user || !aiConsentReady) {
+      setHistory([]);
+      return;
+    }
+    try {
+      const items = await listGeoGebraJobs(10);
+      setHistory(items.filter((item) => item.kind.startsWith("ai-")));
+    } catch {
+      // 历史记录属于辅助能力，拉取失败时静默降级，不阻塞主流程。
+    }
+  }, [aiConsentReady, user]);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
 
   const activeAction = useMemo(() => AI_ACTIONS.find((action) => action.kind === kind) ?? AI_ACTIONS[0], [kind]);
   // 依赖树是本地推导的确定性结果（与 AI 解释并列展示），AI 不可用时也能看。
@@ -114,14 +151,17 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
     if (pollRef.current !== null) return undefined;
     pollRef.current = window.setInterval(() => {
       void getGeoGebraJob(job.jobId)
-        .then((next) => setJob(next))
+        .then((next) => {
+          setJob(next);
+          if (TERMINAL_STATUSES.has(next.status)) void loadHistory();
+        })
         .catch(() => {
           stopPolling();
           setError("任务状态暂时无法刷新，请稍后重试。");
         });
     }, POLL_INTERVAL_MS);
     return () => stopPolling();
-  }, [job, stopPolling]);
+  }, [job, loadHistory, stopPolling]);
 
   const handleFile = async (file: File | null) => {
     if (!file) return;
@@ -184,6 +224,7 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
       setReferenceAssetId(null);
       setAttachmentName("");
       setNotice("已提交，正在生成建议。");
+      void loadHistory();
     } catch (caught) {
       const status = (caught as { response?: { status?: number } })?.response?.status;
       setError(status === 503
@@ -316,6 +357,18 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
                 <p className="mt-2 text-xs text-slate-500">参考图只用于这一次生成，任务结束后立即删除。</p>
               </div>
             </FeatureConsentGate>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="快捷绘图提示">
+              {QUICK_DRAWING_PROMPTS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => { setPrompt(chip); setError(""); }}
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
             <textarea
               className={cn(studioFieldClassName, "min-h-24")}
               value={prompt}
@@ -381,7 +434,7 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold text-slate-800">{activeAction.label}</span>
               <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">
-                {job.status === "queued" ? "排队中" : job.status === "running" ? "生成中" : job.status === "completed" ? "已完成" : job.status === "cancelled" ? "已取消" : job.status === "expired" ? "已过期" : "未完成"}
+                {formatJobStatus(job.status)}
               </span>
             </div>
             {job.status === "failed" && <StudioErrorNote className="mt-2">{job.errorMessage ?? "这次没有生成可用的建议，请重试。"}</StudioErrorNote>}
@@ -423,7 +476,7 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
                     const checked = selectedCommandIndexes === null || selectedCommandIndexes.includes(index);
                     return (
                       <li key={`${index}-${command}`}>
-                        <label className="flex min-w-0 items-start gap-2 rounded-xl px-1 py-1 text-[11px] leading-5 text-slate-700 hover:bg-white/70">
+                        <label className="flex min-w-0 items-start gap-2 rounded-2xl px-1 py-1 text-[11px] leading-5 text-slate-700 hover:bg-white/70">
                           <input
                             type="checkbox"
                             className="mt-0.5 shrink-0"
@@ -450,6 +503,62 @@ export default function GeoGebraAiPanel({ project, canvasMode, code, objectNames
           </div>
         ) : (
           <StudioEmptyState className="mt-3 px-4 py-10" message="还没有生成建议。选择上面的操作、填好描述后点「生成建议」。" />
+        )}
+
+        {history.length > 0 && (
+          <div className={cn(studioSubPanelClassName, "mt-3")}>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((open) => !open)}
+              aria-expanded={historyOpen}
+              className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold text-slate-800"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <FaHistory className="shrink-0 text-slate-500" aria-hidden="true" />
+                <span className="truncate tabular-nums">最近 AI 记录（{history.length}）</span>
+              </span>
+              {historyOpen ? <FaChevronUp className="shrink-0 text-xs text-slate-500" aria-hidden="true" /> : <FaChevronDown className="shrink-0 text-xs text-slate-500" aria-hidden="true" />}
+            </button>
+            {historyOpen && (
+              <ul className="mt-2 space-y-2">
+                {history.map((item) => {
+                  const actionLabel = AI_ACTIONS.find((action) => action.kind === item.kind)?.label ?? "AI 建议";
+                  const isCompleted = item.status === "completed";
+                  const isCurrent = job?.jobId === item.jobId;
+                  return (
+                    <li key={item.jobId}>
+                      <button
+                        type="button"
+                        disabled={!isCompleted}
+                        onClick={() => {
+                          setJob(item);
+                          if (item.kind !== "export") setKind(item.kind);
+                          setSelectedCommandIndexes(null);
+                          setError("");
+                          setNotice("已载入历史记录，可继续预览或写回脚本。");
+                        }}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-left transition",
+                          isCurrent ? "border-slate-900 bg-white" : "border-slate-200 bg-white/80 hover:border-slate-300",
+                          !isCompleted && "cursor-not-allowed opacity-70",
+                        )}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-slate-800">{actionLabel}</span>
+                          <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+                            {item.result?.summary?.slice(0, 60) || new Date(item.createdAt).toLocaleString("zh-CN")}
+                          </span>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          {formatJobStatus(item.status)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         )}
       </FeatureConsentGate>
     </section>

@@ -5,15 +5,11 @@ import GeoGebraReviewCommentModel from "../models/geogebraReviewCommentModel";
 import GeoGebraShareModel from "../models/geogebraShareModel";
 import { workspaceService } from "../services/workspaceService";
 import { deleteGeoGebraShareCover } from "./shareAssetStorage";
+import { GeoGebraDomainError } from "./errors";
 import { validateGeoGebraProjectCode } from "./scriptValidation";
 import type { GeoGebraMode } from "../models/geogebraProjectModel";
 
-export class GeoGebraDomainError extends Error {
-  constructor(message: string, public readonly status: number, public readonly code: string) {
-    super(message);
-    this.name = "GeoGebraDomainError";
-  }
-}
+export { GeoGebraDomainError };
 
 export type GeoGebraProjectInput = {
   projectId?: unknown;

@@ -97,18 +97,24 @@ export async function listGeoGebraShares(userId: string) {
   return shares.map((share) => shareView(share as unknown as IGeoGebraShare));
 }
 
-export async function getPublicGeoGebraShare(slug: string) {
-  const safeSlug = slug.trim().slice(0, 100);
+function normalizeShareSlug(slug: string): string {
+  const safeSlug = typeof slug === "string" ? slug.trim().slice(0, 100) : "";
   if (!/^[a-z0-9-]{10,100}$/i.test(safeSlug)) {
     throw new GeoGebraDomainError("分享不存在或已撤销。", 404, "GEOGEBRA_SHARE_NOT_FOUND");
   }
+  return safeSlug;
+}
+
+export async function getPublicGeoGebraShare(slug: string) {
+  const safeSlug = normalizeShareSlug(slug);
   const share = await GeoGebraShareModel.findOne({ slug: safeSlug, revokedAt: null, subjectDeletedAt: 0 }).lean();
   if (!share) throw new GeoGebraDomainError("分享不存在或已撤销。", 404, "GEOGEBRA_SHARE_NOT_FOUND");
   return shareView(share as unknown as IGeoGebraShare);
 }
 
 export async function getPublicGeoGebraShareCover(slug: string) {
-  const share = await GeoGebraShareModel.findOne({ slug, revokedAt: null, subjectDeletedAt: 0 }).select("shareId coverStored").lean();
+  const safeSlug = normalizeShareSlug(slug);
+  const share = await GeoGebraShareModel.findOne({ slug: safeSlug, revokedAt: null, subjectDeletedAt: 0 }).select("shareId coverStored").lean();
   if (!share || !share.coverStored) throw new GeoGebraDomainError("封面不存在。", 404, "GEOGEBRA_SHARE_COVER_NOT_FOUND");
   const bytes = await readGeoGebraShareCover(share.shareId);
   if (!bytes) throw new GeoGebraDomainError("封面不存在。", 404, "GEOGEBRA_SHARE_COVER_NOT_FOUND");
@@ -116,7 +122,8 @@ export async function getPublicGeoGebraShareCover(slug: string) {
 }
 
 export async function forkGeoGebraShare(userId: string, slug: string) {
-  const share = await GeoGebraShareModel.findOne({ slug, revokedAt: null, subjectDeletedAt: 0 }).lean();
+  const safeSlug = normalizeShareSlug(slug);
+  const share = await GeoGebraShareModel.findOne({ slug: safeSlug, revokedAt: null, subjectDeletedAt: 0 }).lean();
   if (!share) throw new GeoGebraDomainError("分享不存在或已撤销。", 404, "GEOGEBRA_SHARE_NOT_FOUND");
   if (!share.allowFork) throw new GeoGebraDomainError("该分享暂不支持创建副本。", 403, "GEOGEBRA_SHARE_FORK_DISABLED");
   return createGeoGebraProject(userId, {

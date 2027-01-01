@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaCloud, FaSync, FaTrash, FaUsers } from "react-icons/fa";
 import { useAuth } from "../../hooks/useAuth";
 import { useConfirm } from "../confirm/ConfirmDialogProvider";
@@ -74,7 +74,22 @@ export default function GeoGebraCloudPanel({ project, onProjectSynced, onOpenPro
   // 冲突不只是一个 409：本地稿、云端稿与共同基线三者的先后关系决定该保留哪一份，
   // 所以这里把云端稿与逐行差异一起摊开，由用户显式选。
   const [conflict, setConflict] = useState<{ cloud: GeoGebraProject; diff: ReturnType<typeof summarizeGeoGebraDiff> } | null>(null);
+  const [cloudQuery, setCloudQuery] = useState("");
   const syncRef = useRef<((createSnapshot: boolean) => Promise<void>) | null>(null);
+
+  const filteredProjects = useMemo(() => {
+    const keyword = cloudQuery.trim().toLowerCase();
+    if (!keyword) return projects;
+    return projects.filter((item) => `${item.title} ${item.folder} ${item.tags.join(" ")}`.toLowerCase().includes(keyword));
+  }, [cloudQuery, projects]);
+
+  // 切换项目时清掉上一个项目的冲突横幅、同步时间戳与提示，避免项目 A 的状态串到项目 B。
+  useEffect(() => {
+    setConflict(null);
+    setStatus("");
+    setError("");
+    setLastSyncedAt(null);
+  }, [project?.projectId]);
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -89,7 +104,7 @@ export default function GeoGebraCloudPanel({ project, onProjectSynced, onOpenPro
     } finally {
       setLoading(false);
     }
-  }, [projectConsentReady, user]);
+  }, [user]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -484,28 +499,61 @@ export default function GeoGebraCloudPanel({ project, onProjectSynced, onOpenPro
           </div>
 
           <div className={studioSubPanelClassName}>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">可访问的云端项目</h3>
-              <span className="text-xs text-slate-500">{projects.length} 个项目</span>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="min-w-0 text-sm font-semibold text-slate-900">可访问的云端项目</h3>
+              <div className="flex shrink-0 items-center gap-2">
+                <input
+                  className={cn(studioFieldClassName, "h-10 w-40 py-1.5 text-sm")}
+                  value={cloudQuery}
+                  onChange={(event) => setCloudQuery(event.target.value)}
+                  placeholder="搜索云端项目"
+                  aria-label="搜索云端项目"
+                />
+                <span className="text-xs text-slate-500 tabular-nums">{filteredProjects.length} / {projects.length} 个项目</span>
+              </div>
             </div>
             {loading ? (
               <StudioLoadingState text="正在载入云端项目..." minHeightClassName="min-h-[220px]" />
             ) : projects.length ? (
-              <div className="space-y-2">
-                {projects.map((item) => {
-                  const memberRole = workspaces.find((workspace) => workspace.id === item.workspaceId)?.members.find((member) => member.userId === user.id)?.role;
-                  const canDelete = item.isOwner || memberRole === "admin";
-                  return (
-                    <div key={item.projectId} className="flex items-center gap-2">
-                      <button type="button" onClick={() => onOpenProject(item)} className={cn(studioTileClassName, "min-h-14 min-w-0 flex-1 px-3 py-2 text-left transition hover:border-slate-300 hover:shadow-sm")}>
-                        <span className="block truncate text-sm font-semibold text-slate-800">{item.title}</span>
-                        <span className="mt-1 block truncate text-xs text-slate-500">{item.folder} · {item.tags.join(", ") || "无标签"} · {new Date(item.updatedAt).toLocaleDateString("zh-CN")}</span>
-                      </button>
-                      {canDelete && <button type="button" onClick={() => void handleDeleteCloudProject(item)} aria-label={`删除项目 ${item.title}`} title="删除项目" className={cn(studioGhostButtonClassName, "text-rose-700 hover:border-rose-200 hover:bg-rose-50")}><FaTrash /></button>}
-                    </div>
-                  );
-                })}
-              </div>
+              filteredProjects.length ? (
+                <div className="space-y-2">
+                  {filteredProjects.map((item) => {
+                    const memberRole = workspaces.find((workspace) => workspace.id === item.workspaceId)?.members.find((member) => member.userId === user.id)?.role;
+                    const canDelete = item.isOwner || memberRole === "admin";
+                    const isCurrent = item.projectId === project?.projectId;
+                    return (
+                      <div key={item.projectId} className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onOpenProject(item)}
+                          aria-current={isCurrent ? "true" : undefined}
+                          className={cn(
+                            studioTileClassName,
+                            "min-h-14 min-w-0 flex-1 px-3 py-2 text-left transition hover:border-slate-300 hover:shadow-sm",
+                            isCurrent && "border-slate-900",
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="min-w-0 truncate text-sm font-semibold text-slate-800">{item.title}</span>
+                            {isCurrent && (
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-slate-900 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                当前打开
+                              </span>
+                            )}
+                          </div>
+                          <span className="mt-1 block truncate text-xs text-slate-500">{item.folder} · {item.tags.join(", ") || "无标签"} · {new Date(item.updatedAt).toLocaleDateString("zh-CN")}</span>
+                        </button>
+                        {canDelete && <button type="button" onClick={() => void handleDeleteCloudProject(item)} aria-label={`删除项目 ${item.title}`} title="删除项目" className={cn(studioGhostButtonClassName, "shrink-0 text-rose-700 hover:border-rose-200 hover:bg-rose-50")}><FaTrash aria-hidden="true" /></button>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <StudioEmptyState
+                  className="px-4 py-8"
+                  message="没有匹配的云端项目，换个关键词试试。"
+                />
+              )
             ) : (
               <StudioEmptyState
                 className="px-4 py-10"
@@ -531,7 +579,7 @@ export default function GeoGebraCloudPanel({ project, onProjectSynced, onOpenPro
                         {diff.samples.length > 0 && (
                           <ul className="mt-1 space-y-1">
                             {diff.samples.slice(0, 3).map((sample) => (
-                              <li key={sample.lineNumber} className="rounded-xl bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-500">
+                              <li key={sample.lineNumber} className="rounded-2xl bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-500">
                                 第 {sample.lineNumber} 行：{sample.before ?? "（空）"} → {sample.after ?? "（删除）"}
                               </li>
                             ))}

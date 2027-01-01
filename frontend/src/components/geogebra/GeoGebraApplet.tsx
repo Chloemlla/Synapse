@@ -29,6 +29,8 @@ export type GeoGebraApi = {
   setLabelVisible?: (name: string, visible: boolean) => void;
   showGrid?: (visible: boolean) => void;
   setAxesVisible?: (x: boolean, y: boolean) => void;
+  setCoordSystem?: (xmin: number, xmax: number, ymin: number, ymax: number) => void;
+  refreshViews?: () => void;
   reset?: () => void;
   deleteObject?: (name: string) => void;
   getPNGBase64?: (scale: number, transparent: boolean) => string;
@@ -153,6 +155,9 @@ export type GeoGebraHandle = {
   getObjectNames(): string[];
   lockPoints(locked: boolean): void;
   applyStyles(options: GeoGebraStyleOptions): GeoGebraStyleResult;
+  setGridVisible(visible: boolean): void;
+  setAxesVisible(visible: boolean): void;
+  resetView(): void;
 };
 
 type Props = {
@@ -166,6 +171,15 @@ type Props = {
   hideHeader?: boolean;
   /** 标题栏右侧的附加操作（如「全屏画布」按钮）。 */
   headerAction?: ReactNode;
+  /** 标题栏实时对象计数。 */
+  objectCount?: number;
+  /** 网格当前可见状态（配合 onToggleGrid 显示激活态）。 */
+  gridVisible?: boolean;
+  /** 坐标轴当前可见状态（配合 onToggleAxes 显示激活态）。 */
+  axesVisible?: boolean;
+  onToggleGrid?: () => void;
+  onToggleAxes?: () => void;
+  onResetView?: () => void;
   /**
    * 画布重建令牌：值变化时把整个 applet 重新注入，按容器当前尺寸建一次新画布。
    *
@@ -179,7 +193,24 @@ type Props = {
 };
 
 const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet(
-  { mode, height, locked, fill = false, hideHeader = false, headerAction, revision = 0, onReady, onError, onPointsMoved },
+  {
+    mode,
+    height,
+    locked,
+    fill = false,
+    hideHeader = false,
+    headerAction,
+    objectCount,
+    gridVisible,
+    axesVisible,
+    onToggleGrid,
+    onToggleAxes,
+    onResetView,
+    revision = 0,
+    onReady,
+    onError,
+    onPointsMoved,
+  },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -439,6 +470,21 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
       api.setAxesVisible?.(options.showAxes, options.showAxes);
       return { changed, skipped };
     },
+    setGridVisible(visible) {
+      apiRef.current?.showGrid?.(visible);
+    },
+    setAxesVisible(visible) {
+      apiRef.current?.setAxesVisible?.(visible, visible);
+    },
+    resetView() {
+      const api = apiRef.current;
+      if (!api) return;
+      if (typeof api.setCoordSystem === "function") {
+        api.setCoordSystem(-6, 6, -5, 5);
+        return;
+      }
+      api.refreshViews?.();
+    },
   }), [locked]);
 
   return (
@@ -449,13 +495,57 @@ const GeoGebraApplet = forwardRef<GeoGebraHandle, Props>(function GeoGebraApplet
       fill && hideHeader && "p-0",
     )}>
       {!hideHeader && (
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Live Canvas</p>
             <h2 className="mt-1 text-lg font-semibold text-slate-900">GeoGebra 画布</h2>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {typeof objectCount === "number" && (
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">
+                {objectCount} 对象
+              </span>
+            )}
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">{modeLabel(mode)}</span>
+            {!loading && !error && onToggleGrid && (
+              <button
+                type="button"
+                aria-pressed={Boolean(gridVisible)}
+                onClick={onToggleGrid}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300",
+                  gridVisible
+                    ? "border-slate-900 bg-slate-900 text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
+                )}
+              >
+                网格
+              </button>
+            )}
+            {!loading && !error && onToggleAxes && (
+              <button
+                type="button"
+                aria-pressed={Boolean(axesVisible)}
+                onClick={onToggleAxes}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300",
+                  axesVisible
+                    ? "border-slate-900 bg-slate-900 text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
+                )}
+              >
+                坐标轴
+              </button>
+            )}
+            {!loading && !error && onResetView && (
+              <button
+                type="button"
+                onClick={onResetView}
+                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+              >
+                复位视图
+              </button>
+            )}
             {headerAction}
           </div>
         </div>

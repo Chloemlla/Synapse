@@ -56,4 +56,23 @@ describe("GeoGebra dependency graph", () => {
     ].join("\n"));
     expect(nodes.get("t")?.dependencies).toEqual([]);
   });
+
+  it("正确解析含导数撇号 f'(1.5) 的依赖关系", () => {
+    const nodes = collectGeoGebraDependencies([
+      "f(x) = 0.2x^3 - x",
+      "A = (1.5, f(1.5))",
+      "tangent = Line(A, A + (1, f'(1.5)))",
+    ].join("\n"));
+    expect(nodes.get("A")?.dependencies).toEqual(["f"]);
+    expect(nodes.get("tangent")?.dependencies).toEqual(["A", "f"]);
+  });
+
+  it("单引号撇号点名不会被误认为字符串起始", () => {
+    const nodes = collectGeoGebraDependencies([
+      "A = (0, 0)",
+      "A' = (2, 1) // 撇号点",
+      "s = Segment(A, A')",
+    ].join("\n"));
+    expect(nodes.get("s")?.dependencies).toEqual(["A", "A'"]);
+  });
 });

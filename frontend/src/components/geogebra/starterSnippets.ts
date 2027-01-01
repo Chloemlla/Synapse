@@ -4,6 +4,7 @@ export type GeoGebraStarterSnippet = {
   title: string;
   mode: GeoGebraMode;
   code: string;
+  description?: string;
 };
 
 /**
@@ -28,6 +29,30 @@ export const STARTER_SNIPPETS: GeoGebraStarterSnippet[] = [
   // 图形计算器没有 Tangent 命令（见上方说明），切线用过 A、斜率 f'(1.5) 的直线表达。
   { title: "函数与切线", mode: "graphing", code: "f(x) = 0.2x^3 - x\nA = (1.5, f(1.5))\ntangent = Line(A, A + (1, f'(1.5)))\npoint = Point(f)\n" },
   { title: "平移与旋转", mode: "geometry", code: "A = (0, 0)\nB = (2, 1)\nC = (1, 3)\npoly = Polygon(A, B, C)\nshifted = Translate(poly, (3, 1))\nrotated = Rotate(poly, 45°, A)\n" },
+  {
+    title: "正方体与内切球",
+    mode: "3d",
+    description: "构造边长为 4 的空间正方体与其中心内切球。",
+    code: "A = (0, 0, 0)\nB = (4, 0, 0)\ncube = Cube(A, B)\nO = (2, 2, 2)\nsphere = Sphere(O, 2)\n",
+  },
+  {
+    title: "三棱锥与截面",
+    mode: "3d",
+    description: "以三角形为底面搭建三棱锥，并连接三条侧棱中点生成平行截面。",
+    code: "A = (0, 0, 0)\nB = (4, 0, 0)\nC = (1, 3.5, 0)\nD = (1.5, 1.2, 4)\nbase = Polygon(A, B, C)\npyramid = Pyramid(base, D)\nM = Midpoint(A, D)\nN = Midpoint(B, D)\nP = Midpoint(C, D)\nsection = Polygon(M, N, P)\n",
+  },
+  {
+    title: "二次函数参数探索",
+    mode: "graphing",
+    description: "通过 a、b、c 标量参数实时调整抛物线开口、对称轴、顶点与零点。",
+    code: "a = 0.5\nb = -1\nc = -2\nf(x) = a*x^2 + b*x + c\nvx = -b / (2*a)\nV = (vx, f(vx))\naxis = Line(V, V + (0, 1))\nr1 = Root(f)\n",
+  },
+  {
+    title: "圆的切线与垂径",
+    mode: "classic",
+    description: "综合展示圆上一点的切线以及过圆心和弦中点的垂径关系。",
+    code: "O = (0, 0)\nc = Circle(O, 3)\nP = (3, 0)\nt = Tangent(P, c)\nA = (0, 3)\nB = (2.4, 1.8)\nchord = Segment(A, B)\nM = Midpoint(A, B)\nperp = Line(O, M)\n",
+  },
 ];
 
 export const CANVAS_MODES: Array<{ id: GeoGebraMode; label: string; description: string }> = [

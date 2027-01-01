@@ -6,11 +6,19 @@ import getApiBaseUrl from "../../api";
 import { forkGeoGebraShare, getGeoGebraShare } from "../../api/geogebra";
 import { cn } from "../../utils/cn";
 import FeatureConsentGate from "../FeatureConsentGate";
-import { studioAccentBlobBlueClassName, studioAccentBlobSkyClassName, studioHeroCardClassName, studioPageClassName, studioPanelClassName, studioPrimaryButtonClassName, studioGhostButtonClassName } from "../studioTheme";
+import { studioAccentBlobBlueClassName, studioAccentBlobSkyClassName, studioGhostButtonClassName, studioHeroCardClassName, studioPageClassName, studioPanelClassName, studioPrimaryButtonClassName } from "../studioTheme";
+import { StudioErrorNote, StudioErrorState, StudioLoadingState, StudioSuccessNote } from "../studioFeedback";
 import GeoGebraApplet, { type GeoGebraHandle } from "./GeoGebraApplet";
 import GeoGebraEditor from "./GeoGebraEditor";
 import { prepareGeoGebraScript } from "./script";
 import type { GeoGebraMode, GeoGebraShare } from "../../types/geogebra";
+
+const MODE_LABELS: Record<GeoGebraMode, string> = {
+  geometry: "平面几何",
+  "3d": "立体几何",
+  graphing: "函数图形",
+  classic: "综合工作台",
+};
 
 type Props = {
   /**
@@ -40,6 +48,7 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError("");
     void getGeoGebraShare(slug).then((next) => {
       if (!active) return;
       setShare(next);
@@ -54,6 +63,7 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
   const run = useCallback(async () => {
     if (!appletRef.current || commands.errors.length || commands.commands.length === 0) {
       setError("当前画布暂时无法运行。");
+      setStatus("");
       return;
     }
     setBusy(true);
@@ -62,8 +72,12 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
       const report = await appletRef.current.run(commands.commands);
       if (report.stopped) setStatus("运行已停止。");
       else if (report.success) setStatus("画布已更新。");
-      else setError(`第 ${report.error?.lineNumber ?? 1} 行暂时无法运行，请检查脚本内容。`);
+      else {
+        setStatus("");
+        setError(`第 ${report.error?.lineNumber ?? 1} 行暂时无法运行，请检查脚本内容。`);
+      }
     } catch {
+      setStatus("");
       setError("画布暂时无法运行，请重试。");
     } finally {
       setBusy(false);
@@ -81,6 +95,7 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
 
   const download = (value: string | null, name: string) => {
     if (!value) {
+      setStatus("");
       setError("暂时无法导出，请先运行画布后重试。");
       return;
     }
@@ -93,9 +108,22 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
+      setError("");
       setStatus("分享链接已复制。");
     } catch {
+      setStatus("");
       setError("无法复制链接，请从地址栏复制。");
+    }
+  };
+
+  const copyScript = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setError("");
+      setStatus("脚本已复制。");
+    } catch {
+      setStatus("");
+      setError("无法复制脚本，请手动选择复制。");
     }
   };
 
@@ -107,6 +135,7 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
       const project = await forkGeoGebraShare(slug);
       navigate(`/geogebra?projectId=${encodeURIComponent(project.projectId)}`);
     } catch {
+      setStatus("");
       setError("暂时无法创建项目副本，请登录并重试。");
     } finally {
       setBusy(false);
@@ -114,10 +143,29 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
   };
 
   if (loading) {
-    return <div className={studioPageClassName}><div className="mx-auto max-w-7xl"><div className={studioPanelClassName} role="status">正在打开分享…</div></div></div>;
+    return (
+      <div className={studioPageClassName}>
+        <div className="mx-auto max-w-7xl">
+          <div className={studioPanelClassName}>
+            <StudioLoadingState text="正在打开分享..." minHeightClassName="min-h-[260px]" />
+          </div>
+        </div>
+      </div>
+    );
   }
   if (!share) {
-    return <div className={studioPageClassName}><div className="mx-auto max-w-3xl"><div className={studioPanelClassName}><p className="text-sm text-slate-600">{error || "此分享链接不可用或已撤销。"}</p>{!embedded && <a href="/geogebra" className={cn(studioPrimaryButtonClassName, "mt-4")}>打开 GeoGebra 工作台</a>}</div></div></div>;
+    return (
+      <div className={studioPageClassName}>
+        <div className="mx-auto max-w-3xl space-y-4">
+          <StudioErrorState message={error || "此分享链接不可用或已撤销。"} />
+          {!embedded && (
+            <div className="flex justify-center">
+              <a href="/geogebra" className={studioPrimaryButtonClassName}>打开 GeoGebra 工作台</a>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -136,15 +184,20 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
             <div className={cn(studioAccentBlobSkyClassName, "-left-10 bottom-0")} aria-hidden="true" />
             <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">GeoGebra Share</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">GeoGebra Share</p>
+                  <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    {MODE_LABELS[mode]}
+                  </span>
+                </div>
                 <h1 className="mt-2 break-words text-2xl font-semibold text-slate-900 sm:text-4xl">{share.title}</h1>
                 <p className="mt-2 text-sm text-slate-600">打开画布后可运行脚本、查看图形或下载文件。</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void copyLink()} className={studioGhostButtonClassName}><FaCopy /> 复制链接</button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button type="button" onClick={() => void copyLink()} className={studioGhostButtonClassName}><FaCopy aria-hidden="true" /> 复制链接</button>
                 {share.allowFork && user && (
                   <FeatureConsentGate feature="geogebra-projects">
-                    <button type="button" disabled={busy} onClick={() => void fork()} className={studioPrimaryButtonClassName}><FaShareAlt /> {busy ? "创建中…" : "创建项目副本"}</button>
+                    <button type="button" disabled={busy} onClick={() => void fork()} className={studioPrimaryButtonClassName}><FaShareAlt aria-hidden="true" /> {busy ? "创建中…" : "创建项目副本"}</button>
                   </FeatureConsentGate>
                 )}
                 {share.allowFork && !user && <a href={`/login?redirect=${encodeURIComponent(window.location.pathname)}`} className={studioPrimaryButtonClassName}>登录后创建副本</a>}
@@ -153,8 +206,8 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
           </section>
         )}
 
-        {error && <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
-        {status && <p role="status" aria-live="polite" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{status}</p>}
+        {error && <StudioErrorNote>{error}</StudioErrorNote>}
+        {status && !error && <StudioSuccessNote>{status}</StudioSuccessNote>}
         {coverSrc && !embedded && <img src={coverSrc} alt="画布预览" className="max-h-64 w-full rounded-2xl border border-slate-200 bg-white object-contain" />}
 
         <div className={cn("grid min-w-0 gap-4", embedded ? "grid-cols-1" : "xl:grid-cols-2")}>
@@ -174,9 +227,12 @@ export default function GeoGebraSharePage({ embedded = false }: Props) {
             />
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => void run()} disabled={busy || commands.errors.length > 0} className={studioPrimaryButtonClassName}>{busy ? "运行中…" : embedded ? "重新运行" : "运行画布"}</button>
-              <button type="button" onClick={() => download(appletRef.current?.exportPng() ?? null, "geogebra-share.png")} className={studioGhostButtonClassName}><FaDownload /> 下载 PNG</button>
-              <button type="button" onClick={() => download(appletRef.current?.exportSvg() ?? null, "geogebra-share.svg")} className={studioGhostButtonClassName}><FaDownload /> 下载 SVG</button>
-              <button type="button" onClick={() => download(appletRef.current?.exportGgb() ?? null, "geogebra-share.ggb")} className={studioGhostButtonClassName}><FaDownload /> 下载 GGB</button>
+              {!embedded && (
+                <button type="button" onClick={() => void copyScript()} className={studioGhostButtonClassName}><FaCopy aria-hidden="true" /> 复制脚本</button>
+              )}
+              <button type="button" onClick={() => download(appletRef.current?.exportPng() ?? null, "geogebra-share.png")} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> 下载 PNG</button>
+              <button type="button" onClick={() => download(appletRef.current?.exportSvg() ?? null, "geogebra-share.svg")} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> 下载 SVG</button>
+              <button type="button" onClick={() => download(appletRef.current?.exportGgb() ?? null, "geogebra-share.ggb")} className={studioGhostButtonClassName}><FaDownload aria-hidden="true" /> 下载 GGB</button>
             </div>
           </div>
         </div>

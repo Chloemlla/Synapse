@@ -11,7 +11,7 @@ jest.mock("../models/geogebraProjectVersionModel", () => ({
 }));
 jest.mock("../models/geogebraReviewCommentModel", () => ({
   __esModule: true,
-  default: { find: jest.fn(), findOne: jest.fn(), create: jest.fn() },
+  default: { find: jest.fn(), findOne: jest.fn(), findOneAndUpdate: jest.fn(), create: jest.fn() },
 }));
 jest.mock("../models/geogebraShareModel", () => ({
   __esModule: true,
@@ -39,13 +39,15 @@ import GeoGebraShareModel from "../models/geogebraShareModel";
 import GeoGebraAssetModel from "../models/geogebraAssetModel";
 import { workspaceService } from "../services/workspaceService";
 import { getAccessibleGeoGebraProject, listGeoGebraVersions } from "../geogebra/projectService";
-import { createGeoGebraComment, listGeoGebraComments } from "../geogebra/reviewCommentService";
+import { createGeoGebraComment, listGeoGebraComments, resolveGeoGebraComment } from "../geogebra/reviewCommentService";
 import { readGeoGebraAsset } from "../geogebra/assetService";
 import { forkGeoGebraShare } from "../geogebra/shareService";
 
 const projectFindOne = (GeoGebraProjectModel as unknown as { findOne: jest.Mock }).findOne;
 const versionFind = (GeoGebraProjectVersionModel as unknown as { find: jest.Mock }).find;
 const commentFind = (GeoGebraReviewCommentModel as unknown as { find: jest.Mock }).find;
+const commentFindOne = (GeoGebraReviewCommentModel as unknown as { findOne: jest.Mock }).findOne;
+const commentFindOneAndUpdate = (GeoGebraReviewCommentModel as unknown as { findOneAndUpdate: jest.Mock }).findOneAndUpdate;
 const shareFindOne = (GeoGebraShareModel as unknown as { findOne: jest.Mock }).findOne;
 const assetFindOne = (GeoGebraAssetModel as unknown as { findOne: jest.Mock }).findOne;
 const getMemberRole = (workspaceService as unknown as { getMemberRole: jest.Mock }).getMemberRole;
@@ -115,6 +117,71 @@ describe("GeoGebra 评论与资产越权（GEO-G6）", () => {
     await expect(listGeoGebraComments("intruder", "proj_owner_0001"))
       .rejects.toMatchObject({ status: 404, code: "GEOGEBRA_PROJECT_NOT_FOUND" });
     expect(commentFind).not.toHaveBeenCalled();
+  });
+
+  it("viewer 对他人评论看到 canResolve=false，且更改状态时返回 403", async () => {
+    const commentDoc = {
+      commentId: "comment_0001",
+      projectId: "proj_owner_0001",
+      versionId: null,
+      objectName: "A",
+      authorUserId: "reviewer-1",
+      body: "请核对坐标",
+      status: "open",
+      subjectDeletedAt: 0,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    };
+    projectFindOne.mockReturnValue(lean({ ...OWNED_BY_SOMEONE_ELSE, workspaceId: "ws_1" }));
+    getMemberRole.mockResolvedValue("viewer");
+    commentFind.mockReturnValue({ sort: () => ({ limit: () => lean([commentDoc]) }) } as never);
+    commentFindOne.mockReturnValue(lean(commentDoc));
+
+    const comments = await listGeoGebraComments("viewer-1", "proj_owner_0001");
+    expect(comments[0]?.canResolve).toBe(false);
+
+    await expect(resolveGeoGebraComment("viewer-1", "comment_0001", "resolved"))
+      .rejects.toMatchObject({ status: 403, code: "GEOGEBRA_COMMENT_FORBIDDEN" });
+    expect(commentFindOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it("reviewer 与项目所有者可以解决并重新打开评论", async () => {
+    const commentDoc = {
+      commentId: "comment_0002",
+      projectId: "proj_owner_0001",
+      versionId: null,
+      objectName: "f",
+      authorUserId: "other-author",
+      body: "导数标注需要调整",
+      status: "open",
+      subjectDeletedAt: 0,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    };
+    projectFindOne.mockReturnValue(lean({ ...OWNED_BY_SOMEONE_ELSE, workspaceId: "ws_1" }));
+    getMemberRole.mockResolvedValue("reviewer");
+    commentFindOne.mockReturnValue(lean(commentDoc));
+    commentFindOneAndUpdate
+      .mockReturnValueOnce(lean({ ...commentDoc, status: "resolved" }))
+      .mockReturnValueOnce(lean({ ...commentDoc, status: "open" }))
+      .mockReturnValueOnce(lean({ ...commentDoc, status: "resolved" }))
+      .mockReturnValueOnce(lean({ ...commentDoc, status: "open" }));
+
+    const resolvedByReviewer = await resolveGeoGebraComment("reviewer-1", "comment_0002", "resolved");
+    expect(resolvedByReviewer.status).toBe("resolved");
+    expect(resolvedByReviewer.canResolve).toBe(true);
+
+    const reopenedByReviewer = await resolveGeoGebraComment("reviewer-1", "comment_0002", "open");
+    expect(reopenedByReviewer.status).toBe("open");
+    expect(reopenedByReviewer.canResolve).toBe(true);
+
+    const resolvedByOwner = await resolveGeoGebraComment("owner", "comment_0002", "resolved");
+    expect(resolvedByOwner.status).toBe("resolved");
+    expect(resolvedByOwner.canResolve).toBe(true);
+
+    const reopenedByOwner = await resolveGeoGebraComment("owner", "comment_0002", "open");
+    expect(reopenedByOwner.status).toBe("open");
+    expect(reopenedByOwner.canResolve).toBe(true);
   });
 
   it("资产读取把 ownerUserId 写进查询条件，他人资产 404", async () => {

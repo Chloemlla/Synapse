@@ -251,6 +251,16 @@ export async function cancelGeoGebraJob(userId: string, jobId: string): Promise<
     if (!existing) throw new GeoGebraDomainError("任务不存在。", 404, "GEOGEBRA_JOB_NOT_FOUND");
     return jobView(existing as unknown as Parameters<typeof jobView>[0]);
   }
+  const referenceAssetId = typeof (updated as { input?: { referenceAssetId?: unknown } }).input?.referenceAssetId === "string"
+    ? (updated as { input: { referenceAssetId: string } }).input.referenceAssetId.trim()
+    : "";
+  if (referenceAssetId) {
+    try {
+      await Promise.resolve(deleteGeoGebraAsset(userId, referenceAssetId));
+    } catch {
+      // 清理参考图失败不影响取消结果；TTL 仍会兜底回收。
+    }
+  }
   return jobView(updated as unknown as Parameters<typeof jobView>[0]);
 }
 

@@ -1,15 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
-import { FaCopy, FaShareAlt, FaTimes } from "react-icons/fa";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FaCode, FaCopy, FaExternalLinkAlt, FaShareAlt, FaTimes } from "react-icons/fa";
 import { useAuth } from "../../hooks/useAuth";
 import { useConfirm } from "../confirm/ConfirmDialogProvider";
 import { createGeoGebraShare, deleteGeoGebraShare, listGeoGebraShares } from "../../api/geogebra";
 import { cn } from "../../utils/cn";
 import FeatureConsentGate from "../FeatureConsentGate";
-import { studioFieldClassName, studioGhostButtonClassName, studioPanelClassName, studioPrimaryButtonClassName, studioSubPanelClassName, studioTileClassName } from "../studioTheme";
+import { studioFieldClassName, studioGhostButtonClassName, studioPanelClassName, studioPillClassName, studioPrimaryButtonClassName, studioSubPanelClassName, studioTileClassName } from "../studioTheme";
 import { StudioEmptyState, StudioErrorNote, StudioLoadingState, StudioSuccessNote } from "../studioFeedback";
 import { prepareGeoGebraScript } from "./script";
 import { geoGebraShareUrl, resolveGeoGebraEmbedUrl } from "./embed";
 import type { GeoGebraLocalProject, GeoGebraShare } from "../../types/geogebra";
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
 
 type Props = {
   project: GeoGebraLocalProject | null;
@@ -23,11 +31,21 @@ export default function GeoGebraSharePanel({ project, onGetCover }: Props) {
   const [allowFork, setAllowFork] = useState(true);
   const [shares, setShares] = useState<GeoGebraShare[]>([]);
   const [sharesLoading, setSharesLoading] = useState(false);
+  const [onlyActive, setOnlyActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
 
   useEffect(() => setTitle(project?.title || "GeoGebra 画布"), [project?.projectId, project?.title]);
+
+  const activeCount = useMemo(
+    () => shares.filter((share) => !share.revokedAt).length,
+    [shares],
+  );
+  const visibleShares = useMemo(
+    () => onlyActive ? shares.filter((share) => !share.revokedAt) : shares,
+    [onlyActive, shares],
+  );
 
   const loadShares = useCallback(async () => {
     setSharesLoading(true);
@@ -88,6 +106,7 @@ export default function GeoGebraSharePanel({ project, onGetCover }: Props) {
     try {
       await deleteGeoGebraShare(shareId);
       setShares((items) => items.map((item) => item.shareId === shareId ? { ...item, revokedAt: new Date().toISOString(), coverUrl: null } : item));
+      setError("");
       setStatus("分享已撤销。");
     } catch {
       setError("分享暂时无法撤销，请重试。");
@@ -97,8 +116,10 @@ export default function GeoGebraSharePanel({ project, onGetCover }: Props) {
   const copyText = async (text: string, message: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      setError("");
       setStatus(message);
     } catch {
+      setStatus("");
       setError("无法复制链接，请手动打开分享页面并复制地址。");
     }
   };
@@ -108,6 +129,12 @@ export default function GeoGebraSharePanel({ project, onGetCover }: Props) {
     resolveGeoGebraEmbedUrl(share),
     "嵌入链接已复制。",
   );
+  const copyIframe = (share: GeoGebraShare) => {
+    const safeEmbedUrl = escapeHtmlAttr(resolveGeoGebraEmbedUrl(share));
+    const safeTitle = escapeHtmlAttr(share.title || "GeoGebra 画布");
+    const snippet = `<iframe src="${safeEmbedUrl}" title="${safeTitle}" width="100%" height="560" style="border:0;border-radius:16px;" loading="lazy"></iframe>`;
+    return copyText(snippet, "iframe 嵌入代码已复制。");
+  };
 
   if (!user) {
     return <section className={studioPanelClassName}><h2 className="text-lg font-semibold text-slate-900">公开分享</h2><p className="mt-2 text-sm text-slate-600">登录后可发布和管理画布分享。</p><a href="/login" className={cn(studioPrimaryButtonClassName, "mt-4")}>登录后继续</a></section>;
@@ -134,41 +161,80 @@ export default function GeoGebraSharePanel({ project, onGetCover }: Props) {
                   允许访问者创建自己的副本
                 </label>
                 <button type="button" onClick={() => void publish()} disabled={busy || !project?.code.trim()} className={studioPrimaryButtonClassName}>
-                  <FaShareAlt /> {busy ? "发布中…" : "发布当前画布"}
+                  <FaShareAlt aria-hidden="true" /> {busy ? "发布中…" : "发布当前画布"}
                 </button>
               </div>
             </FeatureConsentGate>
           </FeatureConsentGate>
           <div className="mt-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">我的分享</h3>
-              <button type="button" onClick={() => void loadShares()} disabled={sharesLoading} className={studioGhostButtonClassName}>刷新</button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="min-w-0 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">我的分享</h3>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOnlyActive(false)}
+                  aria-pressed={!onlyActive}
+                  className={cn(studioPillClassName(!onlyActive), "tabular-nums")}
+                >
+                  全部 {shares.length}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnlyActive(true)}
+                  aria-pressed={onlyActive}
+                  className={cn(studioPillClassName(onlyActive), "tabular-nums")}
+                >
+                  仅有效 {activeCount}
+                </button>
+                <button type="button" onClick={() => void loadShares()} disabled={sharesLoading} className={studioGhostButtonClassName}>刷新</button>
+              </div>
             </div>
             {sharesLoading ? (
               <StudioLoadingState text="加载分享..." minHeightClassName="min-h-[180px]" />
-            ) : shares.length ? shares.map((share) => {
+            ) : visibleShares.length ? visibleShares.map((share) => {
               const url = geoGebraShareUrl(share.slug);
               const embedUrl = resolveGeoGebraEmbedUrl(share);
+              const isRevoked = Boolean(share.revokedAt);
               return (
-                <article key={share.shareId} className={cn(studioTileClassName, "p-3")}>
+                <article key={share.shareId} className={cn(studioTileClassName, "p-3", isRevoked && "opacity-80")}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <strong className="block truncate text-sm text-slate-800">{share.title}</strong>
-                      <span className="mt-1 block truncate text-xs text-slate-500">{share.revokedAt ? "已撤销" : url}</span>
-                      {!share.revokedAt && (
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="min-w-0 truncate text-sm text-slate-800">{share.title}</strong>
+                        <span
+                          className={cn(
+                            "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                            isRevoked
+                              ? "border-slate-200 bg-slate-100 text-slate-600"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-700",
+                          )}
+                        >
+                          {isRevoked ? "已撤销" : "有效"}
+                        </span>
+                      </div>
+                      <span className="mt-1 block truncate text-xs text-slate-500">{isRevoked ? "链接已失效，访客无法再打开。" : url}</span>
+                      {!isRevoked && (
                         <span className="mt-1 block truncate text-xs text-slate-400" title={embedUrl}>嵌入：{embedUrl}</span>
                       )}
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {!share.revokedAt && <button type="button" onClick={() => void copy(share.slug)} className={studioGhostButtonClassName}><FaCopy /> 复制</button>}
-                      {!share.revokedAt && <button type="button" onClick={() => void copyEmbed(share)} className={studioGhostButtonClassName}><FaShareAlt /> 复制嵌入</button>}
-                      {!share.revokedAt && <button type="button" onClick={() => void revoke(share.shareId)} className={studioGhostButtonClassName}><FaTimes /> 撤销</button>}
-                    </div>
+                    {!isRevoked && (
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        <a href={url} target="_blank" rel="noopener noreferrer" className={studioGhostButtonClassName}><FaExternalLinkAlt aria-hidden="true" /> 新标签打开</a>
+                        <button type="button" onClick={() => void copy(share.slug)} className={studioGhostButtonClassName}><FaCopy aria-hidden="true" /> 复制</button>
+                        <button type="button" onClick={() => void copyEmbed(share)} className={studioGhostButtonClassName}><FaShareAlt aria-hidden="true" /> 复制嵌入</button>
+                        <button type="button" onClick={() => void copyIframe(share)} className={studioGhostButtonClassName}><FaCode aria-hidden="true" /> 复制 iframe 代码</button>
+                        <button type="button" onClick={() => void revoke(share.shareId)} className={cn(studioGhostButtonClassName, "text-rose-700 hover:border-rose-200 hover:bg-rose-50")}><FaTimes aria-hidden="true" /> 撤销</button>
+                      </div>
+                    )}
                   </div>
                 </article>
               );
             }) : (
-              <StudioEmptyState message="还没有发布分享。想让别人看到这份画布时，在上方发布即可。" />
+              <StudioEmptyState
+                message={onlyActive && shares.length > 0
+                  ? "当前没有有效的分享链接。"
+                  : "还没有发布分享。想让别人看到这份画布时，在上方发布即可。"}
+              />
             )}
           </div>
       </section>

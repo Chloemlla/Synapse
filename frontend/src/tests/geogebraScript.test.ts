@@ -3,6 +3,7 @@ import {
   analyzeGeoGebraVariables,
   describeGeoGebraPointChanges,
   extractGeoGebraControls,
+  formatGeoGebraScript,
   mergeFreePointStates,
   prepareGeoGebraScript,
   replaceGeoGebraAssignment,
@@ -103,5 +104,34 @@ describe("GeoGebra script helpers", () => {
       { name: "A", before: "A = (0, 0) // origin", after: "A = (1.5, 3)" },
       { name: "C", before: null, after: "C = (-2, 4.5)" },
     ]);
+  });
+
+  it("ignores identifiers inside double-quoted strings when analyzing variables", () => {
+    const report = analyzeGeoGebraVariables([
+      "A = (0, 0)",
+      'label = Text("Hello world", A)',
+      'escaped = Text("Say \\"Hi\\" now", A)',
+    ].join("\n"));
+    expect(report.undefinedNames).toEqual([]);
+    expect(report.definitions.find((item) => item.name === "A")?.usedAtLines).toEqual([2, 3]);
+  });
+
+  it("formats assignments, blank lines, and inline comments cleanly", () => {
+    const formatted = formatGeoGebraScript([
+      "A=(1,2)   ",
+      "",
+      "",
+      "",
+      'url="https://example.test/a//b"//note',
+      "f(x)=x^2  // parabola  ",
+      "",
+    ].join("\n"));
+    expect(formatted).toBe([
+      "A = (1,2)",
+      "",
+      'url = "https://example.test/a//b" //note',
+      "f(x) = x^2  // parabola",
+    ].join("\n") + "\n");
+    expect(formatGeoGebraScript("   \n\n  ")).toBe("");
   });
 });

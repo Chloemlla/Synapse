@@ -173,7 +173,16 @@ export const geoGebraController = {
     const userId = requireUser(res, req);
     if (!userId) return;
     try {
-      const comment = await resolveGeoGebraComment(userId, String(req.params.commentId ?? ""));
+      const body = jsonBody(req);
+      let status: "resolved" | "open" = "resolved";
+      if (body.status !== undefined) {
+        if (body.status !== "open" && body.status !== "resolved") {
+          res.status(400).json({ success: false, error: "评论状态无效。", code: "GEOGEBRA_COMMENT_INVALID" });
+          return;
+        }
+        status = body.status;
+      }
+      const comment = await resolveGeoGebraComment(userId, String(req.params.commentId ?? ""), status);
       res.json({ success: true, data: { comment } });
     } catch (error) {
       sendError(res, "resolve-comment", error);

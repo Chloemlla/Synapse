@@ -58,15 +58,15 @@ export default function GeoGebraTabBar({ tabs, value, onChange, ariaLabel, idPre
               }
             }}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition",
+              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl px-3.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-1",
               selected ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
             )}
           >
             <span>{tab.label}</span>
             {tab.badge && (
               <span className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                selected ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500",
+                "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                selected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600",
               )}>
                 {tab.badge}
               </span>
