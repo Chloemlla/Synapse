@@ -23,6 +23,7 @@ import {
   generateVerificationCodeEmailHtml,
 } from "../../templates/emailTemplates";
 import { getClientIP } from "../../utils/ipUtils";
+import { evaluateCapSensitiveChange } from "../../services/capAccountProtection/capSensitiveActionGuard";
 import logger from "../../utils/logger";
 import { UserStorage } from "../../utils/userStorage";
 import {
@@ -533,6 +534,20 @@ router.post("/user/profile", authMiddleware, async (req, res) => {
       }
     }
 
+    let capProven = false;
+    if (emailChanged || wantsPasswordChange) {
+      const capGuard = await evaluateCapSensitiveChange({
+        req,
+        user: dbUser,
+        event: emailChanged ? "email_change" : "password_change",
+        identifier: dbUser.email || dbUser.username,
+      });
+      if (!capGuard.allowed) {
+        return res.status(capGuard.status || 400).json(capGuard.body || { error: "安全校验未通过" });
+      }
+      capProven = capGuard.proven;
+    }
+
     if (emailChanged) {
       if (!validator.isEmail(rawEmail)) {
         return res.status(400).json({ error: "请输入有效的新邮箱地址" });
@@ -545,7 +560,7 @@ router.post("/user/profile", authMiddleware, async (req, res) => {
         });
       }
 
-      if (!emailVerificationCode) {
+      if (!capProven && !emailVerificationCode) {
         return res.status(400).json({ error: "请输入新邮箱验证码" });
       }
 
@@ -554,9 +569,11 @@ router.post("/user/profile", authMiddleware, async (req, res) => {
         return res.status(400).json({ error: "该邮箱已被其他账户使用" });
       }
 
-      const challengeResult = await validateEmailChangeChallenge(dbUser.id, rawEmail, emailVerificationCode);
-      if (!challengeResult.success) {
-        return res.status(challengeResult.status).json({ error: challengeResult.error || "邮箱验证码校验失败" });
+      if (!capProven) {
+        const challengeResult = await validateEmailChangeChallenge(dbUser.id, rawEmail, emailVerificationCode);
+        if (!challengeResult.success) {
+          return res.status(challengeResult.status).json({ error: challengeResult.error || "邮箱验证码校验失败" });
+        }
       }
     }
 
@@ -598,7 +615,7 @@ router.post("/user/profile", authMiddleware, async (req, res) => {
       return res.status(500).json({ error: "更新后无法获取用户信息" });
     }
 
-    if (emailChanged) {
+    if (emailChanged && emailVerificationCode) {
       await clearEmailChangeChallenge(dbUser.id, undefined, emailVerificationCode);
     }
     // 改密后旧的二次验证凭据不再是「当前凭据」，立即作废安全会话；

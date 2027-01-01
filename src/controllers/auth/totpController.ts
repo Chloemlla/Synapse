@@ -25,6 +25,7 @@ import {
   consumePendingCap2FAToken,
   peekPendingCap2FAToken,
 } from "../../services/capAccountProtection/capStepupSessionStore";
+import { evaluateCapSensitiveChange } from "../../services/capAccountProtection/capSensitiveActionGuard";
 import { setAuthSessionCookie } from "../../utils/authCookie";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
@@ -162,6 +163,15 @@ export class TOTPController {
       if (currentUser.totpEnabled) {
         logger.warn("verifyAndEnable: TOTP已经启用", { userId, username: currentUser.username });
         return res.status(400).json({ error: "TOTP已经启用" });
+      }
+
+      const capGuard = await evaluateCapSensitiveChange({
+        req,
+        user: currentUser,
+        event: "mfa_change",
+      });
+      if (!capGuard.allowed) {
+        return res.status(capGuard.status || 400).json(capGuard.body || { error: "安全校验未通过" });
       }
 
       // 详细调试用户TOTP状态
@@ -597,6 +607,15 @@ export class TOTPController {
           error: "登录环境发生变化，请重新建立安全会话",
           code: SECURITY_SESSION_BINDING_CHANGED_CODE,
         });
+      }
+
+      const capGuard = await evaluateCapSensitiveChange({
+        req,
+        user,
+        event: "mfa_change",
+      });
+      if (!capGuard.allowed) {
+        return res.status(capGuard.status || 400).json(capGuard.body || { error: "安全校验未通过" });
       }
 
       // 禁用TOTP

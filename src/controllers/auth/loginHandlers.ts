@@ -42,6 +42,7 @@ import {
   savePendingCap2FAToken,
   sendCapStepupEmail,
 } from "../../services/capAccountProtection/capStepupSessionStore";
+import { syncCapAccountLastActiveThrottled } from "../../services/capAccountProtection/capAccountSyncService";
 import {
   clearLoginFailures,
   readLoginBackoffState,
@@ -521,6 +522,7 @@ export async function login(req: Request, res: Response) {
     } as any).catch((e) => {
       logger.warn("[登录] 更新lastLoginIp失败:", e);
     });
+    void syncCapAccountLastActiveThrottled(user);
 
     // 不再写入user.token，仅返回JWT
     const { id, username, email, role, isTranslationEnabled, translationAccessUntil, accountStatus } = user as any;

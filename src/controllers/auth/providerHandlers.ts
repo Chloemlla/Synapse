@@ -19,6 +19,9 @@ import {
   getProviderBindSessionView,
 } from "../../services/auth/providerBindSessionService";
 import { getClientIP } from "../../utils/ipUtils";
+import { reportCapAccountAttempt } from "../../services/capAccountProtection/capAccountClient";
+import { evaluateCapSensitiveChange } from "../../services/capAccountProtection/capSensitiveActionGuard";
+import { readCaptchaChallenge } from "../../services/turnstile/challenge";
 import logger from "../../utils/logger";
 import type { User } from "../../utils/userStorage";
 import {
@@ -75,6 +78,8 @@ export function getAuthProvidersPublicConfig(_req: Request, res: Response) {
 }
 
 export async function googleAuth(req: Request, res: Response) {
+  const { token: capToken, provider: captchaProvider } = readCaptchaChallenge(req.body);
+  const trackCap = captchaProvider === "trycap" && Boolean(capToken);
   try {
     if (!isGoogleAuthEnabled()) {
       return res.status(503).json({ error: "Google 登录未配置" });
@@ -93,8 +98,27 @@ export async function googleAuth(req: Request, res: Response) {
       sessionMetadata: getAuthSessionMetadata(req, { ipAddress: getClientIP(req) }),
     });
 
+    if (trackCap) {
+      let amr: string[] | undefined;
+      try {
+        const parts = idToken.split(".");
+        if (parts.length === 3) {
+          const decoded = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as { amr?: unknown };
+          if (Array.isArray(decoded.amr)) {
+            amr = decoded.amr.filter((item): item is string => typeof item === "string" && item.length > 0);
+          }
+        }
+      } catch {
+        amr = undefined;
+      }
+      void reportCapAccountAttempt({ response: capToken, status: "succeeded", amr });
+    }
+
     return res.json(payload);
   } catch (error) {
+    if (trackCap) {
+      void reportCapAccountAttempt({ response: capToken, status: "failed", reason: "other" });
+    }
     return sendProviderAuthFailure(res, error, {
       fallbackMessage: "Google 登录失败",
       logLabel: "[Google Auth] Login failed",
@@ -214,6 +238,15 @@ export async function googleBind(req: Request, res: Response) {
         error: "登录环境发生变化，请重新建立安全会话",
         code: SECURITY_SESSION_BINDING_CHANGED_CODE,
       });
+    }
+
+    const capGuard = await evaluateCapSensitiveChange({
+      req,
+      user: currentUser,
+      event: "oauth_link",
+    });
+    if (!capGuard.allowed) {
+      return res.status(capGuard.status || 400).json(capGuard.body || { error: "安全校验未通过" });
     }
 
     const profile = await verifyGoogleIdToken(idToken);

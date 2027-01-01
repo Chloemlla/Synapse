@@ -1,4 +1,5 @@
 import type { RouteModule } from "../index";
+import capPanelRoutes from "../capPanelRoutes";
 import dataCollectionRoutes from "../dataCollectionRoutes";
 import ecoEnchantsWebhookRoutes from "../ecoEnchantsWebhookRoutes";
 import healthRoutes from "../healthRoutes";
@@ -69,6 +70,25 @@ export const preParserRouteModules: RouteModule[] = [
       waf: {
         value: true,
         reason: "Webhook signature verification requires raw payload compatibility before WAF normalization.",
+      },
+    },
+  },
+  {
+    name: "cap-panel-routes",
+    path: "/api/cap-panels",
+    router: capPanelRoutes,
+    requiresAuth: false,
+    rateLimited: true,
+    isPublic: true,
+    rateLimitPolicy: {
+      mode: "route",
+      limiters: ["capPanelLimiter"],
+      note: "Cap dashboard panel endpoints verify cap-signature HMAC-SHA256 over the raw request body.",
+    },
+    securityBypass: {
+      waf: {
+        value: true,
+        reason: "Cap panel HMAC signature verification requires raw payload bytes before WAF normalization.",
       },
     },
   },

@@ -17,6 +17,21 @@ import { getUserStorageProvider } from "./userStorageProvider";
 import { isIdentityRetired, normalizeEmailCanonical } from "../services/account/blockedIdentityService";
 import type { User } from "./userStorageTypes";
 import { userValidationService } from "./userValidationService";
+import { syncCapAccountDeleted, syncCapAccountUser } from "../services/capAccountProtection/capAccountSyncService";
+
+const CAP_SYNC_RELEVANT_FIELDS: ReadonlyArray<keyof User> = [
+  "email",
+  "username",
+  "totpEnabled",
+  "passkeyEnabled",
+  "passkeyCredentials",
+  "backupCodes",
+  "role",
+  "accountStatus",
+  "avatarUrl",
+  "riskTier",
+  "authProvider",
+];
 
 const DAILY_LIMIT = 5;
 
@@ -149,7 +164,11 @@ export const userRepository = {
     }
 
     try {
-      return await getUserStorageProvider().createUser(buildNewUser(username, email, password));
+      const created = await getUserStorageProvider().createUser(buildNewUser(username, email, password));
+      if (created) {
+        void syncCapAccountUser(created);
+      }
+      return created;
     } catch (error) {
       // Two concurrent registrations can both pass the check above and race on the
       // DB unique index; surface the same "already exists" semantics instead of a raw E11000.
@@ -288,11 +307,19 @@ export const userRepository = {
   },
 
   async updateUser(userId: string, updates: Partial<User>): Promise<User | null> {
-    return getUserStorageProvider().updateUser(userId, updates);
+    const updated = await getUserStorageProvider().updateUser(userId, updates);
+    if (updated && CAP_SYNC_RELEVANT_FIELDS.some((field) => Object.prototype.hasOwnProperty.call(updates, field))) {
+      void syncCapAccountUser(updated);
+    }
+    return updated;
   },
 
   async deleteUser(userId: string, options: { by?: string; reason?: string } = {}): Promise<boolean> {
-    return getUserStorageProvider().deleteUser(userId, options);
+    const deleted = await getUserStorageProvider().deleteUser(userId, options);
+    if (deleted) {
+      void syncCapAccountDeleted(userId);
+    }
+    return deleted;
   },
 
   /**
@@ -304,7 +331,11 @@ export const userRepository = {
     if (typeof provider.hardDeleteUser !== "function") {
       throw new Error("当前存储后端不支持 hardDeleteUser");
     }
-    return provider.hardDeleteUser(userId);
+    const deleted = await provider.hardDeleteUser(userId);
+    if (deleted) {
+      void syncCapAccountDeleted(userId);
+    }
+    return deleted;
   },
 
   async getRemainingUsage(userId: string): Promise<number> {

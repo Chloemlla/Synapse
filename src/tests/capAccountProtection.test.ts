@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { User } from "../utils/userStorageTypes";
 
@@ -34,6 +35,19 @@ jest.mock("../services/turnstile/risk", () => ({
   recordVerificationOutcome: jest.fn(),
 }));
 
+jest.mock("../services/infra/sharedStateStore", () => ({
+  sharedStateStore: {
+    get: jest.fn(async () => null),
+    set: jest.fn(async () => true),
+    delete: jest.fn(async () => true),
+    claim: jest.fn(async () => true),
+  },
+}));
+
+jest.mock("../services/email/emailSender", () => ({
+  sendEmail: jest.fn(async () => ({ success: true })),
+}));
+
 const {
   buildUserCapAccountPayload,
   reportCapAccountAttempt,
@@ -42,6 +56,16 @@ const {
   verifyCapStepup,
   verifyCapTokenWithAccount,
 } = require("../services/capAccountProtection/capAccountClient") as typeof import("../services/capAccountProtection/capAccountClient");
+const {
+  buildCapSyncAccountRecord,
+  syncCapAccountsBatch,
+} = require("../services/capAccountProtection/capAccountSyncService") as typeof import("../services/capAccountProtection/capAccountSyncService");
+const {
+  verifyCapPanelSignature,
+} = require("../services/capAccountProtection/capPanelSignature") as typeof import("../services/capAccountProtection/capPanelSignature");
+const {
+  evaluateCapSensitiveChange,
+} = require("../services/capAccountProtection/capSensitiveActionGuard") as typeof import("../services/capAccountProtection/capSensitiveActionGuard");
 
 function makeUser(overrides: Partial<User> = {}): User {
   return {
@@ -229,5 +253,133 @@ describe("capAccountClient", () => {
       { secret: "rc-secret", response: "cap-token-3", factor: "totp" },
       expect.any(Object),
     );
+  });
+});
+
+describe("capAccountSyncService", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetCapAccountProtectionConfig.mockResolvedValue({
+      enabled: true,
+      siteKey: "abcdef1234",
+      secretKey: "rc-secret",
+      apiEndpoint: "https://cap.example.com",
+      panelSecret: "",
+    });
+  });
+
+  it("builds sync record without passwords and includes all aliases and https avatar only", () => {
+    const record = buildCapSyncAccountRecord(
+      makeUser({ avatarUrl: "https://cdn.example.com/a.png", riskTier: "watch", authProvider: "google" }),
+    );
+    expect(record).toEqual({
+      id: "user-123",
+      emails: ["alice@example.com"],
+      usernames: ["alice"],
+      phones: [],
+      label: "alice@example.com",
+      name: "alice",
+      avatar: "https://cdn.example.com/a.png",
+      lastActive: "2026-12-31T00:00:00.000Z",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      factors: ["passkey", "totp", "recovery_codes", "email"],
+      traits: {
+        role: "user",
+        status: "active",
+        riskTier: "watch",
+        provider: "google",
+      },
+    });
+    expect(record).not.toHaveProperty("password");
+    expect(record).not.toHaveProperty("passwordHash");
+
+    const httpAvatar = buildCapSyncAccountRecord(makeUser({ avatarUrl: "http://insecure.example.com/a.png" }));
+    expect(httpAvatar.avatar).toBeUndefined();
+  });
+
+  it("sends /accounts/sync batches and surfaces rejected items", async () => {
+    mockAxiosPost.mockResolvedValueOnce({ data: { failed: [{ index: 1, error: "bad_email" }] } });
+    const result = await syncCapAccountsBatch([
+      buildCapSyncAccountRecord(makeUser()),
+      { id: "user-456", deleted: true },
+    ]);
+    expect(result).toEqual({
+      ok: false,
+      synced: 1,
+      failed: [{ index: 1, error: "bad_email" }],
+    });
+    expect(mockAxiosPost).toHaveBeenCalledWith(
+      "https://cap.example.com/abcdef1234/accounts/sync",
+      expect.objectContaining({ secret: "rc-secret" }),
+      expect.any(Object),
+    );
+  });
+});
+
+describe("verifyCapPanelSignature", () => {
+  const secret = "panel-hmac-secret";
+  const body = Buffer.from('{"user":{"id":"u1"}}', "utf8");
+
+  function sign(raw: Buffer, ts: number, key = secret) {
+    const mac = crypto.createHmac("sha256", key).update(`${ts}.${raw.toString("utf8")}`).digest("hex");
+    return `t=${ts},v1=${mac}`;
+  }
+
+  it("accepts a valid fresh signature", () => {
+    const now = 1_800_000_000;
+    expect(verifyCapPanelSignature(body, sign(body, now), secret, now)).toEqual({ ok: true });
+  });
+
+  it("rejects expired, tampered, and missing signatures", () => {
+    const now = 1_800_000_000;
+    expect(verifyCapPanelSignature(body, sign(body, now - 301), secret, now).ok).toBe(false);
+    expect(verifyCapPanelSignature(Buffer.from('{"user":{"id":"u2"}}', "utf8"), sign(body, now), secret, now).ok).toBe(false);
+    expect(verifyCapPanelSignature(body, undefined, secret, now).ok).toBe(false);
+  });
+});
+
+describe("evaluateCapSensitiveChange", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetCapAccountProtectionConfig.mockResolvedValue({
+      enabled: true,
+      siteKey: "abcdef1234",
+      secretKey: "rc-secret",
+      apiEndpoint: "https://cap.example.com",
+      panelSecret: "",
+    });
+  });
+
+  function fakeReq(body: Record<string, unknown>) {
+    return { body, headers: { "user-agent": "jest" }, ip: "203.0.113.1", socket: { remoteAddress: "203.0.113.1" } } as any;
+  }
+
+  it("treats only verdict=allow with proven=true as proven", async () => {
+    mockAxiosPost.mockResolvedValueOnce({ data: { success: true, account: { verdict: "allow" } } });
+    const plainAllow = await evaluateCapSensitiveChange({
+      req: fakeReq({ captchaToken: "tok-123456", captchaProvider: "trycap" }),
+      user: makeUser(),
+      event: "email_change",
+    });
+    expect(plainAllow).toEqual({ allowed: true, proven: false });
+
+    mockAxiosPost.mockResolvedValueOnce({ data: { success: true, account: { verdict: "allow", proven: true } } });
+    const provenAllow = await evaluateCapSensitiveChange({
+      req: fakeReq({ captchaToken: "tok-123456", captchaProvider: "trycap" }),
+      user: makeUser(),
+      event: "email_change",
+    });
+    expect(provenAllow).toEqual({ allowed: true, proven: true });
+  });
+
+  it("denies when Cap returns verdict=deny", async () => {
+    mockAxiosPost.mockResolvedValueOnce({ data: { success: true, account: { verdict: "deny" } } });
+    const denied = await evaluateCapSensitiveChange({
+      req: fakeReq({ captchaToken: "tok-123456", captchaProvider: "trycap" }),
+      user: makeUser(),
+      event: "password_change",
+    });
+    expect(denied.allowed).toBe(false);
+    expect(denied.status).toBe(403);
   });
 });
