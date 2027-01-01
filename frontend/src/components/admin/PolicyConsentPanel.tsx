@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaClipboardCheck, FaExclamationTriangle, FaFileSignature, FaListUl, FaShieldAlt, FaSync } from 'react-icons/fa';
 import { policyConsentApi, type PolicyConsentOverviewResponse } from '@/api/policyConsents';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { InfoBadge, InfoQueryHero, InfoQueryShell, studioPrimaryButtonClassName } from '@/components/studioTheme';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';

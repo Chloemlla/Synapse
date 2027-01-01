@@ -8,7 +8,7 @@ import {
 } from '@/api/accountRisk';
 import { InfoBadge, InfoPanel, studioSecondaryButtonClassName } from '@/components/studioTheme';
 import { StudioErrorState, StudioLoadingState, StudioModal } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { isSuperAdmin } from '@/utils/rbac';

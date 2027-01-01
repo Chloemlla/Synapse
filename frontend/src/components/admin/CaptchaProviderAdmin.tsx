@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FaCheckCircle, FaCloudUploadAlt, FaExclamationTriangle, FaLock, FaSync } from 'react-icons/fa';
 import { StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { useConfirm } from '@/components/confirm/ConfirmDialogProvider';
 import {
   studioPanelClassName,

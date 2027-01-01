@@ -16,7 +16,7 @@ import {
   type ReuseResponse,
   type TokenGenerationRow,
 } from '@/api/mobileTokenLineage';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import {
   InfoBadge,
   InfoMetricCard,

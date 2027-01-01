@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { crashReportsApi, type CrashGroup, type FullCrashReport } from '@/api/crashReports';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import CrashGroupDetailView from './crash-reports/CrashGroupDetailView';
 import CrashGroupListView from './crash-reports/CrashGroupListView';

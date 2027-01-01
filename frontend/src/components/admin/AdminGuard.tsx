@@ -10,14 +10,14 @@ import {
   resetAdminVerifyCache,
   VERIFY_TTL_MS,
 } from '@/utils/adminVerifyCache';
-import { SimpleLoadingSpinner } from '@/components/LoadingSpinner';
+import { SimpleLoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { InfoPanel, InfoPrimaryButton, InfoQueryShell } from '@/components/studioTheme';
 import { useSecuritySession } from '@/hooks/useSecuritySession';
 import { useLocation } from 'react-router-dom';
 import { getAdminNavGroups } from '@/navigation/navConfig';
 import { resolveActiveAdminItem } from '@/navigation/adminNavIndex';
 import { SecurityGate } from './SecurityGate';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { FaShieldAlt, FaExclamationCircle } from 'react-icons/fa';
 
 type AdminGuardProps = {

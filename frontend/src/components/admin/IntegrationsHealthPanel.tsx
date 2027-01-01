@@ -24,7 +24,7 @@ import {
   type SuppressionReason,
   type WebhookHealthResponse,
 } from '@/api/integrations';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { useConfirm } from '@/components/confirm/ConfirmDialogProvider';
 import { InfoBadge, InfoMetricCard, InfoPanel, InfoQueryHero, InfoQueryShell, InfoSectionTitle, studioDangerButtonClassName, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '@/components/studioTheme';
 import { StudioEmptyState, StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';

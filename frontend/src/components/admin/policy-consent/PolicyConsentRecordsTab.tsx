@@ -7,7 +7,7 @@ import {
   type PolicyConsentSource,
   type PolicyConsentState,
 } from '@/api/policyConsents';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { InfoPanel, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '@/components/studioTheme';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { cn } from '@/lib/utils';

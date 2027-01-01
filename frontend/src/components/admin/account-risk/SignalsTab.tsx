@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FaSearch, FaUserTag } from 'react-icons/fa';
 import { accountRiskApi, type AccountRiskSignalRow } from '@/api/accountRisk';
 import { InfoBadge, InfoPanel } from '@/components/studioTheme';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { formatCount, formatRelativeTime, formatTime } from '../ip-risk-log/format';

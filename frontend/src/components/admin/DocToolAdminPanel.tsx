@@ -26,8 +26,8 @@ import {
   studioSecondaryButtonClassName,
 } from '@/components/studioTheme';
 import { StudioEmptyState, StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
-import EstablishSecuritySession from '@/components/EstablishSecuritySession';
+import { useNotification } from '@/components/shared/Notification';
+import EstablishSecuritySession from '@/components/auth/EstablishSecuritySession';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { formatCount, formatRelativeTime, formatTime } from './ip-risk-log/format';

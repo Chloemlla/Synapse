@@ -19,8 +19,8 @@ import {
 } from '@/api/adminScope';
 import { invalidateAdminScopeCache } from '@/hooks/useAdminScope';
 import { useAuth } from '@/hooks/useAuth';
-import { useNotification } from '@/components/Notification';
-import ConfirmModal from '@/components/ConfirmModal';
+import { useNotification } from '@/components/shared/Notification';
+import ConfirmModal from '@/components/modals/ConfirmModal';
 import { isSuperAdmin } from '@/utils/rbac';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import {

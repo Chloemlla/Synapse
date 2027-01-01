@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaGavel, FaSearch } from 'react-icons/fa';
 import { accountRiskApi, type AccountRiskActionRow } from '@/api/accountRisk';
 import { InfoBadge, InfoPanel } from '@/components/studioTheme';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { formatCount, formatRelativeTime, formatTime } from '../ip-risk-log/format';
 import { ACTION_OPTIONS, actionLabel, tierConfig } from './format';

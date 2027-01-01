@@ -19,7 +19,7 @@ import {
   type PageAccessSitePage,
 } from '@/api/pageAccess';
 import { invalidatePageAccessCache } from '@/hooks/usePageAccess';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import {
   InfoBadge,

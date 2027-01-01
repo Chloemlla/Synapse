@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaCheck, FaChevronDown, FaChevronUp, FaCopy, FaDownload } from 'react-icons/fa';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/utils/cn';
 import {
   studioPillClassName,

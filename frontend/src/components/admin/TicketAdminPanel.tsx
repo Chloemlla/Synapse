@@ -13,7 +13,7 @@ import { ticketApi, type ITicketSummary, type TicketStats } from '@/api/ticketAp
 import { ticketInsightsApi, type TicketInsightsResponse } from '@/api/ticketInsights';
 import { InfoBadge, InfoMetricCard, InfoPanel, studioSecondaryButtonClassName } from '@/components/studioTheme';
 import { StudioEmptyState, StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { useAuth } from '@/hooks/useAuth';
 import { isSuperAdmin } from '@/utils/rbac';
 import { cn } from '@/lib/utils';

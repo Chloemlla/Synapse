@@ -12,7 +12,7 @@ import {
 import { api } from '@/api/api';
 import { useAuth } from '@/hooks/useAuth';
 import { isSuperAdmin } from '@/utils/rbac';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import {
   InfoBadge,
   InfoMetricCard,

@@ -19,8 +19,8 @@ import {
   type LegalHoldRow,
   type LegalHoldScope,
 } from '@/api/legalHold';
-import EstablishSecuritySession from '@/components/EstablishSecuritySession';
-import { useNotification } from '@/components/Notification';
+import EstablishSecuritySession from '@/components/auth/EstablishSecuritySession';
+import { useNotification } from '@/components/shared/Notification';
 import {
   InfoBadge,
   InfoMetricCard,

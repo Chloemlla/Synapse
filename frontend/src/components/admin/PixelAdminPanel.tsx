@@ -31,7 +31,7 @@ import {
 } from "@/api/pixelAdmin";
 import { api } from "@/api/api";
 import { useAuth } from "@/hooks/useAuth";
-import { useNotification } from "@/components/Notification";
+import { useNotification } from "@/components/shared/Notification";
 import { InfoBadge, InfoMetricCard, InfoPanel, InfoQueryHero, InfoQueryShell } from "@/components/studioTheme";
 import { useConfirm } from "@/components/confirm/ConfirmDialogProvider";
 import { cn } from "@/lib/utils";

@@ -32,7 +32,7 @@ import {
   studioSecondaryButtonClassName,
 } from '@/components/studioTheme';
 import { StudioEmptyState, StudioErrorNote, StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';

@@ -8,7 +8,7 @@ import {
   studioTextareaClassName,
 } from '@/components/studioTheme';
 import { StudioErrorNote, StudioModal } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { ACTION_LABELS, tierConfig } from './format';

@@ -20,7 +20,7 @@ import {
   studioPrimaryButtonClassName,
 } from '@/components/studioTheme';
 import { StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { AUTO_REFRESH_OPTIONS, formatCount, formatRelativeTime } from './ip-risk-log/format';

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FaChevronDown, FaChevronRight, FaInfoCircle, FaSync } from 'react-icons/fa';
 import type { IpRiskDecision } from '@/api/ipRiskLogs';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { CopyIconButton } from '@/components/admin/crash-reports/ui';
 import { InfoBadge, InfoPanel, studioSecondaryButtonClassName } from '@/components/studioTheme';

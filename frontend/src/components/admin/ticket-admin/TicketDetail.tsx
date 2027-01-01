@@ -3,7 +3,7 @@ import { FiArrowLeft, FiLock, FiRefreshCw, FiSend, FiStar } from 'react-icons/fi
 import { ticketApi, type ITicket } from '@/api/ticketApi';
 import { InfoBadge, studioFieldClassName, studioSecondaryButtonClassName, studioPrimaryButtonClassName } from '@/components/studioTheme';
 import { StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { useAuth } from '@/hooks/useAuth';

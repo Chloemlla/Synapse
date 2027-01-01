@@ -13,7 +13,7 @@ import {
   studioSecondaryButtonClassName,
 } from '@/components/studioTheme';
 import { StudioErrorNote, StudioErrorState, StudioLoadingState } from '@/components/studioFeedback';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { cn } from '@/lib/utils';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { formatTime } from '../ip-risk-log/format';

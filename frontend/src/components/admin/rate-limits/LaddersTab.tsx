@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaLayerGroup } from 'react-icons/fa';
 import { rateLimitsApi, type LadderRow } from '@/api/rateLimits';
 import { InfoBadge, InfoPanel } from '@/components/studioTheme';
-import { useNotification } from '@/components/Notification';
+import { useNotification } from '@/components/shared/Notification';
 import { getBackendErrorMessage } from '@/utils/backendError';
 import { formatCount, formatRelativeTime, formatTime } from '../ip-risk-log/format';
 import { LADDER_STATE_OPTIONS } from './format';
