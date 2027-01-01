@@ -4,7 +4,7 @@ import {
   requireFeatureConsent,
   requireFeatureConsentForAuthenticatedUser,
 } from "../middleware/featureConsent";
-import { ShortUrlController } from "../controllers/shortUrlController";
+import { ShortUrlController } from "../controllers/integrations/shortUrlController";
 import { apiKeyAuth } from "../middleware/apiKeyAuth";
 import { auditLog } from "../middleware/auditLog";
 import { adminAuthMiddleware, authenticateSuperAdmin, authMiddlewareV2 as authMiddleware } from "../middleware/auth";

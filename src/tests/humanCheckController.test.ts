@@ -22,7 +22,7 @@ jest.mock("../services/smartHumanCheckService", () => ({
   }),
 }));
 
-import { SmartHumanCheckController } from "../controllers/humanCheckController";
+import { SmartHumanCheckController } from "../controllers/ip/humanCheckController";
 
 describe("SmartHumanCheckController", () => {
   let app: express.Application;

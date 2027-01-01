@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Request, Response } from "express";
-import { LinuxDoAuthController } from "../controllers/linuxDoAuthController";
+import { LinuxDoAuthController } from "../controllers/auth/linuxDoAuthController";
 import {
   completeLinuxDoAuthorization,
   getLinuxDoConfigSummary,

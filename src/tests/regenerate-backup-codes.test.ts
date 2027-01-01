@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { TOTPController } from "../controllers/totpController";
+import { TOTPController } from "../controllers/auth/totpController";
 import { TOTPService } from "../services/totpService";
 
 // Mock Express Request and Response

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { ipLocationLimiter, ipQueryLimiter, ipReportLimiter } from "../middleware/routeLimiters";
-import { IpInfoController } from "../controllers/ipInfoController";
+import { IpInfoController } from "../controllers/ip/ipInfoController";
 
 const router = Router();
 

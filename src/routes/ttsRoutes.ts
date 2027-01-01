@@ -1,7 +1,7 @@
 import express from "express";
 import { requireAdminScope } from "../middleware/adminScope";
-import { TtsController } from "../controllers/ttsController";
-import { ttsProviderController } from "../controllers/ttsProviderController";
+import { TtsController } from "../controllers/tts/ttsController";
+import { ttsProviderController } from "../controllers/tts/ttsProviderController";
 import { apiKeyAuth } from "../middleware/apiKeyAuth";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";

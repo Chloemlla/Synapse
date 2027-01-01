@@ -14,7 +14,7 @@ import {
   importCDKs,
   redeemCDK,
   updateCDK,
-} from "../controllers/cdkController";
+} from "../controllers/store/cdkController";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";

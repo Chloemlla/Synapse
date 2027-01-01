@@ -1,5 +1,5 @@
 import express from "express";
-import { RateLimitAdminController } from "../../controllers/rateLimitAdminController";
+import { RateLimitAdminController } from "../../controllers/admin/rateLimitAdminController";
 
 /**
  * 限流、配额与资源闸门只读面板（页面 `/admin/rate-limits`）。

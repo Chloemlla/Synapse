@@ -1,5 +1,5 @@
 import express from "express";
-import { DeepLXController } from "../controllers/deeplxController";
+import { DeepLXController } from "../controllers/integrations/deeplxController";
 
 const router = express.Router();
 

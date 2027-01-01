@@ -1,7 +1,7 @@
 import express from "express";
 import { requireAdminScope } from "../middleware/adminScope";
 import multer from "multer";
-import { fbiWantedController } from "../controllers/fbiWantedController";
+import { fbiWantedController } from "../controllers/integrations/fbiWantedController";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { describe, expect, it, afterEach } from "@jest/globals";
-import { OAuthController } from "../controllers/oauthController";
+import { OAuthController } from "../controllers/auth/oauthController";
 
 const originalBaseUrl = process.env.BASE_URL;
 const originalFrontendUrl = process.env.FRONTEND_URL;

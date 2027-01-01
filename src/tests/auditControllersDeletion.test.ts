@@ -1,4 +1,4 @@
-import { fbiWantedController } from "../controllers/fbiWantedController";
+import { fbiWantedController } from "../controllers/integrations/fbiWantedController";
 import FBIWantedModel from "../models/fbiWantedModel";
 
 jest.mock("../models/fbiWantedModel", () => ({ __esModule: true, default: { deleteMany: jest.fn() } }));

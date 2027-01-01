@@ -1,5 +1,5 @@
 import express from "express";
-import { lotteryController } from "../controllers/lotteryController";
+import { lotteryController } from "../controllers/store/lotteryController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { createLimiter } from "../middleware/routeLimiters";
 

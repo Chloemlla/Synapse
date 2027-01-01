@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import express from "express";
 import { Router } from "express";
-import { EcoEnchantsController } from "../controllers/ecoEnchantsController";
+import { EcoEnchantsController } from "../controllers/integrations/ecoEnchantsController";
 import { createLimiter } from "../middleware/routeLimiters";
 
 const router = Router();

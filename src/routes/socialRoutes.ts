@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { SocialController } from "../controllers/socialController";
+import { SocialController } from "../controllers/integrations/socialController";
 import { apiKeyAuth } from "../middleware/apiKeyAuth";
 
 const router = Router();

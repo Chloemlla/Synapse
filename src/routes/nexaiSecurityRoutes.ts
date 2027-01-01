@@ -8,7 +8,7 @@ import {
   getSecurityStatus,
   reportSecurityEvent,
   trackDeviceManually,
-} from "../controllers/nexaiSecurityController";
+} from "../controllers/nexai/nexaiSecurityController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { nexaiAuthOptional, nexaiAuthRequired } from "../middleware/nexaiAuth";
 import { createLimiter } from "../middleware/routeLimiters";

@@ -33,7 +33,7 @@ jest.mock("../models/authSessionModel", () => ({
   AuthSessionModel: { find: mockSessionFind },
 }));
 
-import { MobileTokenAdminController } from "../controllers/mobileTokenAdminController";
+import { MobileTokenAdminController } from "../controllers/admin/mobileTokenAdminController";
 import { LINEAGE_MAX_GENERATIONS } from "../services/mobileTokenLineageAlertService";
 
 type Chain = Record<string, jest.Mock>;

@@ -8,12 +8,12 @@ import {
   getPolicyStats,
   recordPolicyConsent,
   revokePolicyConsent,
-} from "../controllers/policyController";
+} from "../controllers/policy/policyController";
 import {
   getPolicyConsentHistory,
   getPolicyStatus,
   verifyPolicyConsent,
-} from "../controllers/policyStatusController";
+} from "../controllers/policy/policyStatusController";
 import { adminOnly } from "../middleware/adminOnly";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateSuperAdmin } from "../middleware/auth";

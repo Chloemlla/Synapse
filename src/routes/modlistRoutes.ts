@@ -7,7 +7,7 @@ import {
   getModList,
   getModListJson,
   updateMod,
-} from "../controllers/modlistController";
+} from "../controllers/integrations/modlistController";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateToken } from "../middleware/authenticateToken";

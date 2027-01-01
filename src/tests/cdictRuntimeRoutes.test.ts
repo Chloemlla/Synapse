@@ -9,8 +9,8 @@ jest.mock("../middleware/auditLog", () => {
 });
 jest.mock("../services/adminScopeConfigService", () => ({ getPagesForUser: (...args: unknown[]) => mockPages(...args) }));
 jest.mock("../controllers/adminController", () => ({ adminController: new Proxy({}, { get: () => jest.fn() }) }));
-jest.mock("../controllers/cdictDonationController", () => ({ CDictDonationController: new Proxy({}, { get: () => jest.fn() }) }));
-jest.mock("../controllers/ttsProviderController", () => ({ ttsProviderController: new Proxy({}, { get: () => jest.fn() }) }));
+jest.mock("../controllers/cdict/cdictDonationController", () => ({ CDictDonationController: new Proxy({}, { get: () => jest.fn() }) }));
+jest.mock("../controllers/tts/ttsProviderController", () => ({ ttsProviderController: new Proxy({}, { get: () => jest.fn() }) }));
 jest.mock("../services/profileUpdateVerificationService", () => ({
   clearProfileVerificationSessions: jest.fn(),
   validateProfileVerificationSession: (userId: string, token: string) => token === "valid-test-session"

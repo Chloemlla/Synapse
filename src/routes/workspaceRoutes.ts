@@ -6,7 +6,7 @@
  */
 
 import express from "express";
-import { WorkspaceController } from "../controllers/workspaceController";
+import { WorkspaceController } from "../controllers/integrations/workspaceController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { createLimiter } from "../middleware/rateLimiter";
 

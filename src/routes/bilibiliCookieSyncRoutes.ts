@@ -13,7 +13,7 @@ import {
   listCookieSyncDevices,
   revokeCookieSyncDevice,
   uploadCookieVault,
-} from "../controllers/bilibiliCookieSyncController";
+} from "../controllers/bilibili/bilibiliCookieSyncController";
 
 /**
  * 跨设备 B 站登录态同步（`/api/bilibili-cookie-sync`）。

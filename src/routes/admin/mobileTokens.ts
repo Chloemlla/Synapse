@@ -1,5 +1,5 @@
 import express from "express";
-import { MobileTokenAdminController } from "../../controllers/mobileTokenAdminController";
+import { MobileTokenAdminController } from "../../controllers/admin/mobileTokenAdminController";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 
 /**

@@ -46,7 +46,7 @@ jest.mock("../services/nexaiSecurityService", () => ({
   trackDevice: jest.fn(),
 }));
 
-import { getDeviceList, getSecurityEvents } from "../controllers/nexaiSecurityController";
+import { getDeviceList, getSecurityEvents } from "../controllers/nexai/nexaiSecurityController";
 
 function chain(result: unknown) {
   const handle: Record<string, jest.Mock> = {

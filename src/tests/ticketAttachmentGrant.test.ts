@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { normalizeTicketAttachmentGrantedUserIds } from "../services/runtimeConfigService";
-import { resolveAttachmentUploadPermission } from "../controllers/ticketController";
+import { resolveAttachmentUploadPermission } from "../controllers/ticket/ticketController";
 
 /**
  * 工单附件「单独授权」。

@@ -83,7 +83,7 @@ jest.mock("../tts/tts.storage", () => ({
 const mockGetQueue = jest.fn();
 jest.mock("../tts/tts.queueRegistry", () => ({ getRegisteredTtsQueue: () => mockGetQueue() }));
 
-import { RateLimitAdminController } from "../controllers/rateLimitAdminController";
+import { RateLimitAdminController } from "../controllers/admin/rateLimitAdminController";
 
 function queryChain(result: unknown) {
   const handle: Record<string, jest.Mock> = {};

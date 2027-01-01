@@ -1,6 +1,6 @@
 import express from "express";
-import { CDictController } from "../controllers/cdictController";
-import { CDictDonationController } from "../controllers/cdictDonationController";
+import { CDictController } from "../controllers/cdict/cdictController";
+import { CDictDonationController } from "../controllers/cdict/cdictDonationController";
 import { cdictDonationClaimLimiter } from "../middleware/routeLimiters";
 
 const router = express.Router();

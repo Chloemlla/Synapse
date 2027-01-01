@@ -12,7 +12,7 @@ jest.mock("../services/emailService", () => ({
 jest.mock("../services/emailSuppressionService", () => ({ addSuppression: jest.fn(), verifyUnsubscribeToken: jest.fn() }));
 jest.mock("../utils/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
 
-import { EmailController } from "../controllers/emailController";
+import { EmailController } from "../controllers/email/emailController";
 import { EmailService, consumeEmailQuota, refundEmailQuota, settleEmailQuota } from "../services/emailService";
 
 const reservation = { id: "reservation", ledgerId: "ledger", userId: "admin", count: 2, resetAt: "2026-10-08T00:00:00Z" };

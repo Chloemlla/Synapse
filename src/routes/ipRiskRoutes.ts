@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { ipProbeLimiter, ipRiskLimiter } from "../middleware/routeLimiters";
-import { IpRiskController } from "../controllers/ipRiskController";
+import { IpRiskController } from "../controllers/ip/ipRiskController";
 
 const router = Router();
 

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAdminScope } from "../middleware/adminScope";
-import { OAuthController } from "../controllers/oauthController";
+import { OAuthController } from "../controllers/auth/oauthController";
 import { auditLog } from "../middleware/auditLog";
 import { adminAuthMiddleware, authMiddlewareV2 as authMiddleware } from "../middleware/auth";
 import { oauthTokenAuth } from "../middleware/oauthTokenAuth";

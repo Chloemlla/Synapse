@@ -1,8 +1,8 @@
 import express from "express";
 import { adminController } from "../../controllers/adminController";
-import { CDictDonationController } from "../../controllers/cdictDonationController";
-import { cdictUpstreamConfigController } from "../../controllers/cdictUpstreamConfigController";
-import { ttsProviderController } from "../../controllers/ttsProviderController";
+import { CDictDonationController } from "../../controllers/cdict/cdictDonationController";
+import { cdictUpstreamConfigController } from "../../controllers/cdict/cdictUpstreamConfigController";
+import { ttsProviderController } from "../../controllers/tts/ttsProviderController";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
 import { requireAllowedOriginForWrites } from "../../middleware/corsMiddleware";

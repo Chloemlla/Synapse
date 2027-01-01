@@ -1,7 +1,7 @@
 import express from "express";
 import { createLimiter } from "../middleware/rateLimiter";
 import { authenticateToken } from "../middleware/authenticateToken";
-import { createStepUpGrantHandler, discardStepUpGrantHandler } from "../controllers/stepUpController";
+import { createStepUpGrantHandler, discardStepUpGrantHandler } from "../controllers/auth/stepUpController";
 
 /**
  * 逐步验证（step-up）票据端点 —— RC-46。

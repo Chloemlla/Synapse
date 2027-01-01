@@ -59,7 +59,7 @@ jest.mock("../models/bilibiliAccountBindingModel", () => ({
 const reportService = require("../services/bilibiliCookieReportService") as typeof import("../services/bilibiliCookieReportService");
 const accountService = require("../services/bilibiliAccountService") as typeof import("../services/bilibiliAccountService");
 const syncService = require("../services/bilibiliSyncService") as typeof import("../services/bilibiliSyncService");
-const controller = require("../controllers/bilibiliCookieReportController") as typeof import("../controllers/bilibiliCookieReportController");
+const controller = require("../controllers/bilibili/bilibiliCookieReportController") as typeof import("../controllers/bilibili/bilibiliCookieReportController");
 
 const DEVICE_ID = "Zm9vYmFyYmF6cXV1eGNvcmcd";
 const PLAINTEXT_COOKIE = "SESSDATA=abc123; bili_jct=def456; DedeUserID=12345";

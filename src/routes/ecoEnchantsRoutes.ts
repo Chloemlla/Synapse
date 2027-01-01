@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import { config } from "../config/config";
-import { EcoEnchantsController } from "../controllers/ecoEnchantsController";
+import { EcoEnchantsController } from "../controllers/integrations/ecoEnchantsController";
 import { isSuperAdmin } from "../middleware/auth";
 import { createLimiter } from "../middleware/routeLimiters";
 import {

@@ -1,5 +1,5 @@
 import express from "express";
-import { DeepLXController } from "../controllers/deeplxController";
+import { DeepLXController } from "../controllers/integrations/deeplxController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { requireFeatureConsent } from "../middleware/featureConsent";
 import { translationAccessMiddleware } from "../middleware/translationAccessMiddleware";

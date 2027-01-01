@@ -2,7 +2,7 @@ import express from "express";
 import { requireAdminScope } from "../middleware/adminScope";
 import mongoose from "mongoose";
 import multer from "multer";
-import { IPFSController } from "../controllers/ipfsController";
+import { IPFSController } from "../controllers/media/ipfsController";
 import { apiKeyAuth } from "../middleware/apiKeyAuth";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";

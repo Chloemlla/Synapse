@@ -1,5 +1,5 @@
 import express from "express";
-import { imageDataController } from "../controllers/imageDataController";
+import { imageDataController } from "../controllers/media/imageDataController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { requireFeatureConsent } from "../middleware/featureConsent";
 import { createLimiter } from "../middleware/routeLimiters";

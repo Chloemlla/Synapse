@@ -1,5 +1,5 @@
 import express from "express";
-import { WebhookController } from "../controllers/webhookController";
+import { WebhookController } from "../controllers/integrations/webhookController";
 import { createLimiter } from "../middleware/rateLimiter";
 
 const router = express.Router();

@@ -1,5 +1,5 @@
 import express from "express";
-import { IpRiskLogController } from "../../controllers/ipRiskLogController";
+import { IpRiskLogController } from "../../controllers/ip/ipRiskLogController";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 
 /**

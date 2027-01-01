@@ -4,7 +4,7 @@ import {
   deleteBilibiliCookieReport,
   listReports as listBilibiliCookieReports,
   listAccountBindings as listBilibiliAccountBindings,
-} from "../../controllers/bilibiliCookieReportController";
+} from "../../controllers/bilibili/bilibiliCookieReportController";
 import { authMiddlewareV2 as authMiddleware, isAdminRole } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
 import { isAdminUserSelfServicePath, requireAdminScope } from "../../middleware/adminScope";

@@ -85,7 +85,7 @@ describe("RC-32 敏感操作的安全会话清单", () => {
     { label: "管理端系统页（明文导出）", file: "src/routes/admin/system.ts", guard: "hasValidSecuritySession" },
     { label: "用户资料验证建立会话", file: "src/routes/admin/profile.ts", guard: "createProfileVerificationSession" },
     { label: "身份绑定", file: "src/routes/admin/profile.identity.ts", guard: "hasValidSecuritySession" },
-    { label: "TOTP 关闭/重生成", file: "src/controllers/totpController.ts", guard: "hasValidSecuritySession" },
+    { label: "TOTP 关闭/重生成", file: "src/controllers/auth/totpController.ts", guard: "hasValidSecuritySession" },
     { label: "超管危险动作", file: "src/controllers/adminController.ts", guard: "hasValidSecuritySession" },
     // 2026-10-17 补齐的三类写端点：主密钥派生/查看、环境变量变更、密钥轮换。
     { label: "主密钥派生/查看（路由层统一守卫）", file: "src/routes/admin/config.ts", guard: "requireSecuritySession" },
@@ -136,7 +136,7 @@ describe("RC-41 安全会话的环境绑定覆盖", () => {
     { file: "src/routes/admin/pixelRoutes.ts", marker: "assertSecuritySessionBinding" },
     // adminController 的敏感端点在路由层统一挂 requireSecuritySession（其内部执行绑定判定）。
     { file: "src/routes/admin/config.ts", marker: "requireSecuritySession" },
-    { file: "src/controllers/totpController.ts", marker: "assertSecuritySessionBinding" },
+    { file: "src/controllers/auth/totpController.ts", marker: "assertSecuritySessionBinding" },
     { file: "src/controllers/auth/providerHandlers.ts", marker: "assertSecuritySessionBinding" },
   ];
 

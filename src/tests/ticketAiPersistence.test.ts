@@ -19,7 +19,7 @@ jest.mock("../services/wsService", () => ({
   },
 }));
 
-import { generateAiTicketResponse } from "../controllers/ticketController";
+import { generateAiTicketResponse } from "../controllers/ticket/ticketController";
 import { TicketModel } from "../models/ticketModel";
 import { libreChatService } from "../services/libreChatService";
 import type { ChatFailureDiagnostics } from "../services/librechat/types";

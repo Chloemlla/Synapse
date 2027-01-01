@@ -77,7 +77,7 @@ jest.mock("../models/accountIpSignalModel", () => ({
   },
 }));
 
-import { AccountRiskAdminController } from "../controllers/accountRiskAdminController";
+import { AccountRiskAdminController } from "../controllers/admin/accountRiskAdminController";
 
 function queryChain(result: unknown) {
   const handle: Record<string, jest.Mock> = {};

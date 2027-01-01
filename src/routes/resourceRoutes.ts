@@ -10,7 +10,7 @@ import {
   getAdminResources,
   initializeTestResources,
   updateResource,
-} from "../controllers/resourceController";
+} from "../controllers/store/resourceController";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";

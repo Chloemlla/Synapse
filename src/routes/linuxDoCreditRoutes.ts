@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { LinuxDoCreditController } from "../controllers/linuxDoCreditController";
+import { LinuxDoCreditController } from "../controllers/integrations/linuxDoCreditController";
 import { authMiddlewareV2 as authMiddleware } from "../middleware/auth";
 import { createLimiter } from "../middleware/routeLimiters";
 

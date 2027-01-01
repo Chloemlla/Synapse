@@ -35,7 +35,7 @@ jest.mock("../services/lotteryService", () => ({
   },
 }));
 
-import { lotteryController } from "../controllers/lotteryController";
+import { lotteryController } from "../controllers/store/lotteryController";
 
 interface FakeRes {
   statusCode: number;

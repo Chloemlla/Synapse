@@ -1,5 +1,5 @@
 import express from "express";
-import { AccountRiskAdminController } from "../../controllers/accountRiskAdminController";
+import { AccountRiskAdminController } from "../../controllers/admin/accountRiskAdminController";
 
 /**
  * 账户风险与自动化信号只读面板（页面 `/admin/account-risk`）。

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { TOTPController } from "../controllers/totpController";
+import { TOTPController } from "../controllers/auth/totpController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { totpLimiter } from "../middleware/routeLimiters";
 import { requireTwoFactorConfigSession } from "../utils/securitySession";

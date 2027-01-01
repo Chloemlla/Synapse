@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { MediaController } from "../controllers/mediaController";
+import { MediaController } from "../controllers/media/mediaController";
 import { apiKeyAuth } from "../middleware/apiKeyAuth";
 
 const router = Router();

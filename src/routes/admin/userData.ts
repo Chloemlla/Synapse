@@ -1,5 +1,5 @@
 import express from "express";
-import { adminUserDataController } from "../../controllers/adminUserDataController";
+import { adminUserDataController } from "../../controllers/admin/adminUserDataController";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
 import { requireSecuritySession } from "../../utils/securitySession";

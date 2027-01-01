@@ -1,7 +1,7 @@
 import express, { type Request } from "express";
 import { AuthController } from "../controllers/authController";
-import { LinuxDoAuthController } from "../controllers/linuxDoAuthController";
-import { MobileLoginController } from "../controllers/mobileLoginController";
+import { LinuxDoAuthController } from "../controllers/auth/linuxDoAuthController";
+import { MobileLoginController } from "../controllers/auth/mobileLoginController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { validateAuthInput } from "../middleware/authValidation";
 import { createLimiter, loginLimiter, registerLimiter } from "../middleware/routeLimiters";

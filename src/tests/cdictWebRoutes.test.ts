@@ -1,6 +1,6 @@
 import express, { type Express, type Request, type Response } from "express";
 import { EventEmitter } from "node:events";
-import { CDictController } from "../controllers/cdictController";
+import { CDictController } from "../controllers/cdict/cdictController";
 import { CDictSpeechError } from "../services/cdictSpeechDiagnostics";
 import * as microsoft from "../services/cdictMicrosoftSpeechService";
 import logger from "../utils/logger";

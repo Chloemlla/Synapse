@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAdminScope } from "../middleware/adminScope";
-import { GitHubBillingController } from "../controllers/githubBillingController";
+import { GitHubBillingController } from "../controllers/integrations/githubBillingController";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";

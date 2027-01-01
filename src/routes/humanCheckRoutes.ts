@@ -1,6 +1,6 @@
 import express from "express";
 import { requireAdminScope } from "../middleware/adminScope";
-import { SmartHumanCheckController } from "../controllers/humanCheckController";
+import { SmartHumanCheckController } from "../controllers/ip/humanCheckController";
 import adminOnly from "../middleware/adminOnly";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateSuperAdmin } from "../middleware/auth";

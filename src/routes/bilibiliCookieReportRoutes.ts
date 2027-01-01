@@ -1,5 +1,5 @@
 import express from "express";
-import { reportCookie } from "../controllers/bilibiliCookieReportController";
+import { reportCookie } from "../controllers/bilibili/bilibiliCookieReportController";
 import { bilibiliReportLimiter } from "../middleware/routeLimiters";
 
 /**

@@ -13,7 +13,7 @@ import { sanitizeAnnouncementForOutput } from "../../utils/announcementHtml";
 import logger from "../../utils/logger";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
 import { UserStorage } from "../../utils/userStorage";
-import { isValidUserId, VALID_ANNOUNCEMENT_FORMATS } from "../adminUserListHelpers";
+import { isValidUserId, VALID_ANNOUNCEMENT_FORMATS } from "./adminUserListHelpers";
 
 // 自动初始化公告集合（仅 mongo）
 async function ensureMongoAnnouncementCollection() {

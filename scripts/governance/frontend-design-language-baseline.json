@@ -1,13 +1,13 @@
 {
-  "palette-forbidden-hue": 1,
+  "palette-forbidden-hue": 0,
   "arbitrary-color-value": 0,
   "non-slate-neutral": 0,
-  "semantic-color-drift": 19,
+  "semantic-color-drift": 0,
   "saturated-gradient": 0,
-  "second-ui-kit-token": 18,
+  "second-ui-kit-token": 0,
   "legacy-palette-name": 0,
-  "second-brand-color-literal": 1,
+  "second-brand-color-literal": 0,
   "independent-visual-overlay": 0,
-  "off-scale-radius": 47,
+  "off-scale-radius": 20,
   "mislocated-studio-primitive": 0
 }

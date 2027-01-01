@@ -1,7 +1,7 @@
 import express from "express";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import multer from "multer";
-import { ticketController } from "../controllers/ticketController";
+import { ticketController } from "../controllers/ticket/ticketController";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateSuperAdmin, isAdminRole } from "../middleware/auth";
 import { requireAdminScope } from "../middleware/adminScope";

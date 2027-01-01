@@ -5,7 +5,7 @@ import ecoEnchants from "../routes/ecoEnchantsRoutes";
 import { config } from "../config/config";
 import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/authSessionService";
 
-jest.mock("../controllers/ecoEnchantsController", () => ({ EcoEnchantsController: new Proxy({}, {
+jest.mock("../controllers/integrations/ecoEnchantsController", () => ({ EcoEnchantsController: new Proxy({}, {
   get: () => (_req: any, res: any) => res.json({ success: true }),
 }) }));
 jest.mock("../services/ecoEnchantsService", () => ({ ECO_ENCHANTS_PRODUCT_ID: "eco", verifyEcoEnchantsDownloadToken: jest.fn() }));

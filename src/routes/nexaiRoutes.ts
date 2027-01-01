@@ -5,10 +5,10 @@
 // 端点的 OpenAPI 注释在 `src/routes/openapi/nexaiRoutes.*.openapi.ts`（同一 swagger-jsdoc glob：`src/routes/**/*.ts`）。
 import express from "express";
 import { ArtifactController } from "../controllers/artifactController";
-import { NexaiAuthController } from "../controllers/nexaiAuthController";
-import { NexaiReleaseController } from "../controllers/nexaiReleaseController";
-import { NexaiSyncController } from "../controllers/nexaiSyncController";
-import { NexaiSyncV2Controller } from "../controllers/nexaiSyncV2Controller";
+import { NexaiAuthController } from "../controllers/nexai/nexaiAuthController";
+import { NexaiReleaseController } from "../controllers/nexai/nexaiReleaseController";
+import { NexaiSyncController } from "../controllers/nexai/nexaiSyncController";
+import { NexaiSyncV2Controller } from "../controllers/nexai/nexaiSyncV2Controller";
 import { nexaiAuthOptional, nexaiAuthRequired } from "../middleware/nexaiAuth";
 import { createLimiter } from "../middleware/rateLimiter";
 

@@ -1,8 +1,8 @@
 import { NetworkController } from "../controllers/networkController";
-import { IPFSController } from "../controllers/ipfsController";
-import { NexaiSyncV2Controller } from "../controllers/nexaiSyncV2Controller";
-import { GitHubBillingController } from "../controllers/githubBillingController";
-import { MobileLoginController } from "../controllers/mobileLoginController";
+import { IPFSController } from "../controllers/media/ipfsController";
+import { NexaiSyncV2Controller } from "../controllers/nexai/nexaiSyncV2Controller";
+import { GitHubBillingController } from "../controllers/integrations/githubBillingController";
+import { MobileLoginController } from "../controllers/auth/mobileLoginController";
 import { NetworkService } from "../services/networkService";
 import { IPFSService } from "../services/ipfsService";
 import { NexaiEncryptedSyncService } from "../services/nexaiEncryptedSyncService";

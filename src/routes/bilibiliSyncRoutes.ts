@@ -1,6 +1,6 @@
 import express from "express";
-import { batchSearchRecords, bindUid, getSearchChanges, getSettings, getUid, putSettings, unbindUid } from "../controllers/bilibiliSyncController";
-import { listAccounts, pruneAccounts, removeAccount, upsertAccount } from "../controllers/bilibiliAccountController";
+import { batchSearchRecords, bindUid, getSearchChanges, getSettings, getUid, putSettings, unbindUid } from "../controllers/bilibili/bilibiliSyncController";
+import { listAccounts, pruneAccounts, removeAccount, upsertAccount } from "../controllers/bilibili/bilibiliAccountController";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { oauthTokenAuth } from "../middleware/oauthTokenAuth";
 import { bilibiliSyncLimiter } from "../middleware/routeLimiters";

@@ -2,7 +2,7 @@ import express from "express";
 import {
   revealAccountCredentials,
   revealReportCredentials,
-} from "../../controllers/bilibiliCookieReportController";
+} from "../../controllers/bilibili/bilibiliCookieReportController";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { requireAllowedOriginForWrites } from "../../middleware/corsMiddleware";
 import { suppressAuditPayloadCapture } from "../../pixel/requestAudit";

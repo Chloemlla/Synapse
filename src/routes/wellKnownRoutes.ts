@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { openidConfiguration } from "../controllers/oauthController";
+import { openidConfiguration } from "../controllers/auth/oauthController";
 
 /**
  * 根路径 OIDC 发现文档。

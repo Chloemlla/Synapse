@@ -31,7 +31,7 @@ jest.mock("../controllers/authController", () => ({
   },
 }));
 
-jest.mock("../controllers/linuxDoAuthController", () => ({
+jest.mock("../controllers/auth/linuxDoAuthController", () => ({
   LinuxDoAuthController: {
     getConfig: jest.fn(mockNoopHandler),
     start: jest.fn(mockNoopHandler),
@@ -41,7 +41,7 @@ jest.mock("../controllers/linuxDoAuthController", () => ({
   },
 }));
 
-jest.mock("../controllers/mobileLoginController", () => ({
+jest.mock("../controllers/auth/mobileLoginController", () => ({
   MobileLoginController: {
     createChallenge: jest.fn(mockNoopHandler),
     scanChallenge: jest.fn(mockNoopHandler),

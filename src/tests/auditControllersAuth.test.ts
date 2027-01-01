@@ -1,9 +1,9 @@
-import { NexaiAuthController } from "../controllers/nexaiAuthController";
+import { NexaiAuthController } from "../controllers/nexai/nexaiAuthController";
 import { NexaiUserModel } from "../models/nexaiUserModel";
 import { NexaiAuthService } from "../services/nexaiAuthService";
-import { getPublicBaseUrl } from "../controllers/oauthController";
+import { getPublicBaseUrl } from "../controllers/auth/oauthController";
 import { generateAdminUserUpdatedEmailHtml } from "../templates/emailTemplates";
-import { updateCDK } from "../controllers/cdkController";
+import { updateCDK } from "../controllers/store/cdkController";
 import { CDKService } from "../services/cdkService";
 
 jest.mock("../config/config", () => ({ config: {} }));

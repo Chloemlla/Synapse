@@ -12,7 +12,7 @@ import {
   sanitizeAdminUserForList,
   stripSensitiveUserFields,
   validateAndSanitizeUserUpdates,
-} from "../adminUserListHelpers";
+} from "./adminUserListHelpers";
 
 export const adminUserHandlers = {
   getUsers: async (req: Request, res: Response) => {
