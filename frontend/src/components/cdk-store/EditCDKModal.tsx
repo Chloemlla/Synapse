@@ -4,7 +4,7 @@ import { FaEdit, FaSync, FaExclamationTriangle } from 'react-icons/fa';
 import { cdksApi, CDK } from '../../api/cdks';
 import { resourcesApi, Resource } from '../../api/resources';
 import { getBackendErrorMessage } from '../../utils/backendError';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { localDateTime, loadResourceOptions } from './cdkHelpers';
 
 export interface EditCDKModalProps {

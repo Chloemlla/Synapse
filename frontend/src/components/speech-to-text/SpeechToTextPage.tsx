@@ -17,7 +17,7 @@ import {
   type TranscriptItem,
 } from '../../api/transcribe';
 import type { MediaJobRecord } from '../../api/mediaTool';
-import { SimpleLoadingSpinner } from '../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../shared/LoadingSpinner';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import {
   InfoBadge,

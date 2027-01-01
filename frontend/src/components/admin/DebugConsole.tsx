@@ -4,7 +4,7 @@ import { FaBug, FaEraser, FaExternalLinkAlt, FaInfoCircle, FaSearch, FaShieldAlt
 import { passkeyDebugLog } from '../../utils/passkeyDebugLog';
 import { useAuth } from '../../hooks/useAuth';
 import { isAdminRole } from '../../utils/rbac';
-import { DebugInfoModal } from '../DebugInfoModal';
+import { DebugInfoModal } from '../modals/DebugInfoModal';
 import {
   InfoBadge,
   InfoMetricCard,

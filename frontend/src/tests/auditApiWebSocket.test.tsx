@@ -8,8 +8,8 @@ import type { User } from '../types/auth';
 const mocks = vi.hoisted(() => ({ notify: vi.fn(), broadcast: vi.fn() }));
 vi.mock('../api/api', () => ({ getApiBaseUrl: () => 'https://example.com', api: {}, markFingerprintHashProcessed: vi.fn() }));
 vi.mock('../utils/fingerprint', () => ({ getFingerprint: vi.fn(), reportFingerprintOnce: vi.fn() }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
-vi.mock('../components/BroadcastModal', () => ({ useBroadcastModal: () => ({ showBroadcastModal: mocks.broadcast }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
+vi.mock('../components/admin/BroadcastModal', () => ({ useBroadcastModal: () => ({ showBroadcastModal: mocks.broadcast }) }));
 
 class Socket {
   static readonly CONNECTING = 0;

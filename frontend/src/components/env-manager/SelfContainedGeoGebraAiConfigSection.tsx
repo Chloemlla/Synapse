@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
 import GeoGebraAiConfigSection from './GeoGebraAiConfigSection';

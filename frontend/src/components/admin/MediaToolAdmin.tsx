@@ -15,7 +15,7 @@ import { emptyTarget, mediaToolApi } from '../../api/mediaTool';
 import type { MediaTarget, MediaToolHealth, MediaToolSettings } from '../../api/mediaTool';
 import { InfoMetricCard, InfoQueryHero, InfoQueryShell, studioSurfaceClassName } from '../studioTheme';
 import { StudioEmptyState, StudioErrorNote, StudioErrorState, StudioLoadingState } from '../studioFeedback';
-import { SimpleLoadingSpinner } from '../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../shared/LoadingSpinner';
 import { BiliPanel } from './media-tool/BiliPanel';
 import { JobsPanel } from './media-tool/JobsPanel';
 import { SettingsPanel } from './media-tool/SettingsPanel';

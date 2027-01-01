@@ -2,15 +2,15 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { RegisterPage } from '../components/RegisterPage';
+import { RegisterPage } from '../components/auth/RegisterPage';
 
 const { notify } = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
-vi.mock('../components/GoogleAuthButton', () => ({ default: () => null }));
-vi.mock('../components/LinuxDoAuthButton', () => ({ default: () => null }));
-vi.mock('../components/ManagedCaptcha', () => ({ default: () => null }));
-vi.mock('../components/PolicyConsentChecklist', () => ({ default: () => null }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
+vi.mock('../components/auth/GoogleAuthButton', () => ({ default: () => null }));
+vi.mock('../components/auth/LinuxDoAuthButton', () => ({ default: () => null }));
+vi.mock('../components/captcha/ManagedCaptcha', () => ({ default: () => null }));
+vi.mock('../components/policy/PolicyConsentChecklist', () => ({ default: () => null }));
 vi.mock('../api/api', () => ({ api: { post: vi.fn() } }));
 vi.mock('../utils/fingerprint', () => ({ getFingerprint: vi.fn(), getClientIP: vi.fn() }));
 

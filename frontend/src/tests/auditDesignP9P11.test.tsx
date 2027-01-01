@@ -12,7 +12,7 @@ vi.mock('../utils/codeHighlight', () => ({
   ),
 }));
 
-import MarkdownRenderer from '../components/MarkdownRenderer';
+import MarkdownRenderer from '../components/markdown/MarkdownRenderer';
 import PixelNoticeDialog from '../components/pixel/PixelNoticeDialog';
 
 const source = (...segments: string[]) =>
@@ -28,14 +28,14 @@ describe('P9/P11 重依赖懒加载（FD-071）', () => {
     expect(screen.getByText('const answer = 42;')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('lazy-code-highlighter')).toBeInTheDocument());
 
-    const markdownSource = source('components', 'MarkdownRenderer.tsx');
+    const markdownSource = source('components', 'markdown/MarkdownRenderer.tsx');
     expect(markdownSource).not.toMatch(/from ['"]\.\.\/utils\/codeHighlight['"]/);
     expect(markdownSource).not.toMatch(/from ['"]react-syntax-highlighter/);
     expect(markdownSource).toContain("import('../utils/codeHighlight')");
   });
 
   it('ArtifactSharePage 与 GeoGebraEditor 也不再静态引入重依赖', () => {
-    const artifactSource = source('components', 'ArtifactSharePage.tsx');
+    const artifactSource = source('components', 'markdown/ArtifactSharePage.tsx');
     expect(artifactSource).not.toMatch(/from ['"]\.\.\/utils\/codeHighlight['"]/);
     expect(artifactSource).toContain("import('../utils/codeHighlight')");
 
@@ -87,10 +87,10 @@ describe('P11 Pixel 操作提示弹窗（FD-037：走 StudioModal）', () => {
 
 describe('P12 demo 页 reduced motion（FD-068）', () => {
   it.each([
-    ['MeditationAppDemo.tsx'],
-    ['MusicPlayerDemo.tsx'],
-    ['XiaohongshuDemo.tsx'],
-    ['TamperDetectionDemo.tsx'],
+    ['demos/MeditationAppDemo.tsx'],
+    ['demos/MusicPlayerDemo.tsx'],
+    ['demos/XiaohongshuDemo.tsx'],
+    ['demos/TamperDetectionDemo.tsx'],
   ])('%s 的循环/入场动画在 reduced motion 下停用', (file) => {
     const demoSource = source('components', file);
     expect(demoSource).toContain('motion-reduce:animate-none');

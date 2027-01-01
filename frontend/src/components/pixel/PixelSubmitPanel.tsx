@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FaPaperPlane, FaShieldAlt } from "react-icons/fa";
 import { cn } from "../../utils/cn";
-import FeatureConsentGate from "../FeatureConsentGate";
+import FeatureConsentGate from "../policy/FeatureConsentGate";
 import {
   studioFieldClassName,
   studioGhostButtonClassName,

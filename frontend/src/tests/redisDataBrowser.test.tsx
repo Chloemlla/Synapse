@@ -17,8 +17,8 @@ import RedisDataBrowser from '../components/admin/RedisDataBrowser';
 const notify = vi.hoisted(() => vi.fn());
 
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: 'superadmin' } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
-vi.mock('../components/EstablishSecuritySession', () => ({
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
+vi.mock('../components/auth/EstablishSecuritySession', () => ({
   default: () => <div data-testid='establish-security-session'>建立安全会话</div>,
 }));
 vi.mock('../api/adminRedis', () => ({

@@ -2,7 +2,7 @@ import "../lang/index.js"; // 自动生成的语言配置，需置于入口第�
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { VercelAnalytics } from "./components/VercelAnalytics";
+import { VercelAnalytics } from "./components/shared/VercelAnalytics";
 import "./index.css";
 // 副作用导入：构造 integrityChecker 单例（DOM/网络完整性监控），
 // 其 fetch 补丁已收敛为仅在严格模式下 clone（G9-07）。

@@ -4,7 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useConfirm } from "../confirm/ConfirmDialogProvider";
 import useFeatureConsent from "../../hooks/useFeatureConsent";
 import { cn } from "../../utils/cn";
-import FeatureConsentGate from "../FeatureConsentGate";
+import FeatureConsentGate from "../policy/FeatureConsentGate";
 import {
   studioFieldClassName,
   studioGhostButtonClassName,

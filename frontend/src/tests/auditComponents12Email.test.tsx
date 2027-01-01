@@ -7,8 +7,8 @@ const mocks = vi.hoisted(() => ({
   query: { value: 'token=old-route' },
 }));
 vi.mock('../api/api', () => ({ api: { get: mocks.get, post: mocks.post }, getApiBaseUrl: () => '' }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
-vi.mock('../components/MarkdownPreview', () => ({ default: () => null }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
+vi.mock('../components/markdown/MarkdownPreview', () => ({ default: () => null }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../utils/fingerprint', () => ({ getFingerprint: async () => 'fingerprint' }));
 vi.mock('react-router-dom', () => ({
@@ -18,8 +18,8 @@ vi.mock('react-router-dom', () => ({
 }));
 
 // Exercise the real shared request helper and quota hook; only their transports are mocked.
-import EmailSender from '../components/EmailSender';
-import EmailVerifyPage from '../components/EmailVerifyPage';
+import EmailSender from '../components/email-sender/EmailSender';
+import EmailVerifyPage from '../components/auth/EmailVerifyPage';
 
 type ApiReply = { data: Record<string, unknown> };
 function deferred() {

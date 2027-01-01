@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ProviderBindPage, { readProviderBindSessionToken } from "../components/ProviderBindPage";
+import ProviderBindPage, { readProviderBindSessionToken } from "../components/auth/ProviderBindPage";
 
 const navigate = vi.fn();
 const loginWithToken = vi.fn();
@@ -24,7 +24,7 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: () => ({ loginWithToken }),
 }));
 
-vi.mock("../components/Notification", () => ({
+vi.mock("../components/shared/Notification", () => ({
   useNotification: () => ({ setNotification }),
 }));
 

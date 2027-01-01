@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import TurnstileConfigSection from './TurnstileConfigSection';
 import { TURNSTILE_CONFIG_API, getAuthHeaders, authFetch } from './api';

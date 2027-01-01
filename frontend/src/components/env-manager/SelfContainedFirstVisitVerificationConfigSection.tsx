@@ -3,7 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
 import { getBackendErrorMessage } from '../../utils/backendError';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import FirstVisitVerificationConfigSection from './FirstVisitVerificationConfigSection';
 import { FIRST_VISIT_VERIFICATION_API, getAuthHeaders, authFetch } from './api';

@@ -6,8 +6,8 @@ import type { LotteryRound } from '../types/lottery';
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'user' } }) }));
 vi.mock('../hooks/useLottery', () => ({ useLottery: vi.fn() }));
 vi.mock('../api', () => ({ default: () => 'https://synapse.example', getApiBaseUrl: () => 'https://synapse.example' }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: vi.fn() }) }));
-vi.mock('../components/ManagedCaptcha', async () => {
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: vi.fn() }) }));
+vi.mock('../components/captcha/ManagedCaptcha', async () => {
   const React = await vi.importActual<typeof import('react')>('react');
   return { default: React.forwardRef<any, any>((props, ref) => {
     const [solved, setSolved] = React.useState(false);
@@ -19,7 +19,7 @@ vi.mock('../components/ManagedCaptcha', async () => {
   }) };
 });
 
-import { LotteryRoundCard } from '../components/LotteryPage';
+import { LotteryRoundCard } from '../components/lottery/LotteryPage';
 
 afterEach(() => cleanup());
 

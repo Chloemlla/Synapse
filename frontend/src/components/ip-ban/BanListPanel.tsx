@@ -12,7 +12,7 @@ import {
   FaUserShield,
 } from 'react-icons/fa';
 import { turnstileApi, type IPBan, type IPBanListSummary } from '../../api/turnstile';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import { useSearchParams } from 'react-router-dom';
 import { getBackendErrorMessage } from '../../utils/backendError';

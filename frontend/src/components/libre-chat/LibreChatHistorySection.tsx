@@ -13,8 +13,8 @@ import {
   FaTrash,
   FaUser,
 } from 'react-icons/fa';
-import { AiErrorDetailsPanel } from '../AiErrorDetailsPanel';
-import { UnifiedLoadingSpinner } from '../LoadingSpinner';
+import { AiErrorDetailsPanel } from '../shared/AiErrorDetailsPanel';
+import { UnifiedLoadingSpinner } from '../shared/LoadingSpinner';
 import {
   InfoSectionTitle,
   studioSecondaryButtonClassName,

@@ -1,9 +1,9 @@
 import React, { createRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import HCaptchaWidget from '../components/HCaptchaWidget';
-import { TurnstileWidget } from '../components/TurnstileWidget';
-import CapWidget, { type CapWidgetRef } from '../components/CapWidget';
+import HCaptchaWidget from '../components/captcha/HCaptchaWidget';
+import { TurnstileWidget } from '../components/captcha/TurnstileWidget';
+import CapWidget, { type CapWidgetRef } from '../components/captcha/CapWidget';
 
 vi.mock('../utils/capCreditsBranding', () => ({ applyCapCreditsBranding: () => () => {} }));
 vi.mock('../utils/scheduleAfterPaint', () => ({ afterFirstPaintIdle: async () => {} }));

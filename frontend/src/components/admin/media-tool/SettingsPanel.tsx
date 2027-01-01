@@ -4,7 +4,7 @@ import { mediaToolApi } from '../../../api/mediaTool';
 import type { BiliCookiesStatus, MediaTarget, MediaToolSettings, TranscribeOutput } from '../../../api/mediaTool';
 import { InfoSectionTitle, studioDangerButtonClassName, studioSurfaceClassName } from '../../studioTheme';
 import { StudioErrorState, StudioLoadingState } from '../../studioFeedback';
-import { SimpleLoadingSpinner } from '../../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../../shared/LoadingSpinner';
 import { useConfirm } from '../../confirm/ConfirmDialogProvider';
 import { btnPrimary, ErrLine, Field, OkLine, Toggle, WarnLine, inputCls, cx } from './ui';
 

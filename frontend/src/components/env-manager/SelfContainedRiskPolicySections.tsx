@@ -4,7 +4,7 @@ import { FaCheck, FaSync, FaTrash } from 'react-icons/fa';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
 import { getBackendErrorMessage } from '../../utils/backendError';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import CollapsibleSection from './CollapsibleSection';
 import { ACCOUNT_RISK_API, SECURITY_SESSION_API, REGION_POLICY_API, authFetch } from './api';

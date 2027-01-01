@@ -3,7 +3,7 @@ import { FaCheck, FaComment, FaRedo } from "react-icons/fa";
 import { useAuth } from "../../hooks/useAuth";
 import { createGeoGebraComment, listGeoGebraComments, resolveGeoGebraComment } from "../../api/geogebra";
 import { cn } from "../../utils/cn";
-import FeatureConsentGate from "../FeatureConsentGate";
+import FeatureConsentGate from "../policy/FeatureConsentGate";
 import { studioFieldClassName, studioGhostButtonClassName, studioPanelClassName, studioPrimaryButtonClassName, studioSubPanelClassName, studioTextareaClassName, studioTileClassName } from "../studioTheme";
 import { StudioEmptyState, StudioErrorNote, StudioErrorState, StudioLoadingState, StudioSuccessNote } from "../studioFeedback";
 import type { GeoGebraLocalProject, GeoGebraReviewComment } from "../../types/geogebra";

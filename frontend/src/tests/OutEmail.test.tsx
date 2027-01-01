@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/api';
-import OutEmail from '../components/OutEmail';
+import OutEmail from '../components/email-sender/OutEmail';
 
 const { user, notify } = vi.hoisted(() => ({ user: { role: 'superadmin' }, notify: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
 vi.mock('../api/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('../api', () => ({ default: () => 'https://api.example.test' }));
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaSync, FaExclamationTriangle, FaUpload } from 'react-icons/fa';
 import { cdksApi } from '../../api/cdks';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 
 export interface ImportCDKModalProps {
   isOpen: boolean;

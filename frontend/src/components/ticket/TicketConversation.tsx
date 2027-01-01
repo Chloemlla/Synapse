@@ -16,8 +16,8 @@ import { cn } from '../../utils/cn';
 import MarkdownRenderer, {
   copyTextToClipboard,
   type MarkdownReaderControls,
-} from '../MarkdownRenderer';
-import { AiErrorDetailsPanel } from '../AiErrorDetailsPanel';
+} from '../markdown/MarkdownRenderer';
+import { AiErrorDetailsPanel } from '../shared/AiErrorDetailsPanel';
 import { MAX_TICKET_REPLY_LEN, formatTicketTime } from './ticketConstants';
 import { studioEyebrowClassName, studioPillClassName } from '../studioTheme';
 

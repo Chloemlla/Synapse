@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ fetch: vi.fn(), notify: vi.fn(), config: vi.fn(), jobs: vi.fn(), detail: vi.fn(), upload: vi.fn(), create: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: 'superadmin' } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
 vi.mock('../api', () => ({ default: () => 'https://synapse.example' }));
 vi.mock('../components/env-manager/api', () => ({ REGISTRATION_INVITE_API: '/invite-setting', authFetch: h.fetch, getAuthHeaders: () => ({}) }));
 vi.mock('../api/transcribe', () => ({

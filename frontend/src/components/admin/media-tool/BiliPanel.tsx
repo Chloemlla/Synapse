@@ -3,7 +3,7 @@ import { FaDownload, FaExclamationTriangle, FaPlay, FaYoutube } from 'react-icon
 import { mediaToolApi } from '../../../api/mediaTool';
 import type { MediaJobRecord, MediaTarget, MediaToolSettings, TranscribeOutput } from '../../../api/mediaTool';
 import { InfoSectionTitle, studioSurfaceClassName } from '../../studioTheme';
-import { SimpleLoadingSpinner } from '../../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../../shared/LoadingSpinner';
 import { btnPrimary, ErrLine, Field, OkLine, Toggle, WarnLine, inputCls, textareaCls } from './ui';
 
 const OUTPUT_CHOICES: Array<{ value: TranscribeOutput; label: string }> = [

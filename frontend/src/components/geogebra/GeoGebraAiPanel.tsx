@@ -3,7 +3,7 @@ import { FaChevronDown, FaChevronUp, FaComment, FaHistory, FaMagic } from "react
 import { cn } from "../../utils/cn";
 import { useAuth } from "../../hooks/useAuth";
 import { useConfirm } from "../confirm/ConfirmDialogProvider";
-import FeatureConsentGate from "../FeatureConsentGate";
+import FeatureConsentGate from "../policy/FeatureConsentGate";
 import useFeatureConsent from "../../hooks/useFeatureConsent";
 import {
   studioFieldClassName,

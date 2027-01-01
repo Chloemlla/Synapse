@@ -1,7 +1,7 @@
 import React from 'react';
 import { FiChevronDown, FiMessageSquare, FiMinimize2 } from 'react-icons/fi';
 import { cn } from '../../utils/cn';
-import { PenaltyAppealActions } from '../PenaltyAppealActions';
+import { PenaltyAppealActions } from '../auth/PenaltyAppealActions';
 import {
   InfoBadge,
   InfoQueryHero,

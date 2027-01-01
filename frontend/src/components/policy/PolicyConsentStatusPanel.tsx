@@ -8,7 +8,7 @@ import {
   FaSpinner,
   FaSyncAlt,
 } from 'react-icons/fa';
-import PolicyConsentChecklist from '../PolicyConsentChecklist';
+import PolicyConsentChecklist from './PolicyConsentChecklist';
 import PolicyDocumentFingerprint from './PolicyDocumentFingerprint';
 import {
   DeviceCredentialRequiredError,

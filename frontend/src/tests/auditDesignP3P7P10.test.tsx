@@ -23,86 +23,86 @@ const source = (...segments: string[]) =>
 // 本批允许编辑的组件（与审计批次表 P3 + P7 + P10 对齐；P10 排除 ticket 相关文件）。
 const BATCH_FILES = [
   // P3 auth/验证
-  'LoginPage.tsx',
-  'RegisterPage.tsx',
-  'ForgotPasswordPage.tsx',
-  'ResetPasswordPage.tsx',
-  'ResetPasswordLinkPage.tsx',
-  'MobileLoginPanel.tsx',
-  'EmailVerifyPage.tsx',
-  'GoogleAuthButton.tsx',
-  'LinuxDoAuthButton.tsx',
-  'LinuxDoAuthCallbackPage.tsx',
-  'TOTPManager.tsx',
-  'TOTPSetup.tsx',
-  'TOTPVerification.tsx',
-  'PasskeySetup.tsx',
-  'PasskeyVerifyModal.tsx',
-  'BackupCodesModal.tsx',
-  'VerificationMethodSelector.tsx',
-  'VerifyCodeInput.tsx',
-  'EstablishSecuritySession.tsx',
-  'StepUpGate.tsx',
-  'FirstVisitVerification.tsx',
-  'SmartHumanCheck.tsx',
-  'SmartHumanCheckTraces.tsx',
-  'SmartHumanCheckTestPage.tsx',
-  'TurnstileWidget.tsx',
-  'HCaptchaWidget.tsx',
-  'CapWidget.tsx',
-  'ManagedCaptcha.tsx',
-  'CaptchaVerificationPage.tsx',
-  'CaptchaVerificationExample.tsx',
-  'CloudflareChallengePage.tsx',
-  'FeatureConsentGate.tsx',
-  'FingerprintManager.tsx',
-  'FingerprintRequestModal.tsx',
+  'auth/LoginPage.tsx',
+  'auth/RegisterPage.tsx',
+  'auth/ForgotPasswordPage.tsx',
+  'auth/ResetPasswordPage.tsx',
+  'auth/ResetPasswordLinkPage.tsx',
+  'auth/MobileLoginPanel.tsx',
+  'auth/EmailVerifyPage.tsx',
+  'auth/GoogleAuthButton.tsx',
+  'auth/LinuxDoAuthButton.tsx',
+  'auth/LinuxDoAuthCallbackPage.tsx',
+  'auth/TOTPManager.tsx',
+  'auth/TOTPSetup.tsx',
+  'auth/TOTPVerification.tsx',
+  'auth/PasskeySetup.tsx',
+  'auth/PasskeyVerifyModal.tsx',
+  'auth/BackupCodesModal.tsx',
+  'auth/VerificationMethodSelector.tsx',
+  'auth/VerifyCodeInput.tsx',
+  'auth/EstablishSecuritySession.tsx',
+  'auth/StepUpGate.tsx',
+  'captcha/FirstVisitVerification.tsx',
+  'captcha/SmartHumanCheck.tsx',
+  'captcha/SmartHumanCheckTraces.tsx',
+  'captcha/SmartHumanCheckTestPage.tsx',
+  'captcha/TurnstileWidget.tsx',
+  'captcha/HCaptchaWidget.tsx',
+  'captcha/CapWidget.tsx',
+  'captcha/ManagedCaptcha.tsx',
+  'captcha/CaptchaVerificationPage.tsx',
+  'captcha/CaptchaVerificationExample.tsx',
+  'captcha/CloudflareChallengePage.tsx',
+  'policy/FeatureConsentGate.tsx',
+  'captcha/FingerprintManager.tsx',
+  'captcha/FingerprintRequestModal.tsx',
   // P7 商店/工具
-  'ResourceStoreManager.tsx',
-  'ResourceStoreDetail.tsx',
-  'CDKStoreManager.tsx',
-  'CommandManager.tsx',
-  'ApiKeyManager.tsx',
-  'AntiCounterfeitPage.tsx',
-  'ApiDocs.tsx',
-  'AgeCalculatorPage.tsx',
-  'CaseConverter.tsx',
-  'WordCountPageSimple.tsx',
+  'store/ResourceStoreManager.tsx',
+  'store/ResourceStoreDetail.tsx',
+  'cdk-store/CDKStoreManager.tsx',
+  'CommandManager/CommandManager.tsx',
+  'api-keys/ApiKeyManager.tsx',
+  'tools/AntiCounterfeitPage.tsx',
+  'markdown/ApiDocs.tsx',
+  'tools/AgeCalculatorPage.tsx',
+  'case-converter/CaseConverter.tsx',
+  'tools/WordCountPageSimple.tsx',
   'CommandManager/ResourceAnalysisPanel.tsx',
   'CommandManager/ResourceTrendChart.tsx',
   // P10 票据/杂项（排除 TicketSystem.tsx 与 components/ticket/**）
-  'DataCollectionManager.tsx',
-  'EcoEnchantsAdminPage.tsx',
-  'EcoEnchantsOpsPanel.tsx',
-  'GitHubBillingDashboard.tsx',
-  'GitHubBillingCacheManager.tsx',
-  'IPBanManager.tsx',
-  'LotteryAdmin.tsx',
-  'LotteryPage.tsx',
-  'BroadcastManager.tsx',
-  'BroadcastModal.tsx',
-  'BroadcastModalView.tsx',
-  'AnnouncementManager.tsx',
-  'AnnouncementModal.tsx',
-  'OAuthClientManager.tsx',
-  'OAuthAuthorizePage.tsx',
-  'OAuthOidcEndpointPanel.tsx',
-  'ProductDetails.tsx',
-  'ProductQueryForm.tsx',
-  'PromptModal.tsx',
-  'AlertModal.tsx',
-  'ConfirmModal.tsx',
-  'DebugInfoModal.tsx',
-  'ModalPortal.tsx',
-  'RegistrationInviteManager.tsx',
-  'NexAISecurityDashboard.tsx',
-  'SystemManager.tsx',
-  'WsConnector.tsx',
-  'LegacyApiChoicePage.tsx',
-  'CampusEmergencyPage.tsx',
-  'PenaltyAppealActions.tsx',
-  'PenaltyAppealHost.tsx',
-  'ProviderBindPage.tsx',
+  'admin/DataCollectionManager.tsx',
+  'integrations/EcoEnchantsAdminPage.tsx',
+  'integrations/EcoEnchantsOpsPanel.tsx',
+  'github-billing/GitHubBillingDashboard.tsx',
+  'github-billing/GitHubBillingCacheManager.tsx',
+  'ip-ban/IPBanManager.tsx',
+  'lottery/LotteryAdmin.tsx',
+  'lottery/LotteryPage.tsx',
+  'admin/BroadcastManager.tsx',
+  'admin/BroadcastModal.tsx',
+  'admin/BroadcastModalView.tsx',
+  'admin/AnnouncementManager.tsx',
+  'admin/AnnouncementModal.tsx',
+  'oauth/OAuthClientManager.tsx',
+  'oauth/OAuthAuthorizePage.tsx',
+  'oauth/OAuthOidcEndpointPanel.tsx',
+  'tools/ProductDetails.tsx',
+  'tools/ProductQueryForm.tsx',
+  'modals/PromptModal.tsx',
+  'modals/AlertModal.tsx',
+  'modals/ConfirmModal.tsx',
+  'modals/DebugInfoModal.tsx',
+  'modals/ModalPortal.tsx',
+  'admin/RegistrationInviteManager.tsx',
+  'integrations/NexAISecurityDashboard.tsx',
+  'admin/SystemManager.tsx',
+  'tools/WsConnector.tsx',
+  'tools/LegacyApiChoicePage.tsx',
+  'integrations/CampusEmergencyPage.tsx',
+  'auth/PenaltyAppealActions.tsx',
+  'auth/PenaltyAppealHost.tsx',
+  'auth/ProviderBindPage.tsx',
   'ip-ban/BanListPanel.tsx',
   'confirm/ConfirmDialogProvider.tsx',
 ] as const;
@@ -141,63 +141,63 @@ describe('P3/P7/P10 设计语言静态闸门', () => {
   });
 
   it('页面外壳复用 studio token 与四态原语', () => {
-    const resourceStore = source('components', 'ResourceStoreManager.tsx');
+    const resourceStore = source('components', 'store/ResourceStoreManager.tsx');
     expect(resourceStore).toContain('studioPageClassName');
     expect(resourceStore).toContain('studioHeroCardClassName');
     expect(resourceStore).toContain('StudioErrorState');
 
-    const apiKey = source('components', 'ApiKeyManager.tsx');
+    const apiKey = source('components', 'api-keys/ApiKeyManager.tsx');
     expect(apiKey).toContain('StudioLoadingState');
     expect(apiKey).toContain('StudioErrorState');
     expect(apiKey).toContain('StudioEmptyState');
 
-    const totpManager = source('components', 'TOTPManager.tsx');
+    const totpManager = source('components', 'auth/TOTPManager.tsx');
     expect(totpManager).toContain('StudioLoadingState');
     expect(totpManager).toContain('StudioErrorState');
 
-    expect(source('components', 'DataCollectionManager.tsx')).toContain('StudioPager');
-    expect(source('components', 'SmartHumanCheck.tsx')).toContain('StudioErrorNote');
+    expect(source('components', 'admin/DataCollectionManager.tsx')).toContain('StudioPager');
+    expect(source('components', 'captcha/SmartHumanCheck.tsx')).toContain('StudioErrorNote');
   });
 
   it('弹窗统一走 StudioModal（层级盖过 MobileNav，内置 Esc/focus trap）', () => {
     for (const file of [
-      'LotteryPage.tsx',
-      'PromptModal.tsx',
-      'AlertModal.tsx',
-      'ConfirmModal.tsx',
-      'DebugInfoModal.tsx',
-      'PasskeyVerifyModal.tsx',
-      'BackupCodesModal.tsx',
-      'FingerprintRequestModal.tsx',
-      'PenaltyAppealHost.tsx',
-      'PenaltyAppealActions.tsx',
+      'lottery/LotteryPage.tsx',
+      'modals/PromptModal.tsx',
+      'modals/AlertModal.tsx',
+      'modals/ConfirmModal.tsx',
+      'modals/DebugInfoModal.tsx',
+      'auth/PasskeyVerifyModal.tsx',
+      'auth/BackupCodesModal.tsx',
+      'captcha/FingerprintRequestModal.tsx',
+      'auth/PenaltyAppealHost.tsx',
+      'auth/PenaltyAppealActions.tsx',
     ]) {
       expect(source('components', file), file).toContain('StudioModal');
     }
   });
 
   it('P10 数据收集弹窗层级不再低于 MobileNav（z-[10050]）', () => {
-    const collection = source('components', 'DataCollectionManager.tsx');
+    const collection = source('components', 'admin/DataCollectionManager.tsx');
     expect(collection).not.toMatch(/z-\[9999\]/);
     expect(collection).toContain('z-[10050]');
 
-    const ipBan = source('components', 'IPBanManager.tsx');
+    const ipBan = source('components', 'ip-ban/IPBanManager.tsx');
     expect(ipBan).not.toMatch(/z-\[9999\]/);
     expect(ipBan).toContain('z-[10050]');
   });
 
   it('framer-motion 页面接 reduced-motion', () => {
     for (const file of [
-      'ResourceStoreManager.tsx',
-      'ResourceStoreDetail.tsx',
-      'CDKStoreManager.tsx',
-      'CommandManager.tsx',
-      'ApiKeyManager.tsx',
-      'AntiCounterfeitPage.tsx',
-      'AgeCalculatorPage.tsx',
-      'CaseConverter.tsx',
-      'WordCountPageSimple.tsx',
-      'GitHubBillingDashboard.tsx',
+      'store/ResourceStoreManager.tsx',
+      'store/ResourceStoreDetail.tsx',
+      'cdk-store/CDKStoreManager.tsx',
+      'CommandManager/CommandManager.tsx',
+      'api-keys/ApiKeyManager.tsx',
+      'tools/AntiCounterfeitPage.tsx',
+      'tools/AgeCalculatorPage.tsx',
+      'case-converter/CaseConverter.tsx',
+      'tools/WordCountPageSimple.tsx',
+      'github-billing/GitHubBillingDashboard.tsx',
     ]) {
       const fileSource = source('components', file);
       expect(
@@ -209,17 +209,17 @@ describe('P3/P7/P10 设计语言静态闸门', () => {
 
   it('大文件按钮显式声明 type（FD-064）', () => {
     for (const file of [
-      'ResourceStoreManager.tsx',
-      'CDKStoreManager.tsx',
-      'CommandManager.tsx',
-      'ApiKeyManager.tsx',
-      'DataCollectionManager.tsx',
-      'LotteryAdmin.tsx',
-      'IPBanManager.tsx',
-      'GitHubBillingDashboard.tsx',
-      'CaseConverter.tsx',
-      'TOTPVerification.tsx',
-      'VerificationMethodSelector.tsx',
+      'store/ResourceStoreManager.tsx',
+      'cdk-store/CDKStoreManager.tsx',
+      'CommandManager/CommandManager.tsx',
+      'api-keys/ApiKeyManager.tsx',
+      'admin/DataCollectionManager.tsx',
+      'lottery/LotteryAdmin.tsx',
+      'ip-ban/IPBanManager.tsx',
+      'github-billing/GitHubBillingDashboard.tsx',
+      'case-converter/CaseConverter.tsx',
+      'auth/TOTPVerification.tsx',
+      'auth/VerificationMethodSelector.tsx',
     ]) {
       const fileSource = source('components', file);
       // 只检查单行可直接判定的标签；多行标签由 TypeScript/JSX 解析兜底。

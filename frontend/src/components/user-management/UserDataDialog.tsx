@@ -7,7 +7,7 @@ import {
   StudioModal,
   StudioModalHeader,
 } from '../studioFeedback';
-import EstablishSecuritySession from '../EstablishSecuritySession';
+import EstablishSecuritySession from '../auth/EstablishSecuritySession';
 import { useSecuritySession } from '../../hooks/useSecuritySession';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import { api } from '../../api/api';

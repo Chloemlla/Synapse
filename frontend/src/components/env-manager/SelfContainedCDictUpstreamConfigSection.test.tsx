@@ -5,7 +5,7 @@ import type { CDictUpstreamConfigSetting } from './types';
 
 const h = vi.hoisted(() => ({ fetch: vi.fn(), notify: vi.fn(), confirm: vi.fn(), role: 'superadmin' }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: h.role } }) }));
-vi.mock('../Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
+vi.mock('../shared/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
 vi.mock('../confirm/ConfirmDialogProvider', () => ({ useConfirm: () => h.confirm }));
 vi.mock('./api', () => ({
   CDICT_UPSTREAM_API: '/api/admin/cdict-upstream/setting', authFetch: h.fetch,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import CDictDonationConfigSection, { type CDictDonationChannelDraft, type CDictDonationClaimItem } from './CDictDonationConfigSection';
 import { CDICT_DONATION_API, CDICT_DONATION_CLAIMS_API, CDICT_DONATE_PUBLIC_API, getAuthHeaders, authFetch } from './api';

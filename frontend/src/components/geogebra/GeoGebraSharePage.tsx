@@ -5,7 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import getApiBaseUrl from "../../api";
 import { forkGeoGebraShare, getGeoGebraShare } from "../../api/geogebra";
 import { cn } from "../../utils/cn";
-import FeatureConsentGate from "../FeatureConsentGate";
+import FeatureConsentGate from "../policy/FeatureConsentGate";
 import { studioAccentBlobBlueClassName, studioAccentBlobSkyClassName, studioGhostButtonClassName, studioHeroCardClassName, studioPageClassName, studioPanelClassName, studioPrimaryButtonClassName } from "../studioTheme";
 import { StudioErrorNote, StudioErrorState, StudioLoadingState, StudioSuccessNote } from "../studioFeedback";
 import GeoGebraApplet, { type GeoGebraHandle } from "./GeoGebraApplet";

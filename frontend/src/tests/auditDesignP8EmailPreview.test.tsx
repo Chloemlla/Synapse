@@ -27,10 +27,10 @@ vi.mock('@/api', () => ({
   api: { get: mocks.get, post: mocks.post },
   getApiBaseUrl: () => '',
 }));
-vi.mock('../components/Notification', () => ({
+vi.mock('../components/shared/Notification', () => ({
   useNotification: () => ({ setNotification: mocks.notify }),
 }));
-vi.mock('../components/MarkdownPreview', () => ({ default: () => null }));
+vi.mock('../components/markdown/MarkdownPreview', () => ({ default: () => null }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...rest }: { children?: React.ReactNode; to: string }) => (
@@ -38,8 +38,8 @@ vi.mock('react-router-dom', () => ({
   ),
 }));
 
-import EmailSender from '../components/EmailSender';
-import EmailTraceability from '../components/EmailTraceability';
+import EmailSender from '../components/email-sender/EmailSender';
+import EmailTraceability from '../components/email-sender/EmailTraceability';
 
 const record = {
   _id: 'mail-1',

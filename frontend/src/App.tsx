@@ -3,24 +3,24 @@ import { LazyMotion, domAnimation, m, AnimatePresence, useReducedMotion } from '
 import { useAuth } from './hooks/useAuth';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { TOTPStatus } from './types/auth';
-import { NotificationProvider } from './components/Notification';
+import { NotificationProvider } from './components/shared/Notification';
 import { ConfirmDialogProvider } from './components/confirm/ConfirmDialogProvider';
-import { BroadcastModalProvider } from './components/BroadcastModal';
-import WsConnector from './components/WsConnector';
-import { ClientOriginProbe } from './components/ClientOriginProbe';
+import { BroadcastModalProvider } from './components/admin/BroadcastModal';
+import WsConnector from './components/tools/WsConnector';
+import { ClientOriginProbe } from './components/captcha/ClientOriginProbe';
 import getApiBaseUrl from './api';
 import { useFirstVisitDetection } from './hooks/useFirstVisitDetection';
 import { useConfigurationNoticeTrigger } from './hooks/useConfigurationNoticeTrigger';
-import { FirstVisitVerification, FirstVisitVerificationPage } from './components/FirstVisitVerification';
+import { FirstVisitVerification, FirstVisitVerificationPage } from './components/captcha/FirstVisitVerification';
 import { useFingerprintRequest } from './hooks/useFingerprintRequest';
-import FingerprintRequestModal from './components/FingerprintRequestModal';
+import FingerprintRequestModal from './components/captcha/FingerprintRequestModal';
 import { setFirstVisitVerificationEnabled } from './utils/firstVisitVerificationConfig';
 import { onIpVerificationRequired } from './utils/ipVerification';
-import StepUpGate from './components/StepUpGate';
+import StepUpGate from './components/auth/StepUpGate';
 import { recordRecentFeature } from './utils/recentFeature';
 import { reportFingerprintOnce } from './utils/fingerprint';
 import { fetchWithTimeout } from './utils/fetchWithTimeout';
-import ArticleCommandPalette from './components/ArticleCommandPalette';
+import ArticleCommandPalette from './components/markdown/ArticleCommandPalette';
 import { useBrand, applyServerBrand } from './utils/brand';
 import { cn } from './utils/cn';
 import { studioModalOverlayClassName, studioPrimaryButtonClassName } from './components/studioTheme';
@@ -50,120 +50,120 @@ import { useClarityAnalytics } from './app/useClarityAnalytics';
 const DesktopShell = React.lazy(() => import('./layout/DesktopShell'));
 
 // 懒加载组件
-const WelcomePage = React.lazy(() => import('./components/WelcomePage').then(module => ({ default: module.WelcomePage })));
-const LoginPage = React.lazy(() => import('./components/LoginPage').then(module => ({ default: module.LoginPage })));
-const RegisterPage = React.lazy(() => import('./components/RegisterPage').then(module => ({ default: module.RegisterPage })));
-const LinuxDoAuthCallbackPage = React.lazy(() => import('./components/LinuxDoAuthCallbackPage').then(module => ({ default: module.LinuxDoAuthCallbackPage })));
-const ProviderBindPage = React.lazy(() => import('./components/ProviderBindPage'));
-const OAuthAuthorizePage = React.lazy(() => import('./components/OAuthAuthorizePage'));
-const DeepLXTranslatorPage = React.lazy(() => import('./components/DeepLXTranslatorPage').then(module => ({ default: module.DeepLXTranslatorPage })));
-const ForgotPasswordPage = React.lazy(() => import('./components/ForgotPasswordPage').then(module => ({ default: module.ForgotPasswordPage })));
-const EmailVerifyPage = React.lazy(() => import('./components/EmailVerifyPage').then(module => ({ default: module.EmailVerifyPage })));
-const ResetPasswordLinkPage = React.lazy(() => import('./components/ResetPasswordLinkPage').then(module => ({ default: module.ResetPasswordLinkPage })));
-const TtsPage = React.lazy(() => import('./components/TtsPage').then(module => ({ default: module.TtsPage })));
-const HomeHub = React.lazy(() => import('./components/HomeHub').then(module => ({ default: module.HomeHub })));
-const LegacyApiChoicePage = React.lazy(() => import('./components/LegacyApiChoicePage'));
-const PolicyPage = React.lazy(() => import('./components/PolicyPage'));
-const Footer = React.lazy(() => import('./components/Footer'));
-const UserManagement = React.lazy(() => import('./components/UserManagement'));
-const MobileNav = React.lazy(() => import('./components/MobileNav'));
-const ApiDocs = React.lazy(() => import('./components/ApiDocs'));
-const LogShare = React.lazy(() => import('./components/LogShare'));
-const CaseConverter = React.lazy(() => import('./components/CaseConverter').then(module => ({ default: module.CaseConverter })));
-const EmailSender = React.lazy(() => import('./components/EmailSender'));
-const UserProfile = React.lazy(() => import('./components/UserProfile'));
-const AdminDashboard = React.lazy(() => import('./components/AdminDashboard'));
+const WelcomePage = React.lazy(() => import('./components/auth/WelcomePage').then(module => ({ default: module.WelcomePage })));
+const LoginPage = React.lazy(() => import('./components/auth/LoginPage').then(module => ({ default: module.LoginPage })));
+const RegisterPage = React.lazy(() => import('./components/auth/RegisterPage').then(module => ({ default: module.RegisterPage })));
+const LinuxDoAuthCallbackPage = React.lazy(() => import('./components/auth/LinuxDoAuthCallbackPage').then(module => ({ default: module.LinuxDoAuthCallbackPage })));
+const ProviderBindPage = React.lazy(() => import('./components/auth/ProviderBindPage'));
+const OAuthAuthorizePage = React.lazy(() => import('./components/oauth/OAuthAuthorizePage'));
+const DeepLXTranslatorPage = React.lazy(() => import('./components/translate/DeepLXTranslatorPage').then(module => ({ default: module.DeepLXTranslatorPage })));
+const ForgotPasswordPage = React.lazy(() => import('./components/auth/ForgotPasswordPage').then(module => ({ default: module.ForgotPasswordPage })));
+const EmailVerifyPage = React.lazy(() => import('./components/auth/EmailVerifyPage').then(module => ({ default: module.EmailVerifyPage })));
+const ResetPasswordLinkPage = React.lazy(() => import('./components/auth/ResetPasswordLinkPage').then(module => ({ default: module.ResetPasswordLinkPage })));
+const TtsPage = React.lazy(() => import('./components/tts/TtsPage').then(module => ({ default: module.TtsPage })));
+const HomeHub = React.lazy(() => import('./components/shared/HomeHub').then(module => ({ default: module.HomeHub })));
+const LegacyApiChoicePage = React.lazy(() => import('./components/tools/LegacyApiChoicePage'));
+const PolicyPage = React.lazy(() => import('./components/policy/PolicyPage'));
+const Footer = React.lazy(() => import('./components/shared/Footer'));
+const UserManagement = React.lazy(() => import('./components/user-management/UserManagement'));
+const MobileNav = React.lazy(() => import('./components/shared/MobileNav'));
+const ApiDocs = React.lazy(() => import('./components/markdown/ApiDocs'));
+const LogShare = React.lazy(() => import('./components/log-share/LogShare'));
+const CaseConverter = React.lazy(() => import('./components/case-converter/CaseConverter').then(module => ({ default: module.CaseConverter })));
+const EmailSender = React.lazy(() => import('./components/email-sender/EmailSender'));
+const UserProfile = React.lazy(() => import('./components/user-profile/UserProfile'));
+const AdminDashboard = React.lazy(() => import('./components/admin/AdminDashboard'));
 const AdminModulePage = React.lazy(() =>
   import('./components/admin/AdminHub').then((m) => ({ default: m.AdminModulePage })),
 );
 const AdminGuard = React.lazy(() => import('./components/admin/AdminGuard'));
 // 站点页面深链守卫：受管页面被下线/未授权时，直接粘 URL 也进不去。
-const SitePageGuard = React.lazy(() => import('./components/SitePageGuard'));
+const SitePageGuard = React.lazy(() => import('./components/shared/SitePageGuard'));
 const SuperAdminGuard = React.lazy(() => import('./components/admin/SuperAdminGuard'));
-const OutEmail = React.lazy(() => import('./components/OutEmail'));
-const LotteryPage = React.lazy(() => import('./components/LotteryPage'));
-const LotteryAdmin = React.lazy(() => import('./components/LotteryAdmin'));
-const ImageUploadPage = React.lazy(() => import('./components/ImageUploadPage'));
-const TigerAdventure = React.lazy(() => import('./components/TigerAdventure'));
-const CoinFlip = React.lazy(() => import('./components/CoinFlip'));
-const MarkdownExportPage = React.lazy(() => import('./components/MarkdownExportPage'));
-const DocConvertPage = React.lazy(() => import('./components/DocConvertPage'));
-const MarkdownArticlePage = React.lazy(() => import('./components/MarkdownArticlePage'));
-const TOTPManager = React.lazy(() => import('./components/TOTPManager'));
-const AnnouncementModal = React.lazy(() => import('./components/AnnouncementModal'));
-const PenaltyAppealHost = React.lazy(() => import('./components/PenaltyAppealHost'));
+const OutEmail = React.lazy(() => import('./components/email-sender/OutEmail'));
+const LotteryPage = React.lazy(() => import('./components/lottery/LotteryPage'));
+const LotteryAdmin = React.lazy(() => import('./components/lottery/LotteryAdmin'));
+const ImageUploadPage = React.lazy(() => import('./components/image-upload/ImageUploadPage'));
+const TigerAdventure = React.lazy(() => import('./components/demos/TigerAdventure'));
+const CoinFlip = React.lazy(() => import('./components/tools/CoinFlip'));
+const MarkdownExportPage = React.lazy(() => import('./components/MarkdownExportPage/MarkdownExportPage'));
+const DocConvertPage = React.lazy(() => import('./components/docTool/DocConvertPage'));
+const MarkdownArticlePage = React.lazy(() => import('./components/markdown/MarkdownArticlePage'));
+const TOTPManager = React.lazy(() => import('./components/auth/TOTPManager'));
+const AnnouncementModal = React.lazy(() => import('./components/admin/AnnouncementModal'));
+const PenaltyAppealHost = React.lazy(() => import('./components/auth/PenaltyAppealHost'));
 
 // 字数统计页面懒加载
-const WordCountPageSimple = React.lazy(() => import('./components/WordCountPageSimple'));
+const WordCountPageSimple = React.lazy(() => import('./components/tools/WordCountPageSimple'));
 
 // 年龄计算器页面懒加载
-const AgeCalculatorPage = React.lazy(() => import('./components/AgeCalculatorPage'));
+const AgeCalculatorPage = React.lazy(() => import('./components/tools/AgeCalculatorPage'));
 
 // 「天时」中国时间文化测评（免登录）
-const TianshiPage = React.lazy(() => import('./components/TianshiPage'));
+const TianshiPage = React.lazy(() => import('./components/tianshi/TianshiPage'));
 
 // v-t 图六个比例（匀变速直线运动）交互演示
-const VtRatioExplorer = React.lazy(() => import('./components/VtRatioExplorer'));
+const VtRatioExplorer = React.lazy(() => import('./components/VtRatioExplorer/VtRatioExplorer'));
 
 // 资源商店相关组件懒加载
-const AdminStoreDashboard = React.lazy(() => import('./components/AdminStoreDashboard'));
-const ResourceStoreDetail = React.lazy(() => import('./components/ResourceStoreDetail'));
-const ResourceStoreList = React.lazy(() => import('./components/ResourceStoreList'));
-const ResourceStoreManager = React.lazy(() => import('./components/ResourceStoreManager'));
-const CDKStoreManager = React.lazy(() => import('./components/CDKStoreManager'));
+const AdminStoreDashboard = React.lazy(() => import('./components/admin/AdminStoreDashboard'));
+const ResourceStoreDetail = React.lazy(() => import('./components/store/ResourceStoreDetail'));
+const ResourceStoreList = React.lazy(() => import('./components/store/ResourceStoreList'));
+const ResourceStoreManager = React.lazy(() => import('./components/store/ResourceStoreManager'));
+const CDKStoreManager = React.lazy(() => import('./components/cdk-store/CDKStoreManager'));
 
 // FBI通缉犯相关组件懒加载
-const FBIWantedPublic = React.lazy(() => import('./components/FBIWantedPublic'));
+const FBIWantedPublic = React.lazy(() => import('./components/integrations/FBIWantedPublic'));
 // 模组列表页懒加载（G9-23：与其它路由页面对齐，避免进入主 bundle）
-const ModListPage = React.lazy(() => import('./components/ModListPage'));
+const ModListPage = React.lazy(() => import('./components/integrations/ModListPage'));
 // LibreChat 页面懒加载
-const LibreChatPage = React.lazy(() => import('./components/LibreChatPage'));
+const LibreChatPage = React.lazy(() => import('./components/libre-chat/LibreChatPage'));
 
 // SmartHumanCheckTestPage 懒加载
-const SmartHumanCheckTestPage = React.lazy(() => import('./components/SmartHumanCheckTestPage'));
+const SmartHumanCheckTestPage = React.lazy(() => import('./components/captcha/SmartHumanCheckTestPage'));
 
 // 校园紧急情况页面懒加载
-const CampusEmergencyPage = React.lazy(() => import('./components/CampusEmergencyPage'));
+const CampusEmergencyPage = React.lazy(() => import('./components/integrations/CampusEmergencyPage'));
 
 // 安踏防伪查询页面懒加载
-const AntiCounterfeitPage = React.lazy(() => import('./components/AntiCounterfeitPage'));
+const AntiCounterfeitPage = React.lazy(() => import('./components/tools/AntiCounterfeitPage'));
 
 // GitHub Billing Dashboard 懒加载
-const GitHubBillingDashboard = React.lazy(() => import('./components/GitHubBillingDashboard'));
+const GitHubBillingDashboard = React.lazy(() => import('./components/github-billing/GitHubBillingDashboard'));
 
 // 公共短链创建页面懒加载
-const PublicShortLinkCreator = React.lazy(() => import('./components/PublicShortLinkCreator'));
+const PublicShortLinkCreator = React.lazy(() => import('./components/shortlink/PublicShortLinkCreator'));
 const SpeechToTextPage = React.lazy(() => import('./components/speech-to-text/SpeechToTextPage').then((module) => ({ default: module.SpeechToTextPage })));
 const GeoGebraPage = React.lazy(() => import('./components/geogebra/GeoGebraPage'));
 const GeoGebraSharePage = React.lazy(() => import('./components/geogebra/GeoGebraSharePage'));
 const GeoGebraEmbedShell = React.lazy(() => import('./components/geogebra/GeoGebraEmbedShell'));
 const PixelWorkbenchPage = React.lazy(() => import('./components/pixel/PixelWorkbenchPage'));
 // 跨设备 B 站登录态同步（云端加密凭据 + 浏览器扩展分发）。
-const BilibiliSyncPage = React.lazy(() => import('./components/BilibiliSyncPage'));
+const BilibiliSyncPage = React.lazy(() => import('./components/bilibili/BilibiliSyncPage'));
 
 // 人机验证页面懒加载（验证方式由后端 captcha-providers 选择）
-const CaptchaVerificationPage = React.lazy(() => import('./components/CaptchaVerificationPage'));
+const CaptchaVerificationPage = React.lazy(() => import('./components/captcha/CaptchaVerificationPage'));
 
 // 通知测试页面懒加载
-const NotificationTestPage = React.lazy(() => import('./components/NotificationTestPage'));
-const CloudflareChallengePage = React.lazy(() => import('./components/CloudflareChallengePage'));
+const NotificationTestPage = React.lazy(() => import('./components/demos/NotificationTestPage'));
+const CloudflareChallengePage = React.lazy(() => import('./components/captcha/CloudflareChallengePage'));
 
 // 篡改检测演示页面懒加载
-const TamperDetectionDemo = React.lazy(() => import('./components/TamperDetectionDemo'));
+const TamperDetectionDemo = React.lazy(() => import('./components/demos/TamperDetectionDemo'));
 
 // UI展示页面懒加载
-const DemoHub = React.lazy(() => import('./components/DemoHub'));
-const XiaohongshuDemo = React.lazy(() => import('./components/XiaohongshuDemo'));
-const MeditationAppDemo = React.lazy(() => import('./components/MeditationAppDemo'));
-const MusicPlayerDemo = React.lazy(() => import('./components/MusicPlayerDemo'));
-const FinanceAppDemo = React.lazy(() => import('./components/FinanceAppDemo'));
+const DemoHub = React.lazy(() => import('./components/demos/DemoHub'));
+const XiaohongshuDemo = React.lazy(() => import('./components/demos/XiaohongshuDemo'));
+const MeditationAppDemo = React.lazy(() => import('./components/demos/MeditationAppDemo'));
+const MusicPlayerDemo = React.lazy(() => import('./components/demos/MusicPlayerDemo'));
+const FinanceAppDemo = React.lazy(() => import('./components/demos/FinanceAppDemo'));
 
 // NexAI 安全监控中心懒加载
-const NexAISecurityDashboard = React.lazy(() => import('./components/NexAISecurityDashboard'));
+const NexAISecurityDashboard = React.lazy(() => import('./components/integrations/NexAISecurityDashboard'));
 
 // Artifact 分享页面懒加载
-const ArtifactSharePage = React.lazy(() => import('./components/ArtifactSharePage'));
-const TicketSystem = React.lazy(() => import('./components/TicketSystem'));
+const ArtifactSharePage = React.lazy(() => import('./components/markdown/ArtifactSharePage'));
+const TicketSystem = React.lazy(() => import('./components/ticket/TicketSystem'));
 
 // SmartHumanCheckTestPage 已抽取到 components/SmartHumanCheckTestPage.tsx
 
@@ -729,11 +729,11 @@ const App: React.FC = () => {
     const schedule = win && win.requestIdleCallback ? win.requestIdleCallback : (cb: () => void) => setTimeout(cb, 300);
     const cancel = win && win.cancelIdleCallback ? win.cancelIdleCallback : (id: any) => clearTimeout(id);
     const id = schedule(() => {
-      import('./components/HomeHub');
-      import('./components/TtsPage');
-      import('./components/MobileNav');
-      import('./components/Footer');
-      import('./components/WelcomePage');
+      import('./components/shared/HomeHub');
+      import('./components/tts/TtsPage');
+      import('./components/shared/MobileNav');
+      import('./components/shared/Footer');
+      import('./components/auth/WelcomePage');
     });
     return () => cancel(id);
   }, []);

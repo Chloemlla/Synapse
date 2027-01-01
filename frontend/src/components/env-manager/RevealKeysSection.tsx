@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import CollapsibleSection from './CollapsibleSection';
 import { REVEAL_KEY_API, END_SECURITY_SESSIONS_API, ROTATE_AES_KEY_API, authFetch } from './api';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
 import { useSecuritySession } from '../../hooks/useSecuritySession';
-import EstablishSecuritySession from '../EstablishSecuritySession';
+import EstablishSecuritySession from '../auth/EstablishSecuritySession';
 import { studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 
 interface RevealKeysSectionProps {

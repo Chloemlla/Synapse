@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ notify: vi.fn(), confirm: vi.fn(), get: vi.fn(), post: vi.fn(), digest: vi.fn(), uuid: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'admin', role: 'superadmin' } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
 vi.mock('../components/confirm/ConfirmDialogProvider', () => ({ useConfirm: () => mocks.confirm }));
 vi.mock('../api/api', () => ({ default: { get: mocks.get, post: mocks.post } }));
 
-import { EcoEnchantsOpsPanel } from '../components/EcoEnchantsOpsPanel';
+import { EcoEnchantsOpsPanel } from '../components/integrations/EcoEnchantsOpsPanel';
 
 const instance = {
   instanceId: 'instance-one', installationId: 'installation-one', status: 'online', serverName: 'Test server',

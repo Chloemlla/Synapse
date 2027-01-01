@@ -60,11 +60,11 @@ function fakeWidget(name: string) {
   };
 }
 
-vi.mock('../components/TurnstileWidget', () => ({ TurnstileWidget: fakeWidget('turnstile').default }));
-vi.mock('../components/HCaptchaWidget', () => fakeWidget('hcaptcha'));
-vi.mock('../components/CapWidget', () => fakeWidget('trycap'));
+vi.mock('../components/captcha/TurnstileWidget', () => ({ TurnstileWidget: fakeWidget('turnstile').default }));
+vi.mock('../components/captcha/HCaptchaWidget', () => fakeWidget('hcaptcha'));
+vi.mock('../components/captcha/CapWidget', () => fakeWidget('trycap'));
 
-import ManagedCaptcha, { type ManagedCaptchaRef, type ManagedCaptchaStatus } from '../components/ManagedCaptcha';
+import ManagedCaptcha, { type ManagedCaptchaRef, type ManagedCaptchaStatus } from '../components/captcha/ManagedCaptcha';
 import { notifyCaptchaFailure } from '../utils/captchaRecovery';
 
 function setSelection(overrides: Partial<typeof h.selection>) {

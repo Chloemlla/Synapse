@@ -24,18 +24,18 @@ vi.mock('../api/api', () => ({
   api: { get: mocks.get, post: mocks.post },
   getApiBaseUrl: () => '',
 }));
-vi.mock('../components/Notification', () => ({
+vi.mock('../components/shared/Notification', () => ({
   useNotification: () => ({ setNotification: mocks.notify }),
 }));
 vi.mock('../hooks/useSecuritySession', () => ({
   useSecuritySession: () => ({ verificationToken: 'session-token', isActive: true }),
 }));
 // ModalPortal 在 jsdom 里没有真实 portal 宿主，直接透传子节点。
-vi.mock('../components/ModalPortal', () => ({
+vi.mock('../components/modals/ModalPortal', () => ({
   ModalPortal: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-import BackupCodesModal from '../components/BackupCodesModal';
+import BackupCodesModal from '../components/auth/BackupCodesModal';
 
 beforeEach(() => {
   vi.clearAllMocks();

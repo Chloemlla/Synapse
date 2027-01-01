@@ -5,7 +5,7 @@ import { cdksApi } from '../../api/cdks';
 import { Resource } from '../../api/resources';
 import { getApiBaseUrl } from '../../api/api';
 import { getBackendErrorMessage } from '../../utils/backendError';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { loadResourceOptions } from './cdkHelpers';
 
 export interface GenerateCDKModalProps {

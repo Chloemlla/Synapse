@@ -11,13 +11,13 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
 vi.mock('../api', () => ({ default: () => 'https://synapse.example' }));
 vi.mock('../utils/fingerprint', () => ({
   getFingerprint: () => h.fingerprint(),
   getClientIP: async () => '127.0.0.1',
 }));
-vi.mock('../components/ManagedCaptcha', async () => {
+vi.mock('../components/captcha/ManagedCaptcha', async () => {
   const React = await vi.importActual<typeof import('react')>('react');
   return {
     default: React.forwardRef<any, any>((props, ref) => {
@@ -33,8 +33,8 @@ vi.mock('../components/ManagedCaptcha', async () => {
   };
 });
 
-import { ForgotPasswordPage } from '../components/ForgotPasswordPage';
-import { ResetPasswordPage } from '../components/ResetPasswordPage';
+import { ForgotPasswordPage } from '../components/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../components/auth/ResetPasswordPage';
 
 beforeEach(() => {
   vi.clearAllMocks();

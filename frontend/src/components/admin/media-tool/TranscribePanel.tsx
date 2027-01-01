@@ -20,7 +20,7 @@ import type {
 } from '../../../api/mediaTool';
 import { InfoSectionTitle, studioSurfaceClassName } from '../../studioTheme';
 import { StudioEmptyState, StudioLoadingState } from '../../studioFeedback';
-import { SimpleLoadingSpinner } from '../../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../../shared/LoadingSpinner';
 import {
   btnPrimary,
   btnTiny,

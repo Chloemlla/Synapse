@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('../utils/ipVerification', () => ({ completeIpVerification: (...args: unknown[]) => h.complete(...args) }));
 vi.mock('../hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
-vi.mock('../components/PenaltyAppealActions', () => ({ PenaltyAppealActions: () => null }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
+vi.mock('../components/auth/PenaltyAppealActions', () => ({ PenaltyAppealActions: () => null }));
 vi.mock('../hooks/useSecureCaptchaSelection', () => ({
   useSecureCaptchaSelection: () => ({
     captchaConfig: h.config,
@@ -23,7 +23,7 @@ vi.mock('../hooks/useSecureCaptchaSelection', () => ({
     regenerateSelection: vi.fn(),
   }),
 }));
-vi.mock('../components/TurnstileWidget', () => ({
+vi.mock('../components/captcha/TurnstileWidget', () => ({
   TurnstileWidget: ({ onVerify }: any) => <button type="button" onClick={() => onVerify('solved-token')}>solve challenge</button>,
 }));
 
@@ -31,7 +31,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
   FirstVisitVerification,
   FirstVisitVerificationPage,
-} from '../components/FirstVisitVerification';
+} from '../components/captcha/FirstVisitVerification';
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());

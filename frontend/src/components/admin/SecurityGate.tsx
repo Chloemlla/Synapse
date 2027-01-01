@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaLock, FaShieldAlt } from 'react-icons/fa';
-import EstablishSecuritySession from '../EstablishSecuritySession';
+import EstablishSecuritySession from '../auth/EstablishSecuritySession';
 import { InfoBadge, InfoPanel } from '../studioTheme';
 
 /**

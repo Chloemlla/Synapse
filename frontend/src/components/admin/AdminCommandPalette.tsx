@@ -14,7 +14,7 @@ import {
   FaSyncAlt,
   FaTimes,
 } from 'react-icons/fa';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 
 import type { ElementType } from 'react';
 import type { IconType } from 'react-icons';

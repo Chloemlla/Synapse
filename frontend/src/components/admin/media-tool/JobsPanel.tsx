@@ -16,7 +16,7 @@ import type { AdminTranscriptItem, MediaJobRecord, MediaTarget } from '../../../
 import TranscriptView from '../../speech-to-text/TranscriptView';
 import { InfoSectionTitle, studioSurfaceClassName } from '../../studioTheme';
 import { StudioErrorNote, StudioLoadingState, StudioModal, StudioModalHeader } from '../../studioFeedback';
-import { SimpleLoadingSpinner } from '../../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../../shared/LoadingSpinner';
 import { useConfirm } from '../../confirm/ConfirmDialogProvider';
 import {
   EmptyHint,

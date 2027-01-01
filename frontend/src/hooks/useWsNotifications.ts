@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useWebSocket, WsServerMessage } from './useWebSocket';
-import { useNotification } from '../components/Notification';
-import { useBroadcastModal } from '../components/BroadcastModal';
+import { useNotification } from '../components/shared/Notification';
+import { useBroadcastModal } from '../components/admin/BroadcastModal';
 import { markFingerprintHashProcessed } from '../api/api';
 import { reportFingerprintOnce } from '../utils/fingerprint';
 import { isConfigurationNoticeIssue } from '../components/env-manager/configurationNotice';

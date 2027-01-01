@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: h.role } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
 vi.mock('../components/confirm/ConfirmDialogProvider', () => ({ useConfirm: () => h.confirm }));
 vi.mock('../components/env-manager/api', () => ({
   LIBRECHAT_PROVIDERS_API: '/api/librechat/admin/providers',

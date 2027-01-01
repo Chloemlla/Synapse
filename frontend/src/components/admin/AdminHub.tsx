@@ -11,7 +11,7 @@ import {
   FaShieldAlt,
   FaStar,
 } from 'react-icons/fa';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 
 import { getAdminNavGroups, getSuperAdminOnlyPaths } from '@/navigation/navConfig';
 import { findAdminModuleNeighbors, indexAdminNavByUrl, resolveActiveAdminItem } from '@/navigation/adminNavIndex';

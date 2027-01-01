@@ -18,9 +18,9 @@ import {
   type RedisAdminKeysPage,
   type RedisAdminOverview,
 } from '../../api/adminRedis';
-import EstablishSecuritySession from '../EstablishSecuritySession';
-import { UnifiedLoadingSpinner } from '../LoadingSpinner';
-import { useNotification } from '../Notification';
+import EstablishSecuritySession from '../auth/EstablishSecuritySession';
+import { UnifiedLoadingSpinner } from '../shared/LoadingSpinner';
+import { useNotification } from '../shared/Notification';
 import {
   InfoBadge,
   InfoMetricCard,

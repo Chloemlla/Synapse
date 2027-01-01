@@ -4,7 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useConfirm } from "../confirm/ConfirmDialogProvider";
 import { createGeoGebraShare, deleteGeoGebraShare, listGeoGebraShares } from "../../api/geogebra";
 import { cn } from "../../utils/cn";
-import FeatureConsentGate from "../FeatureConsentGate";
+import FeatureConsentGate from "../policy/FeatureConsentGate";
 import { studioFieldClassName, studioGhostButtonClassName, studioPanelClassName, studioPillClassName, studioPrimaryButtonClassName, studioSubPanelClassName, studioTileClassName } from "../studioTheme";
 import { StudioEmptyState, StudioErrorNote, StudioLoadingState, StudioSuccessNote } from "../studioFeedback";
 import { prepareGeoGebraScript } from "./script";

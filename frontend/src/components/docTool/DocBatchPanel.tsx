@@ -24,7 +24,7 @@ import type {
   OutMode,
 } from '../../api/docTool';
 import { fmtBytes } from '../admin/media-tool/ui';
-import { SimpleLoadingSpinner } from '../LoadingSpinner';
+import { SimpleLoadingSpinner } from '../shared/LoadingSpinner';
 import {
   InfoSectionTitle,
   studioBadgeClassName,

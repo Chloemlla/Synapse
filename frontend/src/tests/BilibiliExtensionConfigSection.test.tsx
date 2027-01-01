@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ confirm: vi.fn(), notify: vi.fn(), role: 'supe
 vi.mock('../api', () => ({ default: () => 'https://synapse.example' }));
 vi.mock('../hooks/useSecuritySession', () => ({ getSecuritySessionToken: () => 'test-security-session' }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: mocks.role } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
 vi.mock('../components/confirm/ConfirmDialogProvider', () => ({ useConfirm: () => mocks.confirm }));
 
 const fetchMock = vi.fn<typeof fetch>();

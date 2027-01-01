@@ -22,7 +22,7 @@ vi.mock('../hooks/usePolicyDocument', () => ({
   usePolicyDocument: () => ({ document: null, loading: false, error: null, reload: vi.fn() }),
 }));
 
-import FeatureConsentGate from '../components/FeatureConsentGate';
+import FeatureConsentGate from '../components/policy/FeatureConsentGate';
 
 const view = (overrides: Partial<FeatureConsentView> = {}): FeatureConsentView => ({
   key: 'doc-tool',

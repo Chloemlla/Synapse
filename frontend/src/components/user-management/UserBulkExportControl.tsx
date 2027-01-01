@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { FaDownload, FaSyncAlt } from 'react-icons/fa';
-import EstablishSecuritySession from '../EstablishSecuritySession';
+import EstablishSecuritySession from '../auth/EstablishSecuritySession';
 import { useSecuritySession } from '../../hooks/useSecuritySession';
 import {
   downloadAccountsData,

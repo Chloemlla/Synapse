@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { FaExclamationTriangle, FaInfoCircle } from 'react-icons/fa';
 
-import { ModalPortal } from '../ModalPortal';
+import { ModalPortal } from '../modals/ModalPortal';
 import { cn } from '../../utils/cn';
 import { studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 import { StudioModal, StudioModalDangerButton } from '../studioFeedback';

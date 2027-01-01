@@ -4,14 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), update: vi.fn(), confirm: vi.fn(), notify: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: 'superadmin' } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: h.notify }) }));
 vi.mock('../components/confirm/ConfirmDialogProvider', () => ({ useConfirm: () => h.confirm }));
 vi.mock('../api/markdownArticles', () => ({ markdownArticleApi: { listAdmin: h.list, getAdmin: h.get, update: h.update } }));
-vi.mock('../components/Mermaid', () => ({ default: () => <div>diagram</div> }));
+vi.mock('../components/markdown/Mermaid', () => ({ default: () => <div>diagram</div> }));
 vi.mock('../utils/codeHighlight', () => ({ resolveCodeLanguage: () => null, CodeHighlighter: () => null }));
 
-import MarkdownRenderer from '../components/MarkdownRenderer';
-import MarkdownArticleManager from '../components/MarkdownArticleManager';
+import MarkdownRenderer from '../components/markdown/MarkdownRenderer';
+import MarkdownArticleManager from '../components/markdown/MarkdownArticleManager';
 
 const article = (id: string) => ({ id, title: `Article ${id}`, slug: id, content: `Body ${id}`, excerpt: '', status: 'draft' as const });
 function deferred<T>() {

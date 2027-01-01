@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { FaExclamationTriangle, FaSync } from 'react-icons/fa';
 import { cn } from '../utils/cn';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { UnifiedLoadingSpinner } from './LoadingSpinner';
+import { UnifiedLoadingSpinner } from './shared/LoadingSpinner';
 import {
   studioGhostButtonClassName,
   studioModalCardClassName,

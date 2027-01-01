@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import CDictUpstreamConfigSection, { type CDictUpstreamDraft } from './CDictUpstreamConfigSection';
 import { CDICT_UPSTREAM_API, authFetch, getAuthHeaders } from './api';

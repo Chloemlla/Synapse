@@ -3,11 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ config: vi.fn(), deeplx: vi.fn(), languages: vi.fn(), cdict: vi.fn(), speech: vi.fn(), microsoft: vi.fn(), donation: vi.fn(), notify: vi.fn(), user: { id: 'user', isTranslationEnabled: true } }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock('../Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
+vi.mock('../shared/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
 vi.mock('../../api/deeplx', () => ({ fetchDeepLXConfig: mocks.config, translateWithDeepLX: mocks.deeplx }));
 vi.mock('../../api/cdict', () => ({ fetchCDictLanguages: mocks.languages, translateWithCDict: mocks.cdict, fetchCDictSpeech: mocks.speech, fetchMicrosoftTranslatorSpeech: mocks.microsoft,
   fetchCDictDonation: mocks.donation, fetchCDictDonationImage: vi.fn(), claimCDictDonation: vi.fn() }));
-import { DeepLXTranslatorPage } from '../DeepLXTranslatorPage';
+import { DeepLXTranslatorPage } from './DeepLXTranslatorPage';
 
 const translated = { translatedText: 'target result', sourceLang: 'en', targetLang: 'en', alternatives: [], dictionary: ['释义'], phonetic: '/test/' };
 const players: Array<{ pause: ReturnType<typeof vi.fn> }> = [];

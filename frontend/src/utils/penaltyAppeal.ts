@@ -1,5 +1,5 @@
-import type { PenaltyAppealKind } from '../components/PenaltyAppealActions';
-import { SUPPORT_EMAIL } from '../components/PenaltyAppealActions';
+import type { PenaltyAppealKind } from '../components/auth/PenaltyAppealActions';
+import { SUPPORT_EMAIL } from '../components/auth/PenaltyAppealActions';
 
 export const PENALTY_APPEAL_EVENT = 'synapse:penalty-appeal-required';
 

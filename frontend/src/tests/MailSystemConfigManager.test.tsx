@@ -1,11 +1,11 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import MailSystemConfigManager from '../components/MailSystemConfigManager';
+import MailSystemConfigManager from '../components/email-sender/MailSystemConfigManager';
 
 const { notify, confirm } = vi.hoisted(() => ({ notify: vi.fn(), confirm: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { role: 'superadmin' } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
 vi.mock('../components/confirm/ConfirmDialogProvider', () => ({ useConfirm: () => confirm }));
 vi.mock('../api/api', () => ({ getApiBaseUrl: () => 'https://api.example.test' }));
 

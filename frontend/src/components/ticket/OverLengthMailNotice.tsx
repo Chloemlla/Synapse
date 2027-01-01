@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { FiAlertCircle, FiMail } from 'react-icons/fi';
 import { cn } from '../../utils/cn';
 import { studioGhostButtonClassName, studioPrimaryButtonClassName } from '../studioTheme';
-import { SUPPORT_EMAIL } from '../PenaltyAppealActions';
+import { SUPPORT_EMAIL } from '../auth/PenaltyAppealActions';
 
 export type OverLengthDraft = { kind: 'create' | 'reply'; title: string; content: string } | null;
 

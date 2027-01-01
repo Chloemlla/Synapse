@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   cleared: null as null | (() => void),
 }));
 
-vi.mock('../components/ManagedCaptcha', async () => {
+vi.mock('../components/captcha/ManagedCaptcha', async () => {
   const React = await vi.importActual<typeof import('react')>('react');
 
   const CaptchaStub = ({ onStatusChange, onSolved, onCleared }: any) => {
@@ -38,7 +38,7 @@ vi.mock('../components/ManagedCaptcha', async () => {
   return { default: CaptchaStub };
 });
 
-import CloudflareChallengePage from '../components/CloudflareChallengePage';
+import CloudflareChallengePage from '../components/captcha/CloudflareChallengePage';
 
 const renderPage = () =>
   render(

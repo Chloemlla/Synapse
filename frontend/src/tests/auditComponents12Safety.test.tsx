@@ -4,14 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ notify: vi.fn(), confirm: vi.fn(), fetch: vi.fn() }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'admin', role: 'superadmin' } }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: mocks.notify }) }));
 vi.mock('../components/confirm/ConfirmDialogProvider', () => ({ useConfirm: () => mocks.confirm }));
 vi.mock('../api', () => ({ default: () => '', getApiBaseUrl: () => '' }));
 vi.mock('../api/api', () => ({ getApiBaseUrl: () => '' }));
-vi.mock('../components/ImageUploadSection', () => ({ default: () => null }));
+vi.mock('../components/image-upload/ImageUploadSection', () => ({ default: () => null }));
 
-import FBIWantedManager from '../components/FBIWantedManager';
-import ApiKeyManager from '../components/ApiKeyManager';
+import FBIWantedManager from '../components/integrations/FBIWantedManager';
+import ApiKeyManager from '../components/api-keys/ApiKeyManager';
 
 const key = {
   keyId: 'key-one', name: 'Existing key', userId: 'owner', permissions: ['status'], rateLimit: 60,

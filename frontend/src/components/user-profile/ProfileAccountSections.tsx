@@ -10,12 +10,12 @@ import {
   FaUndoAlt,
 } from 'react-icons/fa';
 import { cn } from '../../utils/cn';
-import EstablishSecuritySession from '../EstablishSecuritySession';
+import EstablishSecuritySession from '../auth/EstablishSecuritySession';
 import ManagedCaptcha, {
   type ManagedCaptchaChallenge,
   type ManagedCaptchaRef,
   type ManagedCaptchaStatus,
-} from '../ManagedCaptcha';
+} from '../captcha/ManagedCaptcha';
 import { studioFieldClassName, studioPrimaryButtonClassName } from '../studioTheme';
 import { formatCountdown } from './profileHelpers';
 

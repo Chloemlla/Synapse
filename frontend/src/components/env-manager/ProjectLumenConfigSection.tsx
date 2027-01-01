@@ -4,7 +4,7 @@ import { m, useReducedMotion } from 'framer-motion';
 import { FaLock, FaSync, FaInfoCircle, FaCheck, FaTimes } from 'react-icons/fa';
 import { useAuth } from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../utils/rbac';
-import { useNotification } from '../Notification';
+import { useNotification } from '../shared/Notification';
 import { useConfirm } from '../confirm/ConfirmDialogProvider';
 import CollapsibleSection from './CollapsibleSection';
 import { LUMEN_CONFIG_API, LUMEN_CONFIG_SYNC_API, getAuthHeaders, authFetch } from './api';

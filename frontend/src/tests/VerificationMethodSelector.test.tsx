@@ -3,7 +3,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { screen, waitFor } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import VerificationMethodSelector from '../components/VerificationMethodSelector';
+import VerificationMethodSelector from '../components/auth/VerificationMethodSelector';
 
 // framer-motion 的替身由 vitest.setup.ts 统一提供（按标签惰性生成透传组件）。
 // 这里曾经本身再 mock 一遗，而且只列了 motion.div：组件里的 motion.button / motion.p

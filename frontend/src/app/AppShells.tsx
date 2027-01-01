@@ -1,7 +1,7 @@
 import React from 'react';
 import { m, type Transition } from 'framer-motion';
 import { Navigate, Link } from 'react-router-dom';
-import { SimpleLoadingSpinner } from '../components/LoadingSpinner';
+import { SimpleLoadingSpinner } from '../components/shared/LoadingSpinner';
 import { useBrand } from '../utils/brand';
 import { isAdminRole } from '../utils/rbac';
 import { pageVariants } from './routeConfig';

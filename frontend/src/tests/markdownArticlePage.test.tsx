@@ -19,12 +19,12 @@ vi.mock('../api/markdownArticles', () => ({
 }));
 
 // 正文渲染换成轻量替身：本套件验的是目录与工具栏，不是 Markdown 排版。
-vi.mock('../components/MarkdownRenderer', () => ({
+vi.mock('../components/markdown/MarkdownRenderer', () => ({
   default: ({ content }: { content: string }) => <div data-testid="markdown-body">{content}</div>,
   getMarkdownHeadingId: (text: string) => text,
 }));
 
-import MarkdownArticlePage from '../components/MarkdownArticlePage';
+import MarkdownArticlePage from '../components/markdown/MarkdownArticlePage';
 
 const CONTENT = [
   '# 总览',

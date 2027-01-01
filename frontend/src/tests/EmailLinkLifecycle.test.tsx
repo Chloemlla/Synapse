@@ -2,8 +2,8 @@ import React, { StrictMode } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/api';
-import EmailVerifyPage from '../components/EmailVerifyPage';
-import ResetPasswordLinkPage from '../components/ResetPasswordLinkPage';
+import EmailVerifyPage from '../components/auth/EmailVerifyPage';
+import ResetPasswordLinkPage from '../components/auth/ResetPasswordLinkPage';
 
 const { navigate, notify, query } = vi.hoisted(() => ({
   navigate: vi.fn(), notify: vi.fn(), query: { value: 'token=first' },
@@ -15,7 +15,7 @@ vi.mock('react-router-dom', () => ({
 }));
 vi.mock('../api/api', () => ({ api: { post: vi.fn() } }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
-vi.mock('../components/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
+vi.mock('../components/shared/Notification', () => ({ useNotification: () => ({ setNotification: notify }) }));
 vi.mock('../utils/fingerprint', () => ({
   getFingerprint: async () => 'fingerprint', getClientIP: async () => '127.0.0.1',
 }));

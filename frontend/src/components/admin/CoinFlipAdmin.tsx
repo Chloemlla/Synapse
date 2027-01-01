@@ -10,7 +10,7 @@ import {
 import { coinFlipApi } from "../../api/coinFlip";
 import type { CoinFlipRecord, CoinFlipStatistics } from "../../api/coinFlip";
 import { cn } from "../../utils/cn";
-import { SimpleLoadingSpinner } from "../LoadingSpinner";
+import { SimpleLoadingSpinner } from "../shared/LoadingSpinner";
 import {
   InfoMetricCard,
   InfoSectionTitle,
