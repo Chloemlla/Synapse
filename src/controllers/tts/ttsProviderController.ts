@@ -3,6 +3,7 @@ import { config } from "../../config/config";
 import { buildTtsProviderPublicConfig, resolveEnabledTtsProviders } from "../../config/ttsProviderConfig";
 import {
   applyCatalogPageNumber,
+  TRUSTED_AUDIO_HOST_ORIGINS,
   validateFishAudioProxyUrl,
   type FishAudioCatalogRequest,
 } from "../../config/fishAudioCatalog";
@@ -197,6 +198,36 @@ export const ttsProviderController = {
         return res.status(400).json({ success: false, error: "不支持的音频 URL" });
       }
 
+      // 通过精确白名单映射重建源站，并逐段校验/重新编码路径与查询参数，
+      // 让 SSRF 边界在控制器侧闭合（CodeQL js/request-forgery alert #1478）。
+      const parsedTarget = new URL(safeUrl);
+      const allowedOrigin = TRUSTED_AUDIO_HOST_ORIGINS.get(parsedTarget.hostname.toLowerCase());
+      if (!allowedOrigin || parsedTarget.protocol !== "https:") {
+        return res.status(400).json({ success: false, error: "不支持的音频 URL" });
+      }
+      const safeSegments: string[] = [];
+      for (const segment of parsedTarget.pathname.split("/").filter(Boolean)) {
+        let decoded: string;
+        try {
+          decoded = decodeURIComponent(segment);
+        } catch {
+          return res.status(400).json({ success: false, error: "不支持的音频 URL" });
+        }
+        if (!decoded || decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\")) {
+          return res.status(400).json({ success: false, error: "不支持的音频 URL" });
+        }
+        safeSegments.push(encodeURIComponent(decoded));
+      }
+      const requestUrl = new URL(allowedOrigin);
+      requestUrl.pathname = `/${safeSegments.join("/")}`;
+      const safeParams = new URLSearchParams();
+      for (const [key, value] of parsedTarget.searchParams.entries()) {
+        if (key && !/[\r\n]/.test(key) && !/[\r\n]/.test(value)) {
+          safeParams.append(key, value);
+        }
+      }
+      requestUrl.search = safeParams.toString();
+
       const runtimeConfig = await RuntimeConfigService.getRawTtsProviderConfig();
       const modelRequest = runtimeConfig.fish.catalog?.modelRequest;
       const defaultVoicesRequest = runtimeConfig.fish.catalog?.defaultVoicesRequest;
@@ -206,9 +237,10 @@ export const ttsProviderController = {
         ...(authorization ? { authorization } : {}),
       };
 
-      const response = await fetch(safeUrl, {
+      const response = await fetch(requestUrl.toString(), {
         method: "GET",
         headers,
+        redirect: "error",
         signal: AbortSignal.timeout(FISH_CATALOG_TIMEOUT_MS),
       });
 

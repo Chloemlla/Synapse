@@ -11,7 +11,14 @@ export interface FishAudioCatalogConfig {
 const MAX_CURL_LENGTH = 32_768;
 const ALLOWED_HEADER_PATTERN = /^(accept|accept-language|cache-control|origin|pragma|priority|referer|user-agent|authorization|sec-ch-ua|sec-ch-ua-mobile|sec-ch-ua-platform|sec-fetch-dest|sec-fetch-mode|sec-fetch-site|x-fish-amp-device-id|x-fish-amp-session-id|x-team-id|x-workspace-id)$/i;
 const TRUSTED_HOSTS = new Set(["api.fish.audio"]);
-const TRUSTED_AUDIO_HOSTS = new Set(["storage.fish.audio", "cdn.fish.audio", "audio.fish.audio", "fish.audio"]);
+export const TRUSTED_AUDIO_HOST_ORIGINS = new Map<string, string>([
+  ["storage.fish.audio", "https://storage.fish.audio"],
+  ["cdn.fish.audio", "https://cdn.fish.audio"],
+  ["audio.fish.audio", "https://audio.fish.audio"],
+  ["fish.audio", "https://fish.audio"],
+  ["platform.r2.fish.audio", "https://platform.r2.fish.audio"],
+  ["public-platform.r2.fish.audio", "https://public-platform.r2.fish.audio"],
+]);
 
 function tokenizeCurl(value: string): string[] {
   const normalized = value
@@ -174,16 +181,19 @@ export function normalizeFishAudioCatalogConfig(value: unknown): FishAudioCatalo
 }
 
 /**
- * 验证 Fish Audio 音频代理 URL 是否合法（只允许受信任的域名）。
+ * 验证 Fish Audio 音频代理 URL 是否合法（只允许精确匹配的受信任 HTTPS 域名）。
  */
 export function validateFishAudioProxyUrl(value: string): string | undefined {
   try {
     const parsed = new URL(value);
     if (parsed.protocol !== "https:") return undefined;
-    const hostname = parsed.hostname.toLowerCase();
-    if (TRUSTED_AUDIO_HOSTS.has(hostname)) return parsed.toString();
-    if (hostname.endsWith(".fish.audio")) return parsed.toString();
-    return undefined;
+    if (parsed.username || parsed.password || parsed.port || parsed.hash) return undefined;
+    const origin = TRUSTED_AUDIO_HOST_ORIGINS.get(parsed.hostname.toLowerCase());
+    if (!origin) return undefined;
+    const rebuilt = new URL(origin);
+    rebuilt.pathname = parsed.pathname;
+    rebuilt.search = parsed.search;
+    return rebuilt.toString();
   } catch {
     return undefined;
   }
