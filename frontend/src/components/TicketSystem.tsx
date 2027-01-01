@@ -15,33 +15,41 @@ import {
   type TicketRelatedService,
   type TicketType,
 } from "../api/ticketApi";
-import TicketListItem from "./ticket/TicketListItem";
-import TicketFilters, {
+import {
   EMPTY_TICKET_FILTER,
   ticketQuickViewPatch,
   type TicketFilterValue,
 } from "./ticket/TicketFilters";
 import TicketStatsBar from "./ticket/TicketStatsBar";
 import TicketHeroBody, { type TicketPenaltyAppeal } from "./ticket/TicketHero";
-import { ticketPriorityBadge, ticketStatusBadge } from "./ticket/ticketBadges";
-import TicketComposer from "./ticket/TicketComposer";
 import TicketCreateForm, { clearTicketCreateDraft } from "./ticket/TicketCreateForm";
 import TicketDetailMeta from "./ticket/TicketDetailMeta";
 import TicketAttachmentSettingsCard from "./ticket/TicketAttachmentSettingsCard";
-import {
-  TicketAttachmentLinks,
-  TicketAttachmentList,
-} from "./ticket/TicketAttachments";
 import { OverLengthMailNotice, type OverLengthDraft } from "./ticket/OverLengthMailNotice";
 import TicketProcessingToast from "./ticket/TicketProcessingToast";
-import TicketUserFilters, {
+import {
   EMPTY_USER_TICKET_FILTER,
   type UserTicketFilterValue,
 } from "./ticket/TicketUserFilters";
 import TicketConversation from "./ticket/TicketConversation";
 import TicketEventTimeline from "./ticket/TicketEventTimeline";
-import TicketSatisfactionCard from "./ticket/TicketSatisfactionCard";
-import TicketBulkBar, { type TicketBulkPatch } from "./ticket/TicketBulkBar";
+import { type TicketBulkPatch } from "./ticket/TicketBulkBar";
+import { TicketListPane } from "./ticket/TicketListPane";
+import { TicketDetailHeader } from "./ticket/TicketDetailHeader";
+import { TicketDetailBottom } from "./ticket/TicketDetailBottom";
+import {
+  compareTicketsByUpdatedDesc,
+  getApiErrorResponse,
+  isDetailSlaBreached,
+  isRecord,
+  isTypingTarget,
+  mergeTicketDetail,
+  readFocusModePreference,
+  scrollTicketPaneToTop,
+  writeFocusModePreference,
+  type ApiErrorResponse,
+  type TicketProcessStep,
+} from "./ticket/ticketViewHelpers";
 import {
   EMPTY_TICKET_URL_STATE,
   readTicketUrlState,
@@ -50,148 +58,27 @@ import {
 import {
   MAX_TICKET_DESC_LEN,
   TICKET_CATEGORY_META,
-  TICKET_CATEGORY_ORDER,
   TICKET_PAGE_SIZE,
   TICKET_PRIORITY_META,
-  TICKET_SLA_HOURS,
-  TICKET_STATUS_META,
-  TICKET_STATUS_ORDER,
   TICKET_TYPE_META,
   ticketServiceLabel,
 } from "./ticket/ticketConstants";
 import { useNotification } from "./Notification";
 import { useConfirm } from './confirm/ConfirmDialogProvider';
 import { useWebSocket, WsServerMessage } from "../hooks/useWebSocket";
-import {
-  FiPlus, FiMessageSquare, FiClock,
-  FiAlertCircle, FiX, FiFilter,
-  FiUser, FiChevronLeft, FiChevronRight, FiInfo,
-  FiRefreshCw, FiLink, FiCheckSquare,
-} from "react-icons/fi";
+import { FiMessageSquare, FiChevronRight } from "react-icons/fi";
 import { SUPPORT_EMAIL } from './PenaltyAppealActions';
 import { emitPenaltyAppealRequired, isTicketPermissionBanError } from '../utils/penaltyAppeal';
 import { cn } from '../utils/cn';
 import {
   studioDisplayFont,
-  studioEyebrowClassName,
-  studioFieldClassName,
   studioGhostButtonClassName,
   studioMainSurfaceClassName,
   studioPageClassName,
   studioPageFont,
-  studioPanelClassName,
-  studioPrimaryButtonClassName,
 } from './studioTheme';
 
-type TicketProcessStep = "audit_start" | "audit_passed" | "ai_start" | "ai_complete" | "saving" | "audit_failed" | "error";
-type ApiErrorResponse = {
-  status?: number;
-  data?: {
-    error?: string;
-    punishment?: string;
-    details?: string;
-    code?: string;
-  };
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object';
-}
-
-/** 仅用于列表内的键盘移动：输入框/可选区里按 j/k 仍然是在打字。 */
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
-
-/** 详情头部的 SLA 判定：最后一条公开消息来自用户且超过 SLA，且工单未关闭。 */
-function isDetailSlaBreached(ticket: ITicket | null): boolean {
-  if (!ticket || ticket.status === 'closed') return false;
-  const visible = (ticket.messages ?? []).filter(
-    (message) => (message as { visibility?: string }).visibility !== 'internal',
-  );
-  const tail = visible[visible.length - 1];
-  if (!tail || tail.senderRole !== 'user') return false;
-  const at = new Date(tail.createdAt).getTime();
-  return Number.isFinite(at) && Date.now() - at > TICKET_SLA_HOURS * 3_600_000;
-}
-
 // G12-21：输入长度上限统一来自 ./ticket/ticketConstants（前端限制，不是安全边界）
-
-function getApiErrorResponse(error: unknown): ApiErrorResponse | null {
-  if (!isRecord(error) || !isRecord(error.response)) return null;
-  const { response } = error;
-  const data = isRecord(response.data) ? response.data : {};
-  return {
-    status: typeof response.status === 'number' ? response.status : undefined,
-    data: {
-      error: typeof data.error === 'string' ? data.error : undefined,
-      punishment: typeof data.punishment === 'string' ? data.punishment : undefined,
-      details: typeof data.details === 'string' ? data.details : undefined,
-      code: typeof data.code === 'string' ? data.code : undefined,
-    },
-  };
-}
-
-// 列表按 updatedAt 倒序：WS 到达的最新更新应沉到列表顶部，而不是呆在原位
-function compareTicketsByUpdatedDesc<T extends { updatedAt: string }>(a: T, b: T): number {
-  return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
-}
-
-// 「专注模式」：桌面端收起顶部说明区，把整块纵向空间让给工单列表与会话。
-// 存 localStorage 是因为这是纯展示偏好，刷新/切页后应当保持一致；写入失败（隐私模式）只影响本次记忆。
-const FOCUS_MODE_STORAGE_KEY = "synapse.ticket.focusMode";
-
-function readFocusModePreference(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(FOCUS_MODE_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeFocusModePreference(value: boolean): void {
-  try {
-    window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, value ? "1" : "0");
-  } catch {
-    // 忽略：偏好写不进去时只影响下次访问的默认展开状态。
-  }
-}
-
-/**
- * 手机端切换「列表 ↔ 详情」后把外层滚动容器拉回顶部：移动端滚动在文档或
- * #app-main-content 上，不复位会直接停在对话中段。
- */
-function scrollTicketPaneToTop(): void {
-  if (typeof window === "undefined") return;
-  try {
-    document.getElementById("app-main-content")?.scrollTo({ top: 0 });
-    window.scrollTo({ top: 0 });
-  } catch {
-    // 滚动失败不影响功能
-  }
-}
-
-
-/**
- * 写操作返回的工单视图不带 `attachments`（只有详情接口带）。
- *
- * 回复 / 改状态 / 认领 / 编辑消息 / 改附件链接成功后都会用它覆盖当前详情；
- * 直接替换会把已加载的附件列表从界面上抹掉，直到用户重新打开工单。
- * 附件元数据不会因这些操作而过期，所以保留上一份；其余字段仍以服务端最新值为准。
- */
-function mergeTicketDetail(current: ITicket | null, updated: ITicket): ITicket {
-  if (!current || current._id !== updated._id) return updated;
-  return {
-    ...updated,
-    attachments: updated.attachments ?? current.attachments,
-    // WebSocket 的局部视图（例如批量更新的广播）可能不带 messages：
-    // 直接用它会清空已打开的会话，所以缺字段时保留上一份。
-    messages: updated.messages ?? current.messages,
-  };
-}
 
 const TicketSystem: React.FC = () => {
   const { user } = useAuth();
@@ -1354,224 +1241,56 @@ const TicketSystem: React.FC = () => {
           {/* 左侧列表 */}
           <AnimatePresence mode="wait">
             {(!isMobile || !showDetailOnMobile) && (
-              <motion.div
-                key="list"
-                className={cn(
-                  // 列表宽度随视口平滑变化：窄屏保住 17rem 可读下限，宽屏最多 26rem，
-                  // 中间按 24vw 过渡，而不是 21/23/25rem 三档跳变（拉窗口时不会突然抽一下）。
-                  "w-full flex flex-col md:h-full md:overflow-hidden md:w-[clamp(17rem,24vw,26rem)] md:shrink-0",
-                  studioPanelClassName,
-                  "p-0 sm:p-0",
-                )}
-                initial={isMobile ? { opacity: 0, x: -20 } : { opacity: 0 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={isMobile ? { opacity: 0, x: -20 } : undefined}
-                transition={{ duration: 0.3 }}
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 p-3 shrink-0 sm:p-4">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-900 text-white shrink-0">
-                      <FiFilter size={14} aria-hidden />
-                    </div>
-                    <div className="min-w-0">
-                      <div className={studioEyebrowClassName}>
-                        {isAdmin ? "Admin" : "History"}
-                      </div>
-                      <div className="text-sm font-semibold text-slate-900 truncate">
-                        {isAdmin ? "工单广场" : "历史工单"}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button type="button"
-                      onClick={() => fetchTickets()}
-                      className={cn(studioGhostButtonClassName, "h-9 w-9 px-0 py-0 sm:h-9 sm:w-9 sm:px-0 sm:py-0", loading && "text-slate-400")}
-                      title="刷新列表"
-                    >
-                      <FiRefreshCw size={14} className={loading ? 'animate-spin' : undefined} />
-                    </button>
-                    {!isAdmin && (
-                      <motion.button
-                        onClick={() => {
-                          setOverLengthDraft(null);
-                          // 新建时清掉上一次未提交的附件：留着会让用户以“已选好”的错觉漏传
-                          setPendingAttachments([]);
-                          setIsCreating(true);
-                          if (isMobile) setShowDetailOnMobile(true);
-                        }}
-                        className={cn(studioPrimaryButtonClassName, "h-9 w-9 px-0 py-0 sm:h-9 sm:w-9 sm:px-0 sm:py-0")}
-                        whileHover={hoverScale(1.04)}
-                        whileTap={tapScale(0.96)}
-                        title="发起新工单"
-                      >
-                        <FiPlus size={16} />
-                      </motion.button>
-                    )}
-                  </div>
-                </div>
-
-                {isAdmin && (
-                  <TicketFilters
-                    value={adminFilter}
-                    searchInput={adminFilter.q}
-                    onSearchChange={(value) => setAdminFilter(prev => ({ ...prev, q: value }))}
-                    onChange={handleAdminFilterChange}
-                    onReset={handleAdminFilterReset}
-                    onRefresh={() => void fetchTickets({ page: 1 })}
-                    onExport={handleExportCsv}
-                    loading={loading}
-                    total={listMeta.total}
-                    shown={tickets.length}
-                    activeView={activeView}
-                    onQuickView={handleQuickView}
-                  />
-                )}
-
-                {!isAdmin && (
-                  <TicketUserFilters
-                    value={userFilter}
-                    searchInput={userSearchInput}
-                    onSearchChange={setUserSearchInput}
-                    onChange={handleUserFilterChange}
-                    onReset={handleUserFilterReset}
-                    onRefresh={() => void fetchTickets({ page: 1 })}
-                    loading={loading}
-                    total={listMeta.total}
-                    shown={tickets.length}
-                  />
-                )}
-
-                {/* 只读管理员没有写权限：批量入口整个不渲染（服务端同样会拒绝） */}
-                {isAdmin && canWrite && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200/80 bg-white px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBulkMode(current => !current);
-                        setCheckedIds([]);
-                      }}
-                      aria-pressed={bulkMode}
-                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                    >
-                      <FiCheckSquare size={11} aria-hidden /> {bulkMode ? '退出批量' : '批量处理'}
-                    </button>
-                    {bulkMode && (
-                      <span className="text-[11px] text-slate-400">勾选工单后使用下方批量动作</span>
-                    )}
-                  </div>
-                )}
-
-                {isAdmin && canWrite && bulkMode && (
-                  <TicketBulkBar
-                    checkedCount={checkedIds.length}
-                    totalShown={tickets.length}
-                    busy={bulkBusy}
-                    onSelectAll={() => setCheckedIds(tickets.map(t => t._id))}
-                    onClearSelection={() => setCheckedIds([])}
-                    onExit={() => {
-                      setBulkMode(false);
-                      setCheckedIds([]);
-                    }}
-                    onBulk={(patch) => void handleBulk(patch)}
-                  />
-                )}
-
-                {/* 不加 overscroll-contain：它会把滚轮/触摸手势锁在面板里，
-                    面板滚到底后无法继续滚动整页（页脚、顶部说明区就够不着了）。 */}
-                <div className="flex-1 hover-scrollbar md:overflow-y-auto">
-                  {loading ? (
-                    <div className="flex flex-col items-center justify-center p-12 space-y-3">
-                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-900" />
-                      <span className="text-slate-400 text-sm">加载中...</span>
-                    </div>
-                  ) : listError ? (
-                    <div className="p-8 text-center">
-                      <FiAlertCircle className="mx-auto mb-2 text-rose-300" size={28} />
-                      <p className="text-sm text-slate-500">{listError}</p>
-                      <button
-                        type="button"
-                        onClick={() => void fetchTickets({ page: 1 })}
-                        className={cn(studioPrimaryButtonClassName, "mt-3 px-4 py-2 text-xs")}
-                      >
-                        重试
-                      </button>
-                    </div>
-                  ) : tickets.length === 0 ? (
-                    <div className="p-10 text-center">
-                      <FiInfo className="mx-auto text-slate-200 mb-2" size={32} />
-                      {isAdmin && activeFilterCount > 0 ? (
-                        <>
-                          <p className="text-sm text-slate-500">没有符合当前筛选的工单</p>
-                          <button
-                            type="button"
-                            onClick={handleAdminFilterReset}
-                            className={cn(studioGhostButtonClassName, 'mt-3 px-4 py-2 text-xs normal-case tracking-normal')}
-                          >
-                            清空筛选
-                          </button>
-                        </>
-                      ) : !isAdmin && (userQuery.q || userQuery.status) ? (
-                        <>
-                          <p className="text-sm text-slate-500">没有符合条件的工单</p>
-                          <button
-                            type="button"
-                            onClick={handleUserFilterReset}
-                            className={cn(studioGhostButtonClassName, 'mt-3 px-4 py-2 text-xs normal-case tracking-normal')}
-                          >
-                            清空筛选
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-sm text-slate-500">
-                            {isAdmin ? '暂无工单数据' : '你还没有提交过工单'}
-                          </p>
-                          {!isAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPendingAttachments([]);
-                                setIsCreating(true);
-                                if (isMobile) setShowDetailOnMobile(true);
-                              }}
-                              className={cn(studioPrimaryButtonClassName, 'mt-3 px-4 py-2 text-xs')}
-                            >
-                              发起新工单
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {tickets.map((ticket, idx) => (
-                        <TicketListItem
-                          key={ticket._id}
-                          ticket={ticket}
-                          index={idx}
-                          selected={selectedTicket?._id === ticket._id}
-                          isAdmin={isAdmin}
-                          bulkMode={bulkMode}
-                          checked={checkedIds.includes(ticket._id)}
-                          onToggleCheck={toggleChecked}
-                          onOpen={(summary) => void openTicket(summary)}
-                        />
-                      ))}
-                      {listMeta.hasMore && (
-                        <div className="p-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => void fetchTickets({ page: listMeta.page + 1, append: true })}
-                            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                          >
-                            加载更多（已显示 {tickets.length}/{listMeta.total}）
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
+              <TicketListPane
+                isAdmin={isAdmin}
+                canWrite={canWrite}
+                isMobile={isMobile}
+                loading={loading}
+                listError={listError}
+                listMeta={listMeta}
+                tickets={tickets}
+                selectedTicketId={selectedTicket?._id}
+                adminFilter={adminFilter}
+                activeView={activeView}
+                activeFilterCount={activeFilterCount}
+                userFilter={userFilter}
+                userSearchInput={userSearchInput}
+                userQueryHasFilter={Boolean(userQuery.q || userQuery.status)}
+                bulkMode={bulkMode}
+                bulkBusy={bulkBusy}
+                checkedIds={checkedIds}
+                hoverScale={hoverScale}
+                tapScale={tapScale}
+                onRefresh={(options) => void fetchTickets(options)}
+                onStartCreate={() => {
+                  setOverLengthDraft(null);
+                  // 新建时清掉上一次未提交的附件：留着会让用户以“已选好”的错觉漏传
+                  setPendingAttachments([]);
+                  setIsCreating(true);
+                  if (isMobile) setShowDetailOnMobile(true);
+                }}
+                onAdminSearchChange={(value) => setAdminFilter(prev => ({ ...prev, q: value }))}
+                onAdminFilterChange={handleAdminFilterChange}
+                onAdminFilterReset={handleAdminFilterReset}
+                onQuickView={handleQuickView}
+                onExportCsv={handleExportCsv}
+                onUserSearchChange={setUserSearchInput}
+                onUserFilterChange={handleUserFilterChange}
+                onUserFilterReset={handleUserFilterReset}
+                onToggleBulkMode={() => {
+                  setBulkMode(current => !current);
+                  setCheckedIds([]);
+                }}
+                onSelectAll={() => setCheckedIds(tickets.map(t => t._id))}
+                onClearSelection={() => setCheckedIds([])}
+                onExitBulk={() => {
+                  setBulkMode(false);
+                  setCheckedIds([]);
+                }}
+                onBulk={(patch) => void handleBulk(patch)}
+                onToggleCheck={toggleChecked}
+                onOpenTicket={(summary) => void openTicket(summary)}
+              />
             )}
           </AnimatePresence>
 
@@ -1655,130 +1374,19 @@ const TicketSystem: React.FC = () => {
                       className="flex flex-col md:h-full"
                     >
                       {/* Detail header */}
-                      <div className="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/40 p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-2 min-w-0">
-                          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                            <h3 className="min-w-0 truncate font-semibold text-slate-900 text-sm sm:text-base">{selectedTicket.title}</h3>
-                            {ticketPriorityBadge(selectedTicket.priority)}
-                            {detailSlaBreached ? (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
-                                <FiAlertCircle size={10} aria-hidden /> 逾期未回复
-                              </span>
-                            ) : null}
-                            {typeof selectedTicket.csatRating === 'number' ? (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                                满意度 {selectedTicket.csatRating}/5
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="flex items-center gap-4 text-[10px] sm:text-[11px] text-slate-500 font-mono flex-wrap">
-                            <span className="flex min-w-0 items-center gap-1"><FiUser className="text-slate-400" aria-hidden /> {selectedTicket.username}</span>
-                            <span className="flex items-center gap-1"><FiClock className="text-slate-400" aria-hidden /> {new Date(selectedTicket.createdAt).toLocaleString()}</span>
-                            {selectedTicket.firstResponseAt ? (
-                              <span title="首次响应时间">
-                                首响 {new Date(selectedTicket.firstResponseAt).toLocaleString()}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="flex w-full items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:justify-end sm:overflow-visible sm:pb-0">
-                          {/* 上一条 / 下一条：只在当前筛选结果内移动 */}
-                          <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => previousTicket && void openTicket(previousTicket)}
-                              disabled={!previousTicket}
-                              aria-label="上一条工单"
-                              title="上一条（k）"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <FiChevronLeft size={14} aria-hidden />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => nextTicket && void openTicket(nextTicket)}
-                              disabled={!nextTicket}
-                              aria-label="下一条工单"
-                              title="下一条（j）"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <FiChevronRight size={14} aria-hidden />
-                            </button>
-                          </div>
-                          {canWrite ? (
-                            <>
-                              <select
-                                aria-label="工单状态"
-                                className={cn(studioFieldClassName, "shrink-0 py-2 text-xs sm:w-auto")}
-                                value={selectedTicket.status}
-                                onChange={e => handleUpdateStatus(selectedTicket._id, e.target.value)}
-                              >
-                                {TICKET_STATUS_ORDER.map((status) => (
-                                  <option key={status} value={status}>
-                                    设为{TICKET_STATUS_META[status].label}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="优先级"
-                                className={cn(studioFieldClassName, "shrink-0 py-2 text-xs sm:w-auto")}
-                                value={selectedTicket.priority}
-                                onChange={e => void handleUpdateFields(selectedTicket._id, { priority: e.target.value })}
-                              >
-                                {Object.entries(TICKET_PRIORITY_META).map(([key, meta]) => (
-                                  <option key={key} value={key}>{meta.label}优先</option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="工单分类"
-                                className={cn(studioFieldClassName, "shrink-0 py-2 text-xs sm:w-auto")}
-                                value={selectedTicket.category || 'other'}
-                                onChange={e => void handleUpdateFields(selectedTicket._id, { category: e.target.value })}
-                              >
-                                {TICKET_CATEGORY_ORDER.map((category) => (
-                                  <option key={category} value={category}>{TICKET_CATEGORY_META[category].label}</option>
-                                ))}
-                              </select>
-                              <button
-                                type="button"
-                                onClick={() => void handleUpdateFields(selectedTicket._id, {
-                                  assignee: selectedTicket.assigneeId === user?.id ? null : 'me',
-                                })}
-                                className={cn(
-                                  "shrink-0 rounded-full border px-3 py-2 text-[11px] font-semibold transition",
-                                  selectedTicket.assigneeId === user?.id
-                                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
-                                )}
-                                title={selectedTicket.assigneeName ? `当前受理：${selectedTicket.assigneeName}` : '尚未分配受理人'}
-                              >
-                                {selectedTicket.assigneeId === user?.id ? '已认领 · 退回' : '认领工单'}
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              {ticketStatusBadge(selectedTicket.status)}
-                              {selectedTicket.status !== 'closed' && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCloseTicket()}
-                                  className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-rose-200 hover:text-rose-600"
-                                >
-                                  关闭工单
-                                </button>
-                              )}
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleCopyLink}
-                            className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                            title="复制可直达该工单的链接"
-                          >
-                            <FiLink className="inline" size={11} aria-hidden /> 复制链接
-                          </button>
-                        </div>
-                      </div>
+                      <TicketDetailHeader
+                        ticket={selectedTicket}
+                        currentUserId={user?.id}
+                        canWrite={canWrite}
+                        detailSlaBreached={detailSlaBreached}
+                        previousTicket={previousTicket}
+                        nextTicket={nextTicket}
+                        onOpenTicket={(summary) => void openTicket(summary)}
+                        onUpdateStatus={(id, status) => void handleUpdateStatus(id, status)}
+                        onUpdateFields={(id, fields) => void handleUpdateFields(id, fields)}
+                        onCloseTicket={() => void handleCloseTicket()}
+                        onCopyLink={handleCopyLink}
+                      />
 
                       {/* 票面字段：类型 / 相关服务 / 联系邮箱 / 关联工单（超管可就地改） */}
                       <TicketDetailMeta
@@ -1812,103 +1420,21 @@ const TicketSystem: React.FC = () => {
                         onCopyMarkdown={notifyMarkdownCopy}
                       />
 
-                      {/*
-                        附件区（链接 + 文件）。
-                        链接输入框在「上传开关关闭」时是提交截图的主通道，打开后也保留；
-                        文件上传入口仅在 capabilities.canUploadAttachments 为真时渲染（超管或已开启）。
-                      */}
-                      <div className="shrink-0 space-y-4 border-t border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
-                        <TicketAttachmentLinks
-                          links={selectedTicket.attachmentLinks ?? []}
-                          canEdit={
-                            selectedTicket.status !== 'closed' &&
-                            (selectedTicket.userId === user?.id || canWrite)
-                          }
-                          policyHint={
-                            capabilities?.canUploadAttachments ? null : capabilities?.attachmentUploadPolicy ?? null
-                          }
-                          onError={(message) => setNotification({ type: 'error', message })}
-                          onChange={(links) => void handleAttachmentLinksChange(links)}
-                        />
-                        {/*
-                          即使上传开关关闭（capabilities=false），已存在的附件也必须能下载/删除：
-                          「关闭上传」只阻止新增，不是把历史附件从界面上藏起来。
-                          因此列表在「可上传」或「已有附件」时都渲染，只是隐藏上传入口。
-                        */}
-                        {(capabilities?.canUploadAttachments || (selectedTicket.attachments?.length ?? 0) > 0) && (
-                          <TicketAttachmentList
-                            ticketId={selectedTicket._id}
-                            attachments={selectedTicket.attachments ?? []}
-                            canUpload={
-                              Boolean(capabilities?.canUploadAttachments) &&
-                              selectedTicket.status !== 'closed' &&
-                              (selectedTicket.userId === user?.id || canWrite)
-                            }
-                            uploadDisabledReason={
-                              !capabilities?.canUploadAttachments
-                                ? capabilities?.attachmentUploadPolicy ??
-                                  '附件上传暂未开放；已存在的附件仍可下载与删除'
-                                : selectedTicket.status === 'closed'
-                                  ? '此工单已关闭，无法继续添加附件'
-                                  : '你不是该工单的属主，无法添加上传附件'
-                            }
-                            // 删除权限与后端一致：工单属主 / 上传者 / 超管。
-                            // 刻意不因工单关闭或上传开关关闭而禁止 —— 删除已有数据属于用户权利。
-                            canDelete={(attachment) =>
-                              selectedTicket.userId === user?.id ||
-                              attachment.uploadedById === user?.id ||
-                              canWrite
-                            }
-                            onUploaded={handleAttachmentUploaded}
-                            onDeleted={handleAttachmentDeleted}
-                            onError={(message) => setNotification({ type: 'error', message })}
-                          />
-                        )}
-                      </div>
-
-                      {/*
-                        满意度：属主在 resolved/closed 后可填写与修改；客服（超管）只读查看
-                        用户写了什么（星级 + 补充说明 + 提交时间）。
-                        组件自身也会判权限，这里先判一次，避免给无权用户留一条空边框。
-                      */}
-                      {((!isAdmin &&
-                        selectedTicket.userId === user?.id &&
-                        (selectedTicket.status === 'resolved' || selectedTicket.status === 'closed')) ||
-                        (isAdmin && typeof selectedTicket.csatRating === 'number')) ? (
-                        <div className="shrink-0 border-t border-slate-200/80 bg-slate-50/40 px-4 pt-4 sm:px-5">
-                          <TicketSatisfactionCard
-                            ticket={selectedTicket}
-                            currentUserId={user?.id}
-                            isAdmin={isAdmin}
-                            onSubmit={handleCsatSubmit}
-                          />
-                        </div>
-                      ) : null}
-
-                      {/* Reply form */}
-                      {selectedTicket.status === "closed" ? (
-                        <div className="border-t border-slate-200/80 bg-slate-50 p-4 sm:p-6 text-center shrink-0">
-                          <p className="text-xs sm:text-sm text-slate-500 font-medium flex items-center justify-center gap-2">
-                            <FiX className="shrink-0" aria-hidden /> {canWrite
-                              ? "此工单已关闭，可通过上方状态下拉重新开启"
-                              : "此工单已关闭，如需继续咨询请发起新工单"}
-                          </p>
-                        </div>
-                      ) : isAdmin && !canWrite ? (
-                        <div className="border-t border-slate-200/80 bg-slate-50 p-4 sm:p-6 text-center shrink-0">
-                          <p className="text-xs sm:text-sm text-slate-500 font-medium flex items-center justify-center gap-2">
-                            <FiInfo className="shrink-0" aria-hidden /> 只读管理员无回复权限，处理工单请使用超级管理员账号
-                          </p>
-                        </div>
-                      ) : (
-                        <TicketComposer
-                          draftKey={selectedTicket._id}
-                          disabled={isSubmitting}
-                          isAdmin={isAdmin}
-                          canWriteInternal={isSuperAdmin(user?.role)}
-                          onSend={handleReply}
-                        />
-                      )}
+                      <TicketDetailBottom
+                        ticket={selectedTicket}
+                        currentUserId={user?.id}
+                        isAdmin={isAdmin}
+                        canWrite={canWrite}
+                        canWriteInternal={isSuperAdmin(user?.role)}
+                        isSubmitting={isSubmitting}
+                        capabilities={capabilities}
+                        onAttachmentLinksChange={(links) => void handleAttachmentLinksChange(links)}
+                        onAttachmentUploaded={handleAttachmentUploaded}
+                        onAttachmentDeleted={handleAttachmentDeleted}
+                        onCsatSubmit={handleCsatSubmit}
+                        onReply={handleReply}
+                        onError={(message) => setNotification({ type: 'error', message })}
+                      />
                     </motion.div>
                   ) : (
                     <motion.div

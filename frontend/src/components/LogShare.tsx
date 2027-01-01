@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { useNotification } from './Notification';
@@ -8,29 +7,21 @@ import getApiBaseUrl from '../api';
 import { useAuth } from '../hooks/useAuth';
 import { isAdminRole, isSuperAdmin } from '../utils/rbac';
 import { useLocation } from 'react-router-dom';
-import CryptoJS from 'crypto-js';
 import { studioEyebrowClassName, studioEyebrowPillClassName } from './studioTheme';
 import {
   FaClipboard,
   FaUpload,
   FaDownload,
-  FaLink,
   FaCopy,
   FaEye,
   FaEyeSlash,
   FaSync,
-  FaArchive,
-  FaCloud,
-  FaCompress,
   FaTrash,
   FaSearch,
   FaHistory,
   FaFileImport,
   FaFileExport,
-  FaLock,
-  FaTimes,
   FaCheck,
-  FaEdit,
 } from 'react-icons/fa';
 import {
   getStoredHistory,
@@ -43,9 +34,27 @@ import {
   generateHistoryId,
   LogShareHistory
 } from '../utils/logShareStorage';
-
-// 优化性能：将工具函数移到组件外部，避免每次渲染时重新创建
-const isTextExt = (ext: string) => ['.txt', '.log', '.json', '.md'].includes(ext);
+import {
+  isTextExt,
+  isEncryptedLogSharePayload,
+  isLogShareExportType,
+  normalizeQueryResult,
+  normalizeLogList,
+  decryptLogSharePayload,
+  LogShareQueryResult,
+  LogShareListItem,
+  LogShareExportType,
+} from './log-share/logShareCrypto';
+import {
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  dangerButtonClass,
+} from './log-share/logShareStyles';
+import { PasswordModal } from './log-share/PasswordModal';
+import { CreateArchiveModal } from './log-share/CreateArchiveModal';
+import { EditMetadataModal } from './log-share/EditMetadataModal';
+import { ArchiveSection } from './log-share/ArchiveSection';
 
 // G12-13：正文预览只渲染前 200KB，避免 10MB 文本塞进单个 <pre> 卡死标签页
 const MAX_LOG_PREVIEW_CHARS = 200_000;
@@ -53,152 +62,6 @@ const MAX_LOG_PREVIEW_CHARS = 200_000;
 // G12-13：列表分页，避免 /api/sharelog/all 返回几千条时一次性挂载几千行
 const LOGS_PAGE_SIZE_OPTIONS = [20, 50, 100];
 const DEFAULT_LOGS_PAGE_SIZE = 20;
-
-type EncryptedLogSharePayload = {
-  data: string;
-  iv: string;
-  version?: number;
-  algorithm?: string;
-  kdf?: string;
-  iterations?: number;
-  salt?: string;
-  tag?: string;
-};
-
-type LogShareQueryResult = { content: string; ext: string; encoding?: string };
-type LogShareListItem = { id: string; ext: string; uploadTime: string; size: number; fileName?: string; note?: string };
-type LogShareExportType = 'plain' | 'base64' | 'aes256';
-type CryptoJsWordArrayLike = {
-  toString(encoder?: typeof CryptoJS.enc.Utf8): string;
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
-const isEncryptedLogSharePayload = (value: unknown): value is EncryptedLogSharePayload =>
-  isRecord(value) && typeof value.data === 'string' && typeof value.iv === 'string';
-
-const isLogShareExportType = (value: string): value is LogShareExportType =>
-  value === 'plain' || value === 'base64' || value === 'aes256';
-
-const normalizeQueryResult = (value: unknown): LogShareQueryResult => {
-  if (!isRecord(value)) {
-    throw new Error('日志数据格式无效');
-  }
-
-  return {
-    content: typeof value.content === 'string' ? value.content : '',
-    ext: typeof value.ext === 'string' && value.ext.trim() ? value.ext : 'unknown',
-    encoding: typeof value.encoding === 'string' ? value.encoding : undefined,
-  };
-};
-
-const normalizeLogList = (value: unknown): LogShareListItem[] => {
-  if (!isRecord(value) || !Array.isArray(value.logs)) return [];
-
-  return value.logs
-    .filter(isRecord)
-    .map((log) => ({
-      id: typeof log.id === 'string' ? log.id : '',
-      ext: typeof log.ext === 'string' ? log.ext : 'unknown',
-      uploadTime: typeof log.uploadTime === 'string' ? log.uploadTime : '',
-      size: Number.isFinite(Number(log.size)) ? Number(log.size) : 0,
-      // G12-14：解析后端可能返回的文件名/备注，供编辑弹窗回填
-      fileName: typeof log.fileName === 'string' ? log.fileName : undefined,
-      note: typeof log.note === 'string' ? log.note : undefined,
-    }))
-    .filter((log) => log.id);
-};
-
-const hexToBytes = (hex: string): Uint8Array => {
-  if (!/^[0-9a-f]*$/i.test(hex) || hex.length % 2 !== 0) {
-    throw new Error('加密数据格式无效');
-  }
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) {
-    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return bytes;
-};
-
-const toBufferSource = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => {
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  const view = new Uint8Array(buffer);
-  view.set(bytes);
-  return view;
-};
-
-const decryptLogSharePayload = async (payload: EncryptedLogSharePayload, key: string): Promise<unknown> => {
-  if (payload.version === 2 && payload.algorithm === 'aes-256-gcm' && payload.salt && payload.tag) {
-    const keyBytes = toBufferSource(new TextEncoder().encode(key));
-    const keyMaterial = await crypto.subtle.importKey(
-      'raw',
-      keyBytes,
-      { name: 'PBKDF2' },
-      false,
-      ['deriveKey'],
-    );
-    const derivedKey = await crypto.subtle.deriveKey(
-      {
-        name: 'PBKDF2',
-        salt: toBufferSource(hexToBytes(payload.salt)),
-        iterations: payload.iterations || 120000,
-        hash: 'SHA-512',
-      },
-      keyMaterial,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['decrypt'],
-    );
-    const encrypted = hexToBytes(payload.data);
-    const tag = hexToBytes(payload.tag);
-    const sealed = new Uint8Array(encrypted.length + tag.length);
-    sealed.set(encrypted);
-    sealed.set(tag, encrypted.length);
-    const decrypted = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: toBufferSource(hexToBytes(payload.iv)) },
-      derivedKey,
-      toBufferSource(sealed),
-    );
-    return JSON.parse(new TextDecoder().decode(decrypted));
-  }
-
-  const keyHash = CryptoJS.PBKDF2(key, 'logshare-salt', {
-    keySize: 256 / 32,
-    iterations: 10000,
-    hasher: CryptoJS.algo.SHA512,
-  }).toString(CryptoJS.enc.Hex);
-  const legacyKey = CryptoJS.enc.Hex.parse(keyHash);
-  const iv = CryptoJS.enc.Hex.parse(payload.iv);
-  const encryptedData = CryptoJS.enc.Hex.parse(payload.data);
-  const decrypted = CryptoJS.AES.decrypt(
-    { ciphertext: encryptedData },
-    legacyKey,
-    { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 },
-  );
-  return safeDecode(decrypted);
-};
-
-// 安全的解码函数，支持多种编码格式
-const safeDecode = (decrypted: CryptoJsWordArrayLike): unknown => {
-  const utf8String = decrypted.toString(CryptoJS.enc.Utf8);
-  if (!utf8String) {
-    throw new Error('解密结果为空');
-  }
-  return JSON.parse(utf8String);
-};
-
-const inputClass =
-  'w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-300';
-
-const primaryButtonClass =
-  'inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2';
-
-const secondaryButtonClass =
-  'inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900';
-
-const dangerButtonClass =
-  'inline-flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/80 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100';
 
 const LogShare: React.FC = React.memo(() => {
   const { user } = useAuth();
@@ -814,52 +677,13 @@ const LogShare: React.FC = React.memo(() => {
   return (
     <>
       {/* 全屏密码弹窗 — Portal 到 body */}
-      {ReactDOM.createPortal(
-      <AnimatePresence>
-        {showPwdModal && (
-          <motion.div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <motion.div
-              className="relative w-full max-w-sm overflow-y-auto max-h-[90vh] overscroll-contain rounded-2xl border border-slate-200 bg-white/95 p-8 shadow-sm backdrop-blur-xl"
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              transition={{ duration: 0.25 }}
-            >
-              <div className={studioEyebrowPillClassName}>
-                <FaLock className="text-[10px]" /> AUTH
-              </div>
-              <h3 className="mt-4 text-lg font-semibold text-slate-900">请输入管理员密码</h3>
-              <input
-                type="password"
-                className={`mt-4 ${inputClass}`}
-                value={adminPassword}
-                onChange={e => setAdminPassword(e.target.value)}
-                autoFocus
-                placeholder="管理员密码"
-                onKeyDown={e => { if (e.key === 'Enter') handleAutoQuery(); }}
-              />
-              <div className="mt-5 flex gap-2">
-                <button
-                  className={`${primaryButtonClass} flex-1`}
-                  onClick={handleAutoQuery}
-                  disabled={!adminPassword}
-                >查询日志</button>
-                <button
-                  className={`${secondaryButtonClass} flex-1 justify-center`}
-                  onClick={() => setShowPwdModal(false)}
-                >取消</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      , document.body)}
+      <PasswordModal
+        isOpen={showPwdModal}
+        adminPassword={adminPassword}
+        onAdminPasswordChange={setAdminPassword}
+        onConfirm={handleAutoQuery}
+        onClose={() => setShowPwdModal(false)}
+      />
 
       {/* 主体内容 */}
       <section className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
@@ -1118,7 +942,7 @@ const LogShare: React.FC = React.memo(() => {
               {isLoadingAllLogs ? (
                 <div className="space-y-2 rounded-2xl border border-slate-200 bg-white/80 p-4" aria-hidden="true">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />
+                    <div key={i} className="h-12 animate-pulse rounded-2xl bg-slate-100" />
                   ))}
                 </div>
               ) : allLogsError ? (
@@ -1190,7 +1014,7 @@ const LogShare: React.FC = React.memo(() => {
                             </div>
                             <div className="mt-2 grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-2">
                               <button
-                                className="rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
+                                className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
                                 onClick={() => viewLog(log.id)}
                                 aria-label="查看"
                               >
@@ -1198,7 +1022,7 @@ const LogShare: React.FC = React.memo(() => {
                               </button>
                               {canWrite && (
                                 <button
-                                  className="rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
+                                  className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
                                   onClick={() => openEdit(log)}
                                   aria-label="编辑"
                                 >
@@ -1207,7 +1031,7 @@ const LogShare: React.FC = React.memo(() => {
                               )}
                               {canWrite && (
                                 <button
-                                  className="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100"
+                                  className="rounded-2xl border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100"
                                   onClick={() => handleDeleteOne(log.id)}
                                   aria-label="删除"
                                 >
@@ -1228,7 +1052,7 @@ const LogShare: React.FC = React.memo(() => {
                     <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
                       每页条数
                       <select
-                        className="rounded-xl border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        className="rounded-2xl border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300"
                         value={logsPageSize}
                         onChange={e => { setLogsPageSize(Number(e.target.value)); setLogsPage(1); }}
                       >
@@ -1240,7 +1064,7 @@ const LogShare: React.FC = React.memo(() => {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        className="rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                         onClick={() => setLogsPage(Math.max(1, logsCurrentPage - 1))}
                         disabled={logsCurrentPage <= 1}
                         aria-label="上一页"
@@ -1252,7 +1076,7 @@ const LogShare: React.FC = React.memo(() => {
                       </span>
                       <button
                         type="button"
-                        className="rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                         onClick={() => setLogsPage(Math.min(logsTotalPages, logsCurrentPage + 1))}
                         disabled={logsCurrentPage >= logsTotalPages}
                         aria-label="下一页"
@@ -1327,14 +1151,14 @@ const LogShare: React.FC = React.memo(() => {
                             : queryResult.content}
                         </pre>
                         {queryResult.content.length > MAX_LOG_PREVIEW_CHARS && (
-                          <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                          <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
                             {showFullLogContent
                               ? `已展开全部 ${queryResult.content.length} 字符，页面可能变慢。`
                               : `文件内容较大，仅显示前 ${MAX_LOG_PREVIEW_CHARS} 字符（约 200KB），共 ${queryResult.content.length} 字符。`}
                             <div className="flex flex-wrap gap-2">
                               <button
                                 type="button"
-                                className="rounded-xl border border-amber-300 bg-white/70 px-3 py-1.5 font-semibold text-amber-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                                className="rounded-2xl border border-amber-300 bg-white/70 px-3 py-1.5 font-semibold text-amber-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                 onClick={() => setShowFullLogContent(prev => !prev)}
                                 aria-expanded={showFullLogContent}
                                 aria-controls="logshare-content-preview"
@@ -1343,7 +1167,7 @@ const LogShare: React.FC = React.memo(() => {
                               </button>
                               <button
                                 type="button"
-                                className="rounded-xl border border-amber-300 bg-white/70 px-3 py-1.5 font-semibold text-amber-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                                className="rounded-2xl border border-amber-300 bg-white/70 px-3 py-1.5 font-semibold text-amber-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                 onClick={handleDownload}
                               >
                                 下载原文
@@ -1434,7 +1258,7 @@ const LogShare: React.FC = React.memo(() => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                       >
-                        <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 hover:bg-slate-50">
+                        <label className="flex cursor-pointer items-center gap-2 rounded-2xl p-2 hover:bg-slate-50">
                           <input
                             type="radio"
                             value="plain"
@@ -1446,7 +1270,7 @@ const LogShare: React.FC = React.memo(() => {
                           />
                           <span className="text-sm text-slate-700">明文导出</span>
                         </label>
-                        <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 hover:bg-slate-50">
+                        <label className="flex cursor-pointer items-center gap-2 rounded-2xl p-2 hover:bg-slate-50">
                           <input
                             type="radio"
                             value="base64"
@@ -1458,7 +1282,7 @@ const LogShare: React.FC = React.memo(() => {
                           />
                           <span className="text-sm text-slate-700">Base64 编码</span>
                         </label>
-                        <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 hover:bg-slate-50">
+                        <label className="flex cursor-pointer items-center gap-2 rounded-2xl p-2 hover:bg-slate-50">
                           <input
                             type="radio"
                             value="aes256"
@@ -1472,7 +1296,7 @@ const LogShare: React.FC = React.memo(() => {
                         </label>
                         <button
                           onClick={handleExport}
-                          className="mt-2 w-full rounded-xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+                          className="mt-2 w-full rounded-2xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
                         >
                           确认导出
                         </button>
@@ -1506,7 +1330,7 @@ const LogShare: React.FC = React.memo(() => {
                   {uploadHistory.map((item, idx) => (
                     <motion.div
                       key={idx}
-                      className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm hover:bg-slate-50"
+                      className="flex items-center gap-2 rounded-2xl px-2 py-2 text-sm hover:bg-slate-50"
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.2, delay: 0.04 * idx }}
@@ -1538,7 +1362,7 @@ const LogShare: React.FC = React.memo(() => {
                   {queryHistory.map((item, idx) => (
                     <motion.div
                       key={idx}
-                      className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm hover:bg-slate-50"
+                      className="flex items-center gap-2 rounded-2xl px-2 py-2 text-sm hover:bg-slate-50"
                       initial={{ opacity: 0, x: 8 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.2, delay: 0.04 * idx }}
@@ -1559,380 +1383,45 @@ const LogShare: React.FC = React.memo(() => {
           </motion.div>
 
           {/* 日志归档管理区块 */}
-          <motion.div
-            className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white/82 p-5 shadow-sm backdrop-blur-xl sm:p-7"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-500">
-                  <FaArchive className="text-slate-500" /> Archive
-                </div>
-                <h3 className="mt-2 text-xl font-semibold text-slate-900">日志归档管理</h3>
-              </div>
-              <input
-                type="password"
-                className={`${inputClass} w-44`}
-                value={adminPassword}
-                onChange={e => setAdminPassword(e.target.value)}
-                placeholder="管理员密码"
-                autoComplete="off"
-              />
-            </div>
-
-            <div className="mt-5 flex flex-wrap gap-2">
-              <motion.button
-                onClick={() => setShowArchiveModal(true)}
-                className={primaryButtonClass}
-                whileTap={{ scale: 0.97 }}
-                disabled={!adminPassword}
-              >
-                <FaCompress className="text-xs" />
-                创建归档
-              </motion.button>
-              <motion.button
-                onClick={loadArchives}
-                className={secondaryButtonClass}
-                whileTap={{ scale: 0.97 }}
-                disabled={isLoadingArchives}
-              >
-                <FaSync className={`text-xs ${isLoadingArchives ? 'animate-spin' : ''}`} />
-                刷新列表
-              </motion.button>
-            </div>
-
-            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-sm leading-6 text-slate-600">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">归档功能说明</div>
-              <div className="space-y-1 text-xs text-slate-600">
-                <div>• <strong className="text-slate-700">压缩存储：</strong>自动使用 gzip 压缩，节省存储空间</div>
-                <div>• <strong className="text-slate-700">IPFS 上传：</strong>压缩文件自动上传到 IPFS 分布式存储</div>
-                <div>• <strong className="text-slate-700">本地清理：</strong>上传成功后自动删除本地压缩文件</div>
-                <div>• <strong className="text-slate-700">模式匹配：</strong>支持正则表达式过滤文件</div>
-              </div>
-            </div>
-
-            {/* 归档列表 */}
-            <div className="mt-5 space-y-3">
-              {isLoadingArchives ? (
-                <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">
-                  <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  加载归档列表中...
-                </div>
-              ) : archives.length === 0 ? (
-                <div className="py-6 text-center text-sm text-slate-400">暂无归档记录</div>
-              ) : (
-                archives.map((archive, idx) => (
-                  <motion.div
-                    key={archive.archiveName}
-                    className="rounded-2xl border border-slate-200 bg-white/80 p-4 backdrop-blur-xl"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, delay: 0.04 * idx }}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1">
-                        <div className="mb-2 flex flex-wrap items-center gap-2">
-                          <FaArchive className="text-slate-500" />
-                          <span className="font-semibold text-slate-900">{archive.archiveName}</span>
-                          {archive.ipfsUpload?.enabled && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50/80 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                              <FaCloud className="text-[10px]" />
-                              IPFS 已上传
-                            </span>
-                          )}
-                        </div>
-                        <div className="space-y-1.5 text-sm">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">创建时间</span>
-                            <span className="text-slate-700">{new Date(archive.createdAt).toLocaleString()}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">创建者</span>
-                            <span className="text-slate-700">{archive.createdBy}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">文件数量</span>
-                            <span className="text-slate-700">{archive.totalFiles}</span>
-                          </div>
-                          {archive.databaseLogsIncluded !== undefined && (
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500">数据库日志</span>
-                              <span className="text-slate-700">{archive.databaseLogsIncluded}</span>
-                            </div>
-                          )}
-                          {archive.fileSystemLogsIncluded !== undefined && (
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500">文件系统日志</span>
-                              <span className="text-slate-700">{archive.fileSystemLogsIncluded}</span>
-                            </div>
-                          )}
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">原始大小</span>
-                            <span className="text-slate-700">{formatFileSize(archive.originalTotalSize)}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">压缩后大小</span>
-                            <span className="text-slate-700">{formatFileSize(archive.compressedTotalSize)}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">压缩率</span>
-                            <span className="font-medium text-emerald-600">{archive.overallCompressionRatio}</span>
-                          </div>
-                          {archive.ipfsUpload && (
-                            <>
-                              <div className="flex items-center justify-between">
-                                <span className="text-slate-500">IPFS 上传</span>
-                                <span className={`font-medium ${archive.ipfsUpload.uploadedFiles > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                  {archive.ipfsUpload.uploadedFiles}/{archive.ipfsUpload.totalFiles}
-                                </span>
-                              </div>
-                              {archive.ipfsUpload.uploadResults && archive.ipfsUpload.uploadResults.length > 0 && archive.ipfsUpload.uploadResults[0].uploadSuccess && (
-                                <div className="mt-2 border-t border-slate-100 pt-2">
-                                  <div className="mb-1 flex items-center justify-between">
-                                    <span className="text-slate-500">IPFS CID</span>
-                                    <button
-                                      onClick={() => navigator.clipboard.writeText(archive.ipfsUpload.uploadResults[0].ipfsCid)}
-                                      className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
-                                      title="点击复制CID"
-                                    >
-                                      {archive.ipfsUpload.uploadResults[0].ipfsCid?.substring(0, 20)}...
-                                    </button>
-                                  </div>
-                                  <div className="flex flex-col gap-1">
-                                    <a
-                                      href={archive.ipfsUpload.uploadResults[0].web2Url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-xs text-slate-700 underline-offset-2 hover:text-slate-900 hover:underline"
-                                    >
-                                      <FaCloud className="h-3 w-3" />
-                                      Web2 下载链接
-                                    </a>
-                                    <a
-                                      href={archive.ipfsUpload.uploadResults[0].ipfsUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-xs text-slate-700 underline-offset-2 hover:text-slate-900 hover:underline"
-                                    >
-                                      <FaLink className="h-3 w-3" />
-                                      IPFS 协议链接
-                                    </a>
-                                  </div>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      {canWrite && (
-                        <motion.button
-                          onClick={() => handleDeleteArchive(archive.archiveName)}
-                          className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50/80 px-2.5 py-2 text-rose-700 transition hover:border-rose-300 hover:bg-rose-100"
-                          whileTap={{ scale: 0.95 }}
-                          aria-label="删除归档"
-                        >
-                          <FaTrash className="text-xs" />
-                        </motion.button>
-                      )}
-                    </div>
-                  </motion.div>
-                ))
-              )}
-            </div>
-          </motion.div>
+          <ArchiveSection
+            adminPassword={adminPassword}
+            canWrite={canWrite}
+            isLoadingArchives={isLoadingArchives}
+            archives={archives}
+            formatFileSize={formatFileSize}
+            onAdminPasswordChange={setAdminPassword}
+            onOpenCreateModal={() => setShowArchiveModal(true)}
+            onLoadArchives={loadArchives}
+            onDeleteArchive={handleDeleteArchive}
+          />
 
           {/* 创建归档弹窗 — Portal 到 body */}
-          {ReactDOM.createPortal(
-          <AnimatePresence>
-            {showArchiveModal && (
-              <motion.div
-                className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <motion.div
-                  className="relative w-full max-w-lg overflow-y-auto max-h-[90vh] overscroll-contain rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-sm backdrop-blur-xl sm:p-8"
-                  initial={{ scale: 0.95, y: 20, opacity: 0 }}
-                  animate={{ scale: 1, y: 0, opacity: 1 }}
-                  exit={{ scale: 0.95, y: 20, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className={studioEyebrowPillClassName}>
-                        <FaArchive className="text-[10px]" /> ARCHIVE
-                      </div>
-                      <h3 className="mt-3 text-xl font-semibold text-slate-900">创建日志归档</h3>
-                    </div>
-                    <button
-                      className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white/80 p-2 text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
-                      onClick={() => setShowArchiveModal(false)}
-                      aria-label="关闭"
-                    >
-                      <FaTimes className="text-xs" />
-                    </button>
-                  </div>
-
-                  <div className="mt-5 space-y-4">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-slate-700">归档名称（可选）</label>
-                      <input
-                        className={inputClass}
-                        placeholder="留空将自动生成时间戳名称"
-                        value={archiveName}
-                        onChange={(e) => setArchiveName(e.target.value)}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-slate-700">包含模式（正则表达式，可选）</label>
-                      <input
-                        className={inputClass}
-                        placeholder="例如: \.log$ 只包含.log文件"
-                        value={includePattern}
-                        onChange={(e) => setIncludePattern(e.target.value)}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-slate-700">排除模式（正则表达式，可选）</label>
-                      <input
-                        className={inputClass}
-                        placeholder="例如: temp 排除包含temp的文件"
-                        value={excludePattern}
-                        onChange={(e) => setExcludePattern(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-sm leading-6 text-slate-600">
-                      <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">归档流程</div>
-                      <div className="space-y-1 text-xs text-slate-600">
-                        <div>1. 扫描日志目录中的文件</div>
-                        <div>2. 根据模式过滤文件</div>
-                        <div>3. 使用 gzip 压缩文件</div>
-                        <div>4. 上传压缩文件到 IPFS</div>
-                        <div>5. 删除本地压缩文件</div>
-                        <div>6. 保存归档元数据</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex items-center justify-end gap-2">
-                    <button
-                      className={secondaryButtonClass}
-                      onClick={() => setShowArchiveModal(false)}
-                      disabled={archiveLoading}
-                    >
-                      取消
-                    </button>
-                    {canWrite && (
-                      <button
-                        className={primaryButtonClass}
-                        onClick={handleCreateArchive}
-                        disabled={archiveLoading || !adminPassword}
-                      >
-                        {archiveLoading ? (
-                          <>
-                            <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            创建中...
-                          </>
-                        ) : (
-                          <>
-                            <FaCompress className="text-xs" />
-                            创建归档
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          , document.body)}
+          <CreateArchiveModal
+            isOpen={showArchiveModal}
+            canWrite={canWrite}
+            adminPassword={adminPassword}
+            archiveLoading={archiveLoading}
+            archiveName={archiveName}
+            includePattern={includePattern}
+            excludePattern={excludePattern}
+            onArchiveNameChange={setArchiveName}
+            onIncludePatternChange={setIncludePattern}
+            onExcludePatternChange={setExcludePattern}
+            onClose={() => setShowArchiveModal(false)}
+            onConfirm={handleCreateArchive}
+          />
 
           {/* 编辑元数据弹窗 — Portal 到 body */}
-          {ReactDOM.createPortal(
-          <AnimatePresence>
-            {editingLog && (
-              <motion.div
-                className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <motion.div
-                  className="relative w-full max-w-lg overflow-y-auto max-h-[90vh] overscroll-contain rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-sm backdrop-blur-xl sm:p-8"
-                  initial={{ scale: 0.95, y: 20, opacity: 0 }}
-                  animate={{ scale: 1, y: 0, opacity: 1 }}
-                  exit={{ scale: 0.95, y: 20, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className={studioEyebrowPillClassName}>
-                        <FaEdit className="text-[10px]" /> EDIT
-                      </div>
-                      <h3 className="mt-3 text-xl font-semibold text-slate-900">编辑日志元数据</h3>
-                    </div>
-                    <button
-                      className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white/80 p-2 text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
-                      onClick={() => { setEditingLog(null); setEditFileName(''); setEditNote(''); }}
-                      aria-label="关闭"
-                    >
-                      <FaTimes className="text-xs" />
-                    </button>
-                  </div>
-                  <div className="mt-5 space-y-4">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-slate-700">文件名（可选）</label>
-                      <input
-                        className={inputClass}
-                        placeholder="例如：error-2025-08-10.txt"
-                        value={editFileName}
-                        onChange={(e) => setEditFileName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-slate-700">备注（可选）</label>
-                      <textarea
-                        className={`${inputClass} min-h-[100px]`}
-                        placeholder="补充说明、标签等"
-                        value={editNote}
-                        onChange={(e) => setEditNote(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="mt-6 flex items-center justify-end gap-2">
-                    <button
-                      className={secondaryButtonClass}
-                      onClick={() => { setEditingLog(null); setEditFileName(''); setEditNote(''); }}
-                    >
-                      取消
-                    </button>
-                    {canWrite && (
-                      <button
-                        className={primaryButtonClass}
-                        onClick={handleEditSave}
-                      >
-                        保存
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          , document.body)}
+          <EditMetadataModal
+            isOpen={Boolean(editingLog)}
+            canWrite={canWrite}
+            editFileName={editFileName}
+            editNote={editNote}
+            onEditFileNameChange={setEditFileName}
+            onEditNoteChange={setEditNote}
+            onClose={() => { setEditingLog(null); setEditFileName(''); setEditNote(''); }}
+            onSave={handleEditSave}
+          />
 
           {/* 全局提示 */}
           {/* 所有提示已用 setNotification 全局弹窗替换 */}

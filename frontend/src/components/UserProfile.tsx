@@ -5,7 +5,7 @@ import { m } from 'framer-motion';
 import getApiBaseUrl from '../api';
 import { passkeyApi } from '../api/passkey';
 import { openDB } from 'idb';
-import { FaUser, FaUserCircle, FaShieldAlt, FaEnvelope, FaCamera, FaSave, FaKey, FaCheckCircle, FaClock, FaExclamationCircle, FaGlobe, FaHistory, FaLink, FaUndoAlt, FaGoogle, FaSyncAlt, FaUnlink, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaUser, FaUserCircle, FaSave, FaLink } from 'react-icons/fa';
 import { cn } from '../utils/cn';
 import { useAuthStore } from '../stores/authStore';
 import { getBackendErrorMessage } from '../utils/backendError';
@@ -14,15 +14,10 @@ import { PenaltyAppealActions } from './PenaltyAppealActions';
 import {
   studioAccentBlobBlueClassName,
   studioAccentBlobSkyClassName,
-  studioDarkPanelClassName,
   studioEyebrowPillClassName,
-  studioFieldClassName,
   studioHeroCardClassName,
   studioMainSurfaceClassName,
-  studioModalCardClassName,
-  studioModalOverlayClassName,
   studioPageClassName,
-  studioPanelClassName,
   studioPrimaryButtonClassName,
 } from './studioTheme';
 
@@ -71,10 +66,11 @@ import {
 import DeviceSessionsPanel from './user-profile/DeviceSessionsPanel';
 import PrivacyConsentPanel from './user-profile/PrivacyConsentPanel';
 import SecurityScorecardPanel, { type SecurityCheckActionTarget } from './user-profile/SecurityScorecardPanel';
-import { ProfileSidebarSummary } from './user-profile/ProfileSidebarSummary';
-import EstablishSecuritySession from './EstablishSecuritySession';
+import { ProfileAccountSections, ProfilePasswordSection } from './user-profile/ProfileAccountSections';
+import { ProfileSidebar } from './user-profile/ProfileSidebar';
+import { AccountMergeModal } from './user-profile/AccountMergeModal';
 import { useSecuritySession } from '../hooks/useSecuritySession';
-import ManagedCaptcha, {
+import {
   type ManagedCaptchaChallenge,
   type ManagedCaptchaRef,
   type ManagedCaptchaStatus,
@@ -1338,176 +1334,33 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
             {/* 账号安全中心：安全评分 + 自检清单，放在最前，进页先看结论 */}
             <SecurityScorecardPanel onAction={handleSecurityAction} />
 
-            {/* Avatar section */}
-            <div className="mb-6 flex flex-col items-center">
-              <div className="relative mb-4 h-20 w-20 sm:h-24 sm:w-24 overflow-hidden rounded-full bg-slate-200 shadow-lg ring-4 ring-white">
-                <Avatar src={avatarImg || profile?.avatarUrl} />
-                <label className="absolute inset-0 flex cursor-pointer items-center justify-center bg-slate-900/60 opacity-0 transition hover:opacity-100">
-                  <FaCamera className="text-xl text-white" />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleAvatarChange}
-                    className="hidden"
-                    disabled={submitting || avatarLoading}
-                  />
-                </label>
-              </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900 sm:text-xs">
-                <FaCamera />
-                {avatarLoading ? '上传中…' : '更换头像'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarChange}
-                  className="hidden"
-                  disabled={submitting || avatarLoading}
-                />
-              </label>
-
-              {/* 人机验证：由 /admin/captcha-providers 统一调控；管理员直接跳过。
-                  ManagedCaptcha 始终挂载，没有可见内容时只隐藏外壳（理由见上面的注释）。 */}
-              {!isAdmin && (
-                <div className={cn('mt-4 w-full max-w-sm', !avatarCaptchaSectionVisible && 'hidden')}>
-                  <div className="mb-2 text-center text-xs text-slate-500">更换头像前请完成人机验证</div>
-                  <ManagedCaptcha
-                    ref={avatarCaptchaRef}
-                    compact
-                    onSolved={handleAvatarCaptchaSolved}
-                    onCleared={handleAvatarCaptchaCleared}
-                    onStatusChange={handleAvatarCaptchaStatus}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Email field */}
-            <section ref={emailSectionRef} className="mb-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5">
-              <label className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                <FaEnvelope />
-                邮箱地址
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                className={studioFieldClassName}
-                disabled={submitting}
-                placeholder="请输入邮箱地址"
-              />
-
-              {/* Email change code */}
-              {isSecuritySessionActive && emailChanged && (
-                <div className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-3.5 sm:p-4">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                    新邮箱验证
-                  </div>
-                  <p className="mb-3 text-[13px] leading-6 text-slate-600">
-                    修改邮箱需要验证新邮箱地址，请先发送验证码
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleSendEmailCode}
-                    disabled={submitting || emailCodeCooldown > 0}
-                    className={cn(studioPrimaryButtonClassName, 'px-4 py-2 text-xs disabled:opacity-60')}
-                  >
-                    {emailCodeCooldown > 0 ? `${emailCodeCooldown}s 后重新发送` : emailCodeSent ? '重新发送验证码' : '发送验证码'}
-                  </button>
-                  {emailCodeSent && (
-                    <div className="mt-3">
-                      <div className="mb-2 text-[11px] font-medium text-slate-500">输入验证码</div>
-                      <input
-                        type="text"
-                        value={emailVerificationCode}
-                        onChange={(e) => setEmailVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        className={studioFieldClassName}
-                        placeholder="请输入 6 位验证码"
-                        maxLength={6}
-                        disabled={submitting}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-
-            <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 sm:rounded-2xl sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    变更预览
-                  </div>
-                  <div className="mt-1 text-lg font-semibold text-slate-900">待保存内容</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetForm}
-                  disabled={submitting}
-                  className="inline-flex self-start items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <FaUndoAlt />
-                  重置表单
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-2">
-                {pendingChanges.length > 0 ? (
-                  pendingChanges.map((item) => (
-                    <div
-                      key={item}
-                    className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3.5 py-3 text-[13px] text-slate-700 sm:text-sm"
-                    >
-                      <FaCheckCircle className="mt-0.5 shrink-0 text-emerald-500" />
-                      <span>{item}</span>
-                    </div>
-                  ))
-                ) : (
-                  <div className="flex items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-700 sm:rounded-2xl sm:text-sm">
-                    <FaExclamationCircle className="mt-0.5 shrink-0" />
-                    <span>当前没有未保存的资料变更。邮箱修改、密码草稿和验证有效期会显示在这里。</span>
-                  </div>
-                )}
-              </div>
-
-              {isSecuritySessionActive && verificationTimeLeft > 0 && (
-                <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-[13px] text-emerald-700 sm:rounded-2xl sm:text-sm">
-                  <div className="flex items-center gap-2 font-semibold">
-                    <FaClock />
-                    身份验证有效期
-                  </div>
-                  <p className="mt-2 leading-6">
-                    当前验证还剩 {formatCountdown(verificationTimeLeft)}，到期后需要重新完成身份验证。
-                  </p>
-                </div>
-              )}
-            </section>
-
-            {/* Identity verification section */}
-            <section
-              ref={securitySessionCardRef}
-              className="mb-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5"
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    <FaShieldAlt />
-                    安全会话
-                  </label>
-                  <p className="mt-2 text-[13px] leading-6 text-slate-600 sm:text-sm">
-                    先验证一次身份，邮箱、密码、第三方账号和双因素配置会复用同一安全会话。
-                  </p>
-                </div>
-                {isSecuritySessionActive && verificationTimeLeft > 0 ? (
-                  <span className="inline-flex self-start items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
-                    <FaClock />
-                    剩余 {formatCountdown(verificationTimeLeft)}
-                  </span>
-                ) : null}
-              </div>
-              <div className="mt-4">
-                <EstablishSecuritySession />
-              </div>
-            </section>
+            <ProfileAccountSections
+              avatarSrc={avatarImg || profile?.avatarUrl}
+              Avatar={Avatar}
+              isAdmin={isAdmin}
+              submitting={submitting}
+              avatarLoading={avatarLoading}
+              avatarCaptchaRef={avatarCaptchaRef}
+              avatarCaptchaSectionVisible={avatarCaptchaSectionVisible}
+              onAvatarChange={handleAvatarChange}
+              onAvatarCaptchaSolved={handleAvatarCaptchaSolved}
+              onAvatarCaptchaCleared={handleAvatarCaptchaCleared}
+              onAvatarCaptchaStatus={handleAvatarCaptchaStatus}
+              emailSectionRef={emailSectionRef}
+              securitySessionCardRef={securitySessionCardRef}
+              email={email}
+              emailChanged={emailChanged}
+              emailCodeSent={emailCodeSent}
+              emailCodeCooldown={emailCodeCooldown}
+              emailVerificationCode={emailVerificationCode}
+              isSecuritySessionActive={isSecuritySessionActive}
+              verificationTimeLeft={verificationTimeLeft}
+              pendingChanges={pendingChanges}
+              onEmailChange={setEmail}
+              onSendEmailCode={handleSendEmailCode}
+              onEmailVerificationCodeChange={setEmailVerificationCode}
+              onResetForm={handleResetForm}
+            />
 
             <div ref={deviceSessionsSectionRef}>
               <DeviceSessionsPanel
@@ -1530,65 +1383,21 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
 
             <PrivacyConsentPanel />
 
-            {/* Password change section */}
-            <section className="mb-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  <FaKey />
-                  修改密码
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (changePwdMode) {
-                      setNewPwd('');
-                      setConfirmNewPwd('');
-                    }
-                    setChangePwdMode(v => !v);
-                  }}
-                  className="inline-flex self-start items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
-                >
-                  {changePwdMode ? '取消' : '修改密码'}
-                </button>
-              </div>
-              {changePwdMode && (
-                <div className="mt-4 space-y-3">
-                  <div className="rounded-2xl border border-slate-200 bg-white/80 px-3.5 py-3 text-[13px] leading-6 text-slate-600 sm:text-sm">
-                    密码修改会复用上方安全会话，不需要在这里再次输入旧密码。
-                  </div>
-                  <div>
-                    <div className="mb-2 text-[11px] font-medium text-slate-500">新密码</div>
-                    <input
-                      type="password"
-                      value={newPwd}
-                      onChange={e => setNewPwd(e.target.value)}
-                      className={studioFieldClassName}
-                      disabled={submitting}
-                      placeholder="请输入新密码（至少8位）"
-                    />
-                    <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                      密码至少 8 位；长度超过 12 位或包含数字、大小写字母与特殊字符会更安全。
-                    </p>
-                  </div>
-                  <div>
-                    <div className="mb-2 text-[11px] font-medium text-slate-500">确认新密码</div>
-                    <input
-                      type="password"
-                      value={confirmNewPwd}
-                      onChange={e => setConfirmNewPwd(e.target.value)}
-                      className={studioFieldClassName}
-                      disabled={submitting}
-                      placeholder="请再次输入新密码"
-                    />
-                    {confirmNewPwd && (
-                      <p className={`mt-2 text-[11px] leading-5 ${newPwd === confirmNewPwd ? 'text-emerald-600' : 'text-rose-600'}`}>
-                        {newPwd === confirmNewPwd ? '两次密码输入一致，可以提交。' : '两次输入的新密码不一致。'}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </section>
+            <ProfilePasswordSection
+              changePwdMode={changePwdMode}
+              newPwd={newPwd}
+              confirmNewPwd={confirmNewPwd}
+              submitting={submitting}
+              onToggleMode={() => {
+                if (changePwdMode) {
+                  setNewPwd('');
+                  setConfirmNewPwd('');
+                }
+                setChangePwdMode(v => !v);
+              }}
+              onNewPwdChange={setNewPwd}
+              onConfirmNewPwdChange={setConfirmNewPwd}
+            />
 
             {/* Save button */}
             <button
@@ -1604,325 +1413,39 @@ const UserProfile: React.FC<UserProfileProps> = ({ onOpenSecuritySettings }) => 
           </m.div>
 
           {/* ── Sidebar ── */}
-          <div className="min-w-0 space-y-4 sm:space-y-6">
-            <ProfileSidebarSummary
-              profile={profile}
-              totpStatus={totpStatus}
-              linkedAccounts={displayedLinkedAccounts}
-            />
-
-            {/* 第三方账号绑定 / 解绑
-                这段 JSX 在 29384a62「deeper UI splits」被整段删除、只留下 handler/state/ref，
-                导致「绑定第三方账号」按钮（handleScrollToLinkedAccounts）滚动到一个不存在的节点，
-                而且没有任何入口能绑定/解绑第三方账号。这里按删除前的结构还原并补齐状态反馈。 */}
-            <m.section
-              id="linked-accounts"
-              ref={linkedAccountsSectionRef}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.24 }}
-              className={studioPanelClassName}
-            >
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 sm:h-10 sm:w-10">
-                    <FaLink />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-semibold text-slate-900">第三方账号</div>
-                    <div className="truncate text-sm text-slate-500">{linkedAccountSummary}</div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void loadLinkedAccounts()}
-                  disabled={linkedAccountsLoading || submitting}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
-                  title="刷新"
-                  aria-label="刷新第三方账号状态"
-                >
-                  <FaSyncAlt className={linkedAccountsLoading ? 'animate-spin' : ''} />
-                </button>
-              </div>
-
-              {!isSecuritySessionActive ? (
-                <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-5 text-amber-700">
-                  绑定或解绑第三方账号前，请先在上方建立安全会话。
-                </div>
-              ) : null}
-
-              <div className="space-y-3">
-                {displayedLinkedAccounts.map((account) => {
-                  const isGoogle = account.provider === 'google';
-                  const isBound = account.status === 'bound';
-                  const isMergeRequired = account.status === 'merge_required';
-                  const statusTone =
-                    account.status === 'bound'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : account.status === 'merge_required'
-                        ? 'border-amber-200 bg-amber-50 text-amber-700'
-                        : account.status === 'conflict'
-                          ? 'border-rose-200 bg-rose-50 text-rose-700'
-                          : 'border-slate-200 bg-slate-50 text-slate-500';
-
-                  return (
-                    <div
-                      key={account.provider}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-slate-700 shadow-sm">
-                          {isGoogle ? <FaGoogle /> : <FaLink />}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-slate-900">{account.label}</span>
-                            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusTone}`}>
-                              {getLinkedAccountStatusLabel(account.status)}
-                            </span>
-                          </div>
-                          <div className="mt-1 break-words text-[12px] leading-5 text-slate-500">
-                            {account.providerUsername || account.providerEmail || account.conflictReason || '未绑定'}
-                          </div>
-                          {account.linkedAt ? (
-                            <div className="mt-1 text-[11px] text-slate-400">
-                              绑定于 {formatDateTime(account.linkedAt)}
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      {isMergeRequired ? (
-                        <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-700">
-                          该 {account.label} 身份已属于另一个本站账号，合并后才能在本账号使用。
-                        </div>
-                      ) : null}
-
-                      {googleBindActive && isGoogle ? (
-                        <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-2">
-                          <div className="mb-2 text-center text-[11px] text-slate-500">
-                            请在下方 Google 按钮中选择要绑定的账号
-                          </div>
-                          <div ref={googleBindButtonRef} className="flex min-h-[44px] w-full items-center justify-center" />
-                        </div>
-                      ) : null}
-
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {!isMergeRequired ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleStartLinkedAccountBind(account.provider)}
-                            disabled={submitting || !account.canBind}
-                            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {isGoogle ? <FaGoogle /> : <FaExternalLinkAlt />}
-                            {isBound ? '刷新绑定信息' : '绑定'}
-                          </button>
-                        ) : null}
-                        {isBound && (
-                          <button
-                            type="button"
-                            onClick={() => void handleUnlinkLinkedAccount(account.provider)}
-                            disabled={submitting || !account.canUnlink}
-                            className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-2 text-[12px] font-semibold text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <FaUnlink />
-                            解绑
-                          </button>
-                        )}
-                        {isMergeRequired && (
-                          <button
-                            type="button"
-                            onClick={() => void handleOpenMergePreview(account)}
-                            disabled={submitting}
-                            className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-2 text-[12px] font-semibold text-amber-700 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <FaExclamationCircle />
-                            查看合并预览
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </m.section>
-
-{/* Tips */}
-            <m.section
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.30 }}
-              className={studioDarkPanelClassName}
-            >
-              <div className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                安全提示
-              </div>
-              <div className="space-y-2">
-                {[
-                  '建议启用 TOTP 或 Passkey 增强账户安全',
-                  '定期更换密码，使用强密码组合',
-                  '修改邮箱需要通过新邮箱验证码确认',
-                  '所有敏感操作需先通过身份验证',
-                ].map((tip) => (
-                  <div
-                    key={tip}
-                    className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-3 text-[13px] text-slate-200 sm:rounded-2xl sm:px-4 sm:text-sm"
-                  >
-                    {tip}
-                  </div>
-                ))}
-              </div>
-            </m.section>
-          </div>
+          <ProfileSidebar
+            profile={profile}
+            totpStatus={totpStatus}
+            displayedLinkedAccounts={displayedLinkedAccounts}
+            linkedAccountSummary={linkedAccountSummary}
+            linkedAccountsSectionRef={linkedAccountsSectionRef}
+            googleBindButtonRef={googleBindButtonRef}
+            linkedAccountsLoading={linkedAccountsLoading}
+            submitting={submitting}
+            isSecuritySessionActive={isSecuritySessionActive}
+            googleBindActive={googleBindActive}
+            onRefreshLinkedAccounts={() => void loadLinkedAccounts()}
+            onStartBind={(provider) => void handleStartLinkedAccountBind(provider)}
+            onUnlink={(provider) => void handleUnlinkLinkedAccount(provider)}
+            onOpenMergePreview={(account) => void handleOpenMergePreview(account)}
+          />
         </div>
       </div>
 
-      {showMergeModal && mergePreview && (
-        <div
-          className={cn(studioModalOverlayClassName, 'overflow-y-auto')}
-          onClick={() => setShowMergeModal(false)}
-        >
-          <m.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className={cn(studioModalCardClassName, 'max-w-2xl p-5 sm:p-7 max-h-[90vh] overflow-y-auto overscroll-contain')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-5 flex items-start gap-3">
-              <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-                <FaExclamationCircle />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-xl font-semibold text-slate-900" style={{ fontFamily: displayFont }}>
-                  账号合并预览
-                </h3>
-                <div className="mt-1 text-sm text-slate-500">
-                  {mergePreview.provider === 'google' ? 'Google' : 'Linux.do'} · {mergeItemTotal} 项
-                </div>
-              </div>
-            </div>
-
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">源账号</div>
-                <div className="mt-2 text-sm font-semibold text-slate-900">{mergePreview.sourceAccount.username}</div>
-                <div className="mt-1 break-all text-[12px] text-slate-500">{mergePreview.sourceAccount.email}</div>
-                <div className="mt-2 text-[12px] text-slate-500">
-                  {mergePreview.sourceAccount.role} · {mergePreview.sourceAccount.accountStatus}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">目标账号</div>
-                <div className="mt-2 text-sm font-semibold text-slate-900">{mergePreview.targetAccount.username}</div>
-                <div className="mt-1 break-all text-[12px] text-slate-600">{mergePreview.targetAccount.email}</div>
-                <div className="mt-2 text-[12px] text-slate-600">
-                  {mergePreview.targetAccount.role} · {mergePreview.targetAccount.accountStatus}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">迁移项目</div>
-              <div className="grid min-w-0 max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                {mergePreview.mergeItems.map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-[12px]"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold text-slate-800">{item.label}</span>
-                      <span className="text-slate-400">{getMergeStrategyLabel(item.strategy)}</span>
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
-                      {item.count}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {mergePreview.riskItems.length > 0 && (
-              <div className="mt-5">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-400">风险项</div>
-                <div className="space-y-2">
-                  {mergePreview.riskItems.map((risk) => (
-                    <div
-                      key={risk.key}
-                      className={`rounded-2xl border px-3 py-2 text-[12px] leading-5 ${
-                        risk.blocking
-                          ? 'border-rose-200 bg-rose-50 text-rose-700'
-                          : risk.severity === 'high'
-                            ? 'border-amber-200 bg-amber-50 text-amber-700'
-                            : 'border-slate-200 bg-slate-50 text-slate-600'
-                      }`}
-                    >
-                      <div className="font-semibold">{risk.label}</div>
-                      <div>{risk.message}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="mt-5 space-y-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-[13px] text-slate-700">
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={includeApiKeysInMerge}
-                  onChange={(event) => setIncludeApiKeysInMerge(event.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>迁移 API Key 和计费记录</span>
-              </label>
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={includeOAuthClientsInMerge}
-                  onChange={(event) => setIncludeOAuthClientsInMerge(event.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>迁移第三方应用；已发放的授权会随之失效，用户需要重新授权</span>
-              </label>
-              {mergePreview.requiresRiskAcknowledgement && (
-                <label className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={acknowledgeMergeRisks}
-                    onChange={(event) => setAcknowledgeMergeRisks(event.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>确认风险项</span>
-                </label>
-              )}
-            </div>
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setShowMergeModal(false)}
-                disabled={submitting}
-                className="inline-flex items-center justify-center rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-200 disabled:opacity-50"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmAccountMerge}
-                disabled={
-                  submitting ||
-                  !mergePreview.canConfirm ||
-                  (mergePreview.requiresRiskAcknowledgement && !acknowledgeMergeRisks)
-                }
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
-                确认合并
-              </button>
-            </div>
-          </m.div>
-        </div>
-      )}
+      <AccountMergeModal
+        isOpen={showMergeModal}
+        mergePreview={mergePreview}
+        mergeItemTotal={mergeItemTotal}
+        includeApiKeysInMerge={includeApiKeysInMerge}
+        includeOAuthClientsInMerge={includeOAuthClientsInMerge}
+        acknowledgeMergeRisks={acknowledgeMergeRisks}
+        submitting={submitting}
+        onIncludeApiKeysChange={setIncludeApiKeysInMerge}
+        onIncludeOAuthClientsChange={setIncludeOAuthClientsInMerge}
+        onAcknowledgeRisksChange={setAcknowledgeMergeRisks}
+        onClose={() => setShowMergeModal(false)}
+        onConfirm={() => void handleConfirmAccountMerge()}
+      />
     </div>
   );
 };
