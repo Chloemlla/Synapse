@@ -20,8 +20,8 @@ const SUPPORTED_MERMAID_PREFIX =
 
 // G12-04/G12-05：模块级只初始化一次。
 // securityLevel 用默认的 'strict'，禁用 mermaid 的 click 指令与原始 HTML 标签注入；
-// Mermaid v13 起 htmlLabels 为顶层配置项（已从 flowchart 子配置移除），保持 false 让标签输出原生 <text>，
-// 避免 DOMPurify 消毒把 foreignObject 里的文字剥掉。
+// Mermaid v13 核心包不再内置 HTML 标签插件（InitializeConfig 已移除 htmlLabels），
+// 默认直接输出原生 SVG <text>，避免 DOMPurify 消毒把 foreignObject 里的文字剥掉。
 //
 // 性能：`mermaid` 单独一个 chunk（≈1.7 MB gzip）。用动态 import 而不是顶层静态 import，
 // 保证「代码块里没有 mermaid 图」的页面（例如 /captcha-verify）永远不会下载/求值它；
@@ -41,7 +41,6 @@ function loadMermaid(): Promise<MermaidApi> {
           securityLevel: 'strict',
           theme: 'default',
           fontFamily: 'inherit',
-          htmlLabels: false,
         });
         return api;
       })
