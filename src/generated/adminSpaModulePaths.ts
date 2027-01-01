@@ -82,6 +82,7 @@ export const FRONTEND_SPA_ROUTE_PATHS = [
   "/auth/provider/bind",
   "/bilibili-sync",
   "/campus-emergency",
+  "/cap-stepup",
   "/captcha-verify",
   "/case-converter",
   "/cdn-cgi",
