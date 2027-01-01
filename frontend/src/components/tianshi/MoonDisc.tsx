@@ -28,6 +28,22 @@ const CRATERS: Array<{ x: number; y: number; r: number; opacity: number }> = [
   { x: -58, y: 30, r: 8, opacity: 0.3 },
 ];
 
+// 24 等分天文刻度环（主刻度每 6 格一条，对应子午卯酉四正位）。
+const RING_TICKS = Array.from({ length: 24 }, (_, index) => {
+  const rad = (index * 15 * Math.PI) / 180;
+  const major = index % 6 === 0;
+  const inner = major ? 111 : 112;
+  const outer = major ? 117 : 115.5;
+  return {
+    key: index,
+    major,
+    x1: Number((Math.sin(rad) * inner).toFixed(2)),
+    y1: Number((-Math.cos(rad) * inner).toFixed(2)),
+    x2: Number((Math.sin(rad) * outer).toFixed(2)),
+    y2: Number((-Math.cos(rad) * outer).toFixed(2)),
+  };
+});
+
 export function MoonDisc({
   phaseAngle,
   size = 220,
@@ -79,15 +95,33 @@ export function MoonDisc({
         </defs>
 
         {halo && (
-          <motion.circle
-            cx="0"
-            cy="0"
-            r="116"
-            fill={`url(#moon-halo-${uid})`}
-            animate={reduced ? undefined : { opacity: [0.75, 1, 0.75], scale: [1, 1.015, 1] }}
-            transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformOrigin: '0px 0px' }}
-          />
+          <>
+            <motion.circle
+              cx="0"
+              cy="0"
+              r="116"
+              fill={`url(#moon-halo-${uid})`}
+              animate={reduced ? undefined : { opacity: [0.75, 1, 0.75], scale: [1, 1.015, 1] }}
+              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ transformOrigin: '0px 0px' }}
+            />
+            <circle cx="0" cy="0" r="112" fill="none" stroke="#94a3b8" strokeWidth="0.5" opacity="0.22" />
+            <g aria-hidden>
+              {RING_TICKS.map((tick) => (
+                <line
+                  key={tick.key}
+                  x1={tick.x1}
+                  y1={tick.y1}
+                  x2={tick.x2}
+                  y2={tick.y2}
+                  stroke={tick.major ? '#64748b' : '#94a3b8'}
+                  strokeWidth={tick.major ? 1 : 0.6}
+                  strokeLinecap="round"
+                  opacity={tick.major ? 0.42 : 0.24}
+                />
+              ))}
+            </g>
+          </>
         )}
 
         {/* 夜空底与星点 */}
@@ -127,7 +161,7 @@ export function MoonDisc({
           )}
         </g>
 
-        <circle cx="0" cy="0" r={radius} fill="none" stroke="#1e293b" strokeWidth="1" opacity="0.35" />
+        <circle cx="0" cy="0" r={radius} fill="none" stroke="#334155" strokeWidth="1.2" opacity="0.48" />
       </svg>
     </div>
   );

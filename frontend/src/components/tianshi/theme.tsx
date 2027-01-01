@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../utils/cn';
 
 /**
@@ -23,36 +24,36 @@ export const tianshiNumeralClassName = 'tabular-nums';
 export const tianshiPageClassName = 'relative mx-auto w-full pb-20 pt-1 sm:pb-24 sm:pt-4';
 
 export const tianshiPaperClassName =
-  'relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/85 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-xl';
+  'relative overflow-hidden rounded-2xl border border-slate-200/85 bg-white/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-xl';
 
-export const tianshiSunkClassName = 'min-w-0 rounded-2xl border border-slate-200/70 bg-slate-50/60';
+export const tianshiSunkClassName = 'min-w-0 rounded-2xl border border-slate-200/75 bg-slate-50/70';
 
-export const tianshiInsetClassName = 'min-w-0 rounded-2xl border border-slate-200/70 bg-white px-4 py-3.5';
+export const tianshiInsetClassName = 'min-w-0 rounded-2xl border border-slate-200/75 bg-white px-4 py-3.5';
 
 export const tianshiHairlineClassName = 'h-px w-full bg-slate-200/90';
 
 /** 小字号栏目名：宽字距的宋体，像书眉。 */
-export const tianshiLabelClassName = 'text-[11px] font-semibold tracking-[0.22em] text-slate-500';
+export const tianshiLabelClassName = 'text-[11px] font-semibold tracking-[0.22em] text-slate-600/90';
 
 export const tianshiSealClassName =
   'inline-flex flex-col items-center justify-center rounded-2xl bg-rose-700 px-2 py-2 text-white shadow-[0_4px_14px_-8px_rgba(190,18,60,0.9)]';
 
 export const tianshiChipClassName =
-  'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
+  'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2 text-[13px] font-medium transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
 
-export const tianshiChipActiveClassName = 'border-slate-900 bg-slate-900 text-white';
+export const tianshiChipActiveClassName = 'border-slate-900 bg-slate-900 text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]';
 
 export const tianshiChipIdleClassName =
-  'border-slate-200 bg-white/80 text-slate-600 hover:border-slate-400 hover:text-slate-900';
+  'border-slate-200/90 bg-white/85 text-slate-600 hover:border-slate-400/80 hover:bg-white hover:text-slate-900';
 
 export const tianshiTabListClassName =
   'relative flex items-stretch gap-1 overflow-x-auto [scrollbar-width:none]';
 
 export const tianshiTabButtonClassName =
-  'group relative flex min-h-12 shrink-0 items-baseline gap-2 px-3.5 py-3.5 transition sm:px-5 sm:py-4';
+  'group relative flex min-h-12 shrink-0 items-baseline gap-2 whitespace-nowrap px-3.5 py-3.5 transition sm:px-5 sm:py-4';
 
 export const tianshiGhostButtonClassName =
-  'inline-flex min-h-9 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3.5 py-2 text-[13px] font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
+  'inline-flex min-h-9 items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/85 px-3.5 py-2 text-[13px] font-semibold text-slate-600 transition hover:border-slate-400/80 hover:bg-white hover:text-slate-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2';
 
 /**
  * 一页纸：卡片本体 + 顶部一道极淡的朱线。
@@ -76,7 +77,7 @@ export function TianshiSheet({
       data-tianshi-tour={tourTarget}
       className={cn(tianshiPaperClassName, 'px-4 py-6 sm:px-7 sm:py-8', className)}
     >
-      <span className='pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20' aria-hidden />
+      <span className='pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/25' aria-hidden />
       {children}
     </section>
   );
@@ -102,7 +103,7 @@ export function TianshiChapter({
     <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 items-start gap-4">
         <span
-          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white"
+          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white shadow-[0_2px_8px_-4px_rgba(15,23,42,0.45)] ring-1 ring-inset ring-white/10"
           style={{ fontFamily: tianshiSerifFont }}
           aria-hidden
         >
@@ -196,16 +197,26 @@ export interface TianshiTabsProps<T extends string> {
 
 /**
  * 三卷切换：不用药丸，用书眉式的「卷签」——卷标 + 标题 + 一句小注，
- * 底下压一道朱线。键盘 ← → 可在卷之间移动并直接切换。
+ * 底下压一道朱线。键盘 ← → / Home / End 可在卷之间移动并直接切换。
  */
 export function TianshiTabs<T extends string>({ items, active, onChange }: TianshiTabsProps<T>) {
+  const reduced = useReducedMotion();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>, currentIndex: number) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    if (items.length === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % items.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + items.length) % items.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = items.length - 1;
+    }
+    if (nextIndex === null) return;
     event.preventDefault();
-    const delta = event.key === 'ArrowRight' ? 1 : -1;
-    const nextIndex = (currentIndex + delta + items.length) % items.length;
     refs.current[nextIndex]?.focus();
     onChange(items[nextIndex].id);
   };
@@ -235,13 +246,16 @@ export function TianshiTabs<T extends string>({ items, active, onChange }: Tians
             <span
               className={cn(
                 'text-[11px] font-semibold tracking-[0.2em] transition',
-                isActive ? 'text-rose-700/80' : 'text-slate-400 group-hover:text-slate-500',
+                isActive ? 'text-rose-700/85' : 'text-slate-400 group-hover:text-slate-500',
               )}
               style={{ fontFamily: tianshiSerifFont }}
             >
               {item.mark}
             </span>
-            <span className="text-[15px] font-semibold sm:text-base" style={{ fontFamily: tianshiSerifFont }}>
+            <span
+              className={cn('text-[15px] sm:text-base', isActive ? 'font-semibold' : 'font-medium')}
+              style={{ fontFamily: tianshiSerifFont }}
+            >
               {item.label}
             </span>
             {item.hint && <span className="hidden text-xs text-slate-400 sm:inline">{item.hint}</span>}
@@ -249,7 +263,7 @@ export function TianshiTabs<T extends string>({ items, active, onChange }: Tians
               <motion.span
                 layoutId="tianshi-tab-ink"
                 className="absolute inset-x-1 bottom-0 h-0.5 bg-rose-700"
-                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
               />
             )}
           </button>
@@ -269,11 +283,12 @@ export function TianshiReveal({
   delay?: number;
   className?: string;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={reduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay }}
+      transition={reduced ? { duration: 0 } : { duration: 0.35, delay }}
       className={className}
     >
       {children}

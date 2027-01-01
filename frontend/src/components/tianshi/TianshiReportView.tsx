@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   FaCheckCircle,
+  FaChevronDown,
   FaCompass,
   FaDownload,
   FaLightbulb,
@@ -9,6 +10,7 @@ import {
   FaTimesCircle,
 } from 'react-icons/fa';
 import { cn } from '../../utils/cn';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { InfoBadge, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 import { StudioErrorNote } from '../studioFeedback';
 import type { TianshiAlmanac, TianshiReport } from '../../api/tianshi';
@@ -16,6 +18,9 @@ import { TianshiRadar } from './TianshiRadar';
 import { ShareCard } from './ShareCard';
 import {
   TianshiRule,
+  tianshiChipActiveClassName,
+  tianshiChipClassName,
+  tianshiChipIdleClassName,
   tianshiGhostButtonClassName,
   tianshiInsetClassName,
   tianshiPaperClassName,
@@ -67,16 +72,23 @@ export function TianshiReportView({
   isRetest = false,
   repeatItemIds = [],
 }: TianshiReportViewProps) {
+  const reduced = useReducedMotion();
   const repeatSet = useMemo(() => new Set(repeatItemIds), [repeatItemIds]);
   const shareRef = useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [showShare, setShowShare] = useState(false);
   const [onlyWrong, setOnlyWrong] = useState(false);
+  const [findingFilter, setFindingFilter] = useState<'all' | 'confirmed' | 'suspected'>('all');
 
   const confirmed = useMemo(() => report.misconceptions.filter((item) => item.status === 'confirmed'), [report.misconceptions]);
   const suspected = useMemo(() => report.misconceptions.filter((item) => item.status === 'suspected'), [report.misconceptions]);
   const accuracyPercent = Math.round(report.accuracy * 100);
+
+  const visibleMisconceptions = useMemo(() => {
+    if (findingFilter === 'all') return report.misconceptions;
+    return report.misconceptions.filter((item) => item.status === findingFilter);
+  }, [findingFilter, report.misconceptions]);
 
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') return '/tianshi';
@@ -130,16 +142,27 @@ export function TianshiReportView({
           <p className="text-xs font-semibold tracking-[0.16em] text-slate-500">分域明细</p>
           {report.byDomain.map((domain) => {
             const ratio = domain.total ? domain.correct / domain.total : 0;
+            const percent = Math.round(ratio * 100);
+            const barColor =
+              percent >= 80 ? 'bg-emerald-600' : percent >= 50 ? 'bg-amber-500' : 'bg-rose-600';
             return (
               <div key={domain.domain} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-[13px] text-slate-600">
                   <span className="min-w-0 truncate">{domain.label}</span>
                   <span className="shrink-0 tabular-nums">
-                    {domain.correct} / {domain.total}
+                    <span className="font-semibold text-slate-800">{percent}%</span>
+                    <span className="ml-2 text-xs text-slate-400">
+                      {domain.correct} / {domain.total}
+                    </span>
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-slate-900" style={{ width: `${ratio * 100}%` }} />
+                  <motion.div
+                    className={cn('h-full rounded-full', barColor)}
+                    initial={reduced ? false : { width: 0 }}
+                    animate={{ width: `${ratio * 100}%` }}
+                    transition={{ duration: reduced ? 0 : 0.45, ease: 'easeOut' }}
+                  />
                 </div>
               </div>
             );
@@ -163,19 +186,58 @@ export function TianshiReportView({
           <p className="text-xs text-slate-400">按影响面排序；先补确认项，再看疑似项</p>
         </div>
 
+        {report.misconceptions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="筛选误概念">
+            {(
+              [
+                { id: 'all', label: `全部 (${report.misconceptions.length})` },
+                { id: 'confirmed', label: `仅确认 (${confirmed.length})` },
+                { id: 'suspected', label: `仅疑似 (${suspected.length})` },
+              ] as const
+            ).map((item) => {
+              const selected = findingFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFindingFilter(item.id)}
+                  className={cn(
+                    tianshiChipClassName,
+                    'min-h-8 px-3 py-1 text-xs tabular-nums',
+                    selected ? tianshiChipActiveClassName : tianshiChipIdleClassName,
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {report.misconceptions.length === 0 && (
           <div className={cn(tianshiSunkClassName, 'p-4 text-sm leading-6 text-slate-600')}>
             这一轮没有命中已登记的误概念。可以再做一遍，或者看下面的逐题回顾。
           </div>
         )}
 
-        {report.misconceptions.map((finding, findingIndex) => (
+        {report.misconceptions.length > 0 && visibleMisconceptions.length === 0 && (
+          <div className={cn(tianshiSunkClassName, 'p-4 text-sm leading-6 text-slate-500')}>
+            当前筛选下没有误解条目。
+          </div>
+        )}
+
+        {visibleMisconceptions.map((finding, findingIndex) => (
           <motion.div
             key={finding.id}
-            initial={{ opacity: 0, y: 6 }}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: Math.min(findingIndex * 0.03, 0.24) }}
-            className={cn(tianshiPaperClassName, 'p-4 sm:p-5')}
+            transition={reduced ? { duration: 0 } : { delay: Math.min(findingIndex * 0.03, 0.24) }}
+            className={cn(
+              tianshiPaperClassName,
+              'border-l-4 p-4 sm:p-5',
+              finding.status === 'confirmed' ? 'border-l-rose-600' : 'border-l-amber-500',
+            )}
           >
             <div className="flex flex-wrap items-center gap-2.5">
               <span
@@ -190,7 +252,7 @@ export function TianshiReportView({
               </InfoBadge>
               <span className="text-[11px] tracking-[0.12em] text-slate-400">{finding.id}</span>
               {mastery?.[finding.id] && (
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-400 tabular-nums">
                   累计：确认 {mastery[finding.id].confirmed} 次 / 疑似 {mastery[finding.id].suspected} 次
                 </span>
               )}
@@ -229,23 +291,39 @@ export function TianshiReportView({
         )}
 
         {visibleResults.map((result) => (
-          <details key={result.itemId} className={cn(tianshiSunkClassName, 'p-4')}>
-            <summary className="flex cursor-pointer list-none items-start gap-2 text-sm font-medium text-slate-800">
-              {result.correct ? (
-                <FaCheckCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              ) : (
-                <FaTimesCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-rose-600" />
-              )}
-              <span className="min-w-0 break-words">
-                {result.stem}
-                {repeatSet.has(result.itemId) && (
-                  <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                    原题重复
-                  </span>
+          <details key={result.itemId} className={cn(tianshiSunkClassName, 'group p-4')}>
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-2 text-sm font-medium text-slate-800">
+              <span className="flex min-w-0 flex-1 items-start gap-2">
+                {result.correct ? (
+                  <FaCheckCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                ) : (
+                  <FaTimesCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-rose-600" />
                 )}
+                <span className="min-w-0 break-words">
+                  {result.stem}
+                  {repeatSet.has(result.itemId) && (
+                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                      原题重复
+                    </span>
+                  )}
+                </span>
               </span>
+              <FaChevronDown
+                className="mt-1 h-3 w-3 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180"
+                aria-hidden
+              />
             </summary>
-            <p className="mt-3 break-words text-[13px] leading-7 text-slate-600">{result.explain}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {!result.correct && (
+                <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700">
+                  你的选择 {result.chosenOptionId ?? '未答'}
+                </span>
+              )}
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                正确答案 {result.answerOptionId}
+              </span>
+            </div>
+            <p className="mt-2.5 break-words text-[13px] leading-7 text-slate-600">{result.explain}</p>
             <p className="mt-2 break-words text-xs text-slate-400">出处：{result.sources.join('；')}</p>
             {!result.correct && (
               <button

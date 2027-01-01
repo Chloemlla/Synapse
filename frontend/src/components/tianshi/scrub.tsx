@@ -159,6 +159,28 @@ export function radialAngle(element: HTMLElement, clientX: number, clientY: numb
   return ((degrees % 360) + 360) % 360;
 }
 
+/** 极角：0° 在正右（+x / 春分），逆时针增加，与黄经坐标系一致。 */
+export function ccwMathAngle(element: HTMLElement, clientX: number, clientY: number): number {
+  const rect = element.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const degrees = (Math.atan2(-dy, dx) * 180) / Math.PI;
+  return ((degrees % 360) + 360) % 360;
+}
+
+/** 极角：0° 在正右（东），顺时针增加（90° = 南，180° = 西，270° = 北）。 */
+export function cwEastAngle(element: HTMLElement, clientX: number, clientY: number): number {
+  const rect = element.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const degrees = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return ((degrees % 360) + 360) % 360;
+}
+
 /** 指针到元素中心的归一化距离（0 = 圆心，1 = 边缘外）。 */
 export function radialDistance(element: HTMLElement, clientX: number, clientY: number): number {
   const rect = element.getBoundingClientRect();
@@ -283,14 +305,30 @@ export const ScrubHint: React.FC<{
   label?: string;
   dateString?: string;
   hint?: string;
+  active?: boolean;
+  liveText?: string;
   className?: string;
-}> = ({ label = '拖动可改日期', dateString, hint, className = '' }) => (
+}> = ({ label = '拖动可改日期', dateString, hint, active = false, liveText, className = '' }) => (
   <div className={`flex flex-wrap items-center gap-2 text-xs leading-5 ${className}`}>
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 font-semibold text-sky-700">
-      <span aria-hidden>↔</span>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+        active
+          ? 'border-rose-700/40 bg-rose-50 text-rose-800'
+          : 'border-slate-200 bg-white/90 text-slate-600'
+      }`}
+    >
+      <span aria-hidden className={active ? 'text-rose-700' : 'text-rose-700/80'}>
+        ↔
+      </span>
       {label}
     </span>
-    {dateString && <span className="font-mono text-slate-500">{dateString}</span>}
+    {liveText ? (
+      <span className="inline-flex items-center rounded-full border border-rose-700/25 bg-rose-50/70 px-2 py-0.5 font-mono tabular-nums text-rose-700">
+        {liveText}
+      </span>
+    ) : (
+      dateString && <span className="font-mono tabular-nums text-slate-500">{dateString}</span>
+    )}
     {hint && <span className="text-slate-400">{hint}</span>}
   </div>
 );

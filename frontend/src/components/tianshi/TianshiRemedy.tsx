@@ -1,12 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
-import { FaArrowRight, FaLightbulb, FaMoon, FaPaperPlane, FaSun, FaSyncAlt } from 'react-icons/fa';
+import {
+  FaArrowRight,
+  FaChevronDown,
+  FaChevronLeft,
+  FaChevronRight,
+  FaLightbulb,
+  FaMoon,
+  FaPaperPlane,
+  FaSun,
+  FaSyncAlt,
+} from 'react-icons/fa';
 import { cn } from '../../utils/cn';
 import { getBackendErrorMessage } from '../../utils/backendError';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { InfoBadge, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from '../studioTheme';
 import { StudioErrorNote, StudioLoadingState } from '../studioFeedback';
 import { tianshiApi, type TianshiExplainResult, type TianshiRemedy } from '../../api/tianshi';
+import { addDays } from './scrub';
 import { MoonPhasePanel } from './MoonPhasePanel';
 import { TidePanel } from './TidePanel';
 import { SolarRing } from './SolarRing';
@@ -14,7 +26,20 @@ import { ShichenClock } from './ShichenClock';
 import { LunarCalendarPanel } from './LunarCalendarPanel';
 import { Gnomon } from './Gnomon';
 import { Dipper } from './Dipper';
-import { TianshiChapter, TianshiRule, tianshiPaperClassName, tianshiSerifFont } from './theme';
+import {
+  TianshiChapter,
+  TianshiRule,
+  tianshiChipClassName,
+  tianshiChipIdleClassName,
+  tianshiPaperClassName,
+  tianshiSerifFont,
+} from './theme';
+
+const QUICK_QUESTIONS = [
+  '用大白话再讲一遍',
+  '最容易混淆的地方是什么？',
+  '和今天的节气有什么关系？',
+];
 
 export interface TianshiRemedyProps {
   cardId: string;
@@ -30,10 +55,12 @@ export interface TianshiRemedyProps {
  * 这样「动画是算出来的」这件事可以在答辩现场用改日期验证。
  */
 export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: TianshiRemedyProps) {
+  const reduced = useReducedMotion();
   const [localDate, setLocalDate] = useState(date);
   const [remedy, setRemedy] = useState<TianshiRemedy | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTool, setActiveTool] = useState<'ask' | 'explain'>('ask');
 
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
@@ -45,6 +72,11 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
   const [explaining, setExplaining] = useState(false);
   const [explainResult, setExplainResult] = useState<TianshiExplainResult | null>(null);
   const [explainError, setExplainError] = useState<string | null>(null);
+
+  // 外部日期变化时同步补救面板内部日期，避免停留在旧日期。
+  useEffect(() => {
+    setLocalDate(date);
+  }, [date]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -111,7 +143,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
       const result = await tianshiApi.explain({
         cardId: remedy.card.id,
         text: explainText.trim(),
-        date,
+        date: localDate,
         misconception: misconceptionId,
       });
       setExplainResult(result);
@@ -120,7 +152,7 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
     } finally {
       setExplaining(false);
     }
-  }, [remedy, explainText, date, misconceptionId]);
+  }, [remedy, explainText, localDate, misconceptionId]);
 
   const libreChatHref = useMemo(() => {
     if (!remedy) return '/librechat';
@@ -128,8 +160,15 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
     return `/librechat?ask=${encodeURIComponent(text.slice(0, 300))}`;
   }, [remedy, question]);
 
+  const explainLen = explainText.trim().length;
+
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6 scroll-mt-24">
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduced ? 0 : 0.25 }}
+      className="mt-6 scroll-mt-24"
+    >
       <section className={cn(tianshiPaperClassName, 'p-4 sm:p-6')}>
         <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/20" aria-hidden />
         <TianshiChapter
@@ -138,10 +177,35 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
           description={remedy?.card.summary || '正在按当前日期计算动画参数…'}
           icon={FaLightbulb}
           action={
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={studioSecondaryButtonClassName} onClick={() => void load()} disabled={loading}>
-                <FaSyncAlt className="h-3 w-3" />
-                换今天重算
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-slate-50/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => setLocalDate((prev) => addDays(prev, -1))}
+                  aria-label="前一日"
+                  title="前一日"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-2xl text-slate-600 transition hover:bg-white hover:text-slate-900"
+                >
+                  <FaChevronLeft className="h-3 w-3 shrink-0" aria-hidden />
+                </button>
+                <span className="px-2 text-xs font-semibold text-slate-700 tabular-nums">{localDate}</span>
+                <button
+                  type="button"
+                  onClick={() => setLocalDate((prev) => addDays(prev, 1))}
+                  aria-label="后一日"
+                  title="后一日"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-2xl text-slate-600 transition hover:bg-white hover:text-slate-900"
+                >
+                  <FaChevronRight className="h-3 w-3 shrink-0" aria-hidden />
+                </button>
+              </div>
+              <button
+                type="button"
+                className={studioSecondaryButtonClassName}
+                onClick={() => setLocalDate(date)}
+                disabled={localDate === date || loading}
+              >
+                回到原日期
               </button>
               <button type="button" className={studioSecondaryButtonClassName} onClick={onClose}>
                 收起
@@ -159,7 +223,13 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
               data-tianshi-tour="remedy-animation"
               className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 sm:p-4"
             >
-              <div className="w-full overflow-hidden">
+              {loading && (
+                <div className="flex w-full items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50/90 px-3 py-1 text-[11px] font-medium text-rose-700">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-600 animate-pulse motion-reduce:animate-none" aria-hidden />
+                  正在重算…
+                </div>
+              )}
+              <div className={cn('w-full overflow-hidden transition-opacity', loading && 'opacity-70')}>
                 {remedy.animation.kind === 'moon' && (
                   <MoonPhasePanel
                     phaseAngle={remedy.stage.moon.phaseAngle}
@@ -232,8 +302,8 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     onScrubDayRatio={(ratio) => {
                       const year = Number(remedy.stage.dateString.slice(0, 4));
                       const day = Math.min(365, Math.max(1, Math.round(ratio * 365 + 1)));
-                      const date = new Date(Date.UTC(year, 0, day));
-                      scrubDate(date.toISOString().slice(0, 10));
+                      const targetDate = new Date(Date.UTC(year, 0, day));
+                      scrubDate(targetDate.toISOString().slice(0, 10));
                     }}
                     onScrubEnd={() => void load()}
                     size={250}
@@ -248,15 +318,15 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
                     onScrubAngle={(angle) => {
                       const year = Number(remedy.stage.dateString.slice(0, 4));
                       const day = Math.min(365, Math.max(1, Math.round((angle / 360) * 365 + 79)));
-                      const date = new Date(Date.UTC(year, 0, day));
-                      scrubDate(date.toISOString().slice(0, 10));
+                      const targetDate = new Date(Date.UTC(year, 0, day));
+                      scrubDate(targetDate.toISOString().slice(0, 10));
                     }}
                     onScrubEnd={() => void load()}
                     size={250}
                   />
                 )}
               </div>
-              <p className="text-center text-xs leading-5 text-slate-500">
+              <p className="text-center text-xs leading-5 text-slate-500 tabular-nums">
                 动画参数由天文历法内核按 {remedy.almanac.dateString} 现算，换日期会重放。
               </p>
             </div>
@@ -283,104 +353,226 @@ export function TianshiRemedy({ cardId, date, misconceptionId, onClose }: Tiansh
 
               <TianshiRule />
 
-              <div data-tianshi-tour="remedy-ask" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <p className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
-                  <FaPaperPlane className="h-3.5 w-3.5 shrink-0 text-sky-600" />
-                  还不懂？就着这条知识卡问
-                </p>
-                <p className="text-xs leading-6 text-slate-500">
-                  讲解里的日期、月相、节气数值全部来自内核，模型只负责解释。需要更长的对话，可以转到 LibreChat。
-                </p>
-
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                  <input
-                    value={question}
-                    onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) void submitQuestion();
-                    }}
-                    maxLength={300}
-                    placeholder="例如：为什么闰月没有中气？"
-                    className={studioFieldClassName}
-                  />
-                  <button
-                    type="button"
-                    className={cn(studioPrimaryButtonClassName, 'min-h-11 shrink-0')}
-                    onClick={() => void submitQuestion()}
-                    disabled={asking || !question.trim()}
-                  >
-                    {asking ? '讲解中…' : '追问'}
-                  </button>
-                </div>
-
-                {askError && <StudioErrorNote>{askError}</StudioErrorNote>}
-
-                {answer && (
-                  <div className="rounded-2xl bg-slate-50 px-4 py-3.5 text-sm leading-7 text-slate-700">
-                    <p className="whitespace-pre-wrap break-words">{answer}</p>
-                  </div>
-                )}
-
-                <a href={libreChatHref} className={cn(studioSecondaryButtonClassName, 'inline-flex')}>
-                  <FaArrowRight className="h-3 w-3" />
-                  转到 LibreChat 继续问
-                </a>
+              <div
+                className="inline-flex w-full gap-1 rounded-2xl border border-slate-200 bg-slate-50/80 p-1 sm:w-auto"
+                role="tablist"
+                aria-label="补救互动工具"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTool === 'ask'}
+                  onClick={() => setActiveTool('ask')}
+                  className={cn(
+                    'inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-semibold transition sm:flex-initial',
+                    activeTool === 'ask'
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-900',
+                  )}
+                >
+                  <FaPaperPlane className="h-3 w-3 shrink-0" aria-hidden />
+                  AI 追问
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTool === 'explain'}
+                  onClick={() => setActiveTool('explain')}
+                  className={cn(
+                    'inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-semibold transition sm:flex-initial',
+                    activeTool === 'explain'
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-900',
+                  )}
+                >
+                  <FaSyncAlt className="h-3 w-3 shrink-0" aria-hidden />
+                  用自己的话讲一遍
+                </button>
               </div>
 
-              <div data-tianshi-tour="remedy-explain" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <p className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
-                  <FaSyncAlt className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  用自己的话讲一遍
-                </p>
-                <p className="text-xs leading-6 text-slate-500">
-                  检验自己是不是真懂：模型只判定你讲对了没有，不替你讲。判定需要登录并同意相关条款。
-                </p>
-                <div className="flex flex-col gap-2.5">
-                  <textarea
-                    value={explainText}
-                    onChange={(event) => setExplainText(event.target.value.slice(0, 300))}
-                    maxLength={300}
-                    rows={3}
-                    placeholder="例如：农历的月跟着月亮走，年跟着太阳走，差的几天用闰月补上……"
-                    className={studioFieldClassName}
-                  />
+              {/* 两个锚点始终挂载并保留可见标题栏，确保新手引导（TianshiTour）能始终定位到它们。 */}
+              <div className="space-y-3">
+                <div
+                  data-tianshi-tour="remedy-ask"
+                  className={cn(
+                    'rounded-2xl border bg-white transition',
+                    activeTool === 'ask' ? 'border-slate-300 shadow-sm' : 'border-slate-200 hover:border-slate-300',
+                  )}
+                >
                   <button
                     type="button"
-                    className={studioSecondaryButtonClassName}
-                    onClick={() => void submitExplanation()}
-                    disabled={explaining || explainText.trim().length < 8}
+                    aria-expanded={activeTool === 'ask'}
+                    onClick={() => setActiveTool('ask')}
+                    className="flex w-full items-center justify-between gap-3 p-4 text-left"
                   >
-                    {explaining ? '判定中…' : '看看我讲对了没有'}
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+                        <FaPaperPlane className="h-3.5 w-3.5 shrink-0 text-sky-600" aria-hidden />
+                        还不懂？就着这条知识卡问
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-slate-500">
+                        讲解里的日期、月相、节气数值全部来自内核，模型只负责解释。
+                      </span>
+                    </span>
+                    <FaChevronDown
+                      className={cn(
+                        'h-3 w-3 shrink-0 text-slate-400 transition-transform duration-200',
+                        activeTool === 'ask' && 'rotate-180',
+                      )}
+                      aria-hidden
+                    />
                   </button>
+
+                  {activeTool === 'ask' && (
+                    <div className="space-y-3 border-t border-slate-100 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+                      <div className="flex flex-wrap gap-2">
+                        {QUICK_QUESTIONS.map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setQuestion(preset)}
+                            className={cn(tianshiChipClassName, tianshiChipIdleClassName, 'min-h-8 px-3 py-1 text-xs')}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-col gap-2.5 sm:flex-row">
+                        <input
+                          value={question}
+                          onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' && !event.nativeEvent.isComposing) void submitQuestion();
+                          }}
+                          maxLength={300}
+                          placeholder="例如：为什么闰月没有中气？"
+                          className={studioFieldClassName}
+                        />
+                        <button
+                          type="button"
+                          className={cn(studioPrimaryButtonClassName, 'min-h-11 shrink-0')}
+                          onClick={() => void submitQuestion()}
+                          disabled={asking || !question.trim()}
+                        >
+                          {asking ? '讲解中…' : '追问'}
+                        </button>
+                      </div>
+
+                      {askError && <StudioErrorNote>{askError}</StudioErrorNote>}
+
+                      {answer && (
+                        <div className="rounded-2xl bg-slate-50 px-4 py-3.5 text-sm leading-7 text-slate-700">
+                          <p className="whitespace-pre-wrap break-words">{answer}</p>
+                        </div>
+                      )}
+
+                      <a href={libreChatHref} className={cn(studioSecondaryButtonClassName, 'inline-flex')}>
+                        <FaArrowRight className="h-3 w-3 shrink-0" />
+                        转到 LibreChat 继续问
+                      </a>
+                    </div>
+                  )}
                 </div>
 
-                {explainError && <StudioErrorNote>{explainError}</StudioErrorNote>}
+                <div
+                  data-tianshi-tour="remedy-explain"
+                  className={cn(
+                    'rounded-2xl border bg-white transition',
+                    activeTool === 'explain' ? 'border-slate-300 shadow-sm' : 'border-slate-200 hover:border-slate-300',
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={activeTool === 'explain'}
+                    onClick={() => setActiveTool('explain')}
+                    className="flex w-full items-center justify-between gap-3 p-4 text-left"
+                  >
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+                        <FaSyncAlt className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
+                        用自己的话讲一遍
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-slate-500">
+                        检验自己是不是真懂：模型只判定你讲对了没有，不替你讲。判定需要登录并同意相关条款。
+                      </span>
+                    </span>
+                    <FaChevronDown
+                      className={cn(
+                        'h-3 w-3 shrink-0 text-slate-400 transition-transform duration-200',
+                        activeTool === 'explain' && 'rotate-180',
+                      )}
+                      aria-hidden
+                    />
+                  </button>
 
-                {explainResult && (
-                  <div className="space-y-2.5">
-                    <InfoBadge tone={explainResult.verdict === 'understood' ? 'emerald' : explainResult.verdict === 'partial' ? 'amber' : 'rose'}>
-                      {explainResult.verdict === 'understood'
-                        ? '抓到了核心机制'
-                        : explainResult.verdict === 'partial'
-                          ? '讲对了一部分'
-                          : '仍然带着那条误解'}
-                    </InfoBadge>
-                    <p className="text-sm leading-7 text-slate-700">{explainResult.note}</p>
-                    {explainResult.missing.length > 0 && (
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500">还没讲到的环节</p>
-                        <ul className="mt-1.5 space-y-1.5">
-                          {explainResult.missing.map((item) => (
-                            <li key={item} className="flex gap-2 text-[13px] leading-6 text-slate-600">
-                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                              <span className="min-w-0 break-words">{item}</span>
-                            </li>
-                          ))}
-                        </ul>
+                  {activeTool === 'explain' && (
+                    <div className="space-y-3 border-t border-slate-100 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+                      <div className="flex flex-col gap-2.5">
+                        <textarea
+                          value={explainText}
+                          onChange={(event) => setExplainText(event.target.value.slice(0, 300))}
+                          maxLength={300}
+                          rows={3}
+                          placeholder="例如：农历的月跟着月亮走，年跟着太阳走，差的几天用闰月补上……"
+                          className={studioFieldClassName}
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-500 tabular-nums">当前 {explainLen} / 300 字</span>
+                          {explainLen < 8 ? (
+                            <span className="font-medium text-amber-700 tabular-nums">还差 {8 - explainLen} 字</span>
+                          ) : (
+                            <span className="font-medium text-emerald-700">可以判定</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className={studioSecondaryButtonClassName}
+                          onClick={() => void submitExplanation()}
+                          disabled={explaining || explainLen < 8}
+                        >
+                          {explaining ? '判定中…' : '看看我讲对了没有'}
+                        </button>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      {explainError && <StudioErrorNote>{explainError}</StudioErrorNote>}
+
+                      {explainResult && (
+                        <div className="space-y-2.5">
+                          <InfoBadge
+                            tone={
+                              explainResult.verdict === 'understood'
+                                ? 'emerald'
+                                : explainResult.verdict === 'partial'
+                                  ? 'amber'
+                                  : 'rose'
+                            }
+                          >
+                            {explainResult.verdict === 'understood'
+                              ? '抓到了核心机制'
+                              : explainResult.verdict === 'partial'
+                                ? '讲对了一部分'
+                                : '仍然带着那条误解'}
+                          </InfoBadge>
+                          <p className="text-sm leading-7 text-slate-700">{explainResult.note}</p>
+                          {explainResult.missing.length > 0 && (
+                            <div>
+                              <p className="text-xs font-semibold text-slate-500">还没讲到的环节</p>
+                              <ul className="mt-1.5 space-y-1.5">
+                                {explainResult.missing.map((item) => (
+                                  <li key={item} className="flex gap-2 text-[13px] leading-6 text-slate-600">
+                                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                                    <span className="min-w-0 break-words">{item}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-2.5 sm:grid-cols-3">
@@ -408,25 +600,4 @@ function MiniStat({ icon: Icon, label, value }: { icon: IconType; label: string;
       </p>
     </div>
   );
-}
-
-/**
- * 太阳黄经 270° = 冬至（影最长，比值大），90° = 夏至（影最短）。
- * 这里只把黄经映射成一个用于绘图的示意比值，不承担任何天文结论。
- */
-function shadowRatioFromSunLongitude(solarLongitude: number): number {
-  const normalized = ((solarLongitude % 360) + 360) % 360;
-  const distanceFromSummer = Math.min(Math.abs(normalized - 90), 360 - Math.abs(normalized - 90));
-  const t = Math.min(distanceFromSummer / 180, 1);
-  // 0.45（夏至）→ 2.4（冬至）
-  return 0.45 + t * 1.95;
-}
-
-/** 斗柄朝向：春分（0°）对应“东”，按黄经落到的象限命名季节。 */
-function seasonNameFromSolarLongitude(solarLongitude: number): string {
-  const normalized = ((solarLongitude % 360) + 360) % 360;
-  if (normalized < 90) return '春季（斗柄指东）';
-  if (normalized < 180) return '夏季（斗柄指南）';
-  if (normalized < 270) return '秋季（斗柄指西）';
-  return '冬季（斗柄指北）';
 }

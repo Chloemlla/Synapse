@@ -341,7 +341,7 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
       height: rect.height,
       borderRadius: 16,
       border: '2px solid rgba(255, 255, 255, 0.92)',
-      boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)',
+      boxShadow: '0 0 0 4px rgba(190, 18, 60, 0.16), 0 0 0 9999px rgba(15, 23, 42, 0.55)',
       pointerEvents: 'none',
       zIndex: 10060,
       transition: reduced
@@ -374,6 +374,7 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
           isMobile && 'fixed inset-x-3 bottom-3 max-h-[72dvh]',
         )}
       >
+        <span className='pointer-events-none absolute inset-x-6 top-0 h-px bg-rose-700/25' aria-hidden />
         <div className='flex items-start justify-between gap-4'>
           <div
             className={cn(
@@ -409,16 +410,29 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
           </button>
         </div>
 
-        <div className='mt-3 flex gap-1' aria-hidden>
-          {TIANSHI_TOUR_STEPS.map((item, itemIndex) => (
-            <span
-              key={item.id}
-              className={cn(
-                'h-1 flex-1 rounded-full transition-colors',
-                itemIndex <= index ? 'bg-rose-700' : 'bg-slate-200',
-              )}
-            />
-          ))}
+        <div className='mt-2 flex items-center gap-1' role='group' aria-label='引导步骤进度'>
+          {TIANSHI_TOUR_STEPS.map((item, itemIndex) => {
+            const isCurrent = itemIndex === index;
+            return (
+              <button
+                key={item.id}
+                type='button'
+                onClick={() => setIndex(itemIndex)}
+                aria-label={`跳到第 ${itemIndex + 1} 步：${item.title}`}
+                aria-current={isCurrent ? 'step' : undefined}
+                className='group flex flex-1 items-center rounded-full py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-1'
+              >
+                <span
+                  className={cn(
+                    'block h-1 w-full rounded-full transition-colors',
+                    itemIndex <= index
+                      ? 'bg-rose-700'
+                      : 'bg-slate-200 group-hover:bg-slate-300',
+                  )}
+                />
+              </button>
+            );
+          })}
         </div>
 
         <p id='tianshi-tour-body' className='mt-4 break-words text-sm leading-7 text-slate-600'>
@@ -433,13 +447,24 @@ export function TianshiTour({ onClose, onStepChange, initialIndex = 0 }: Tianshi
         )}
 
         <div className='mt-5 flex flex-wrap items-center justify-between gap-3'>
-          <button
-            type='button'
-            onClick={() => finish(false)}
-            className='rounded-full px-2 py-1 text-xs font-medium text-slate-500 underline-offset-4 transition hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2'
-          >
-            跳过引导
-          </button>
+          <div className='flex flex-wrap items-center gap-2'>
+            <button
+              type='button'
+              onClick={() => finish(false)}
+              className='rounded-full px-2 py-1 text-xs font-medium text-slate-500 underline-offset-4 transition hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2'
+            >
+              跳过引导
+            </button>
+            {manualPos !== null && (
+              <button
+                type='button'
+                onClick={() => setManualPos(null)}
+                className='rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2'
+              >
+                复位位置
+              </button>
+            )}
+          </div>
           <div className='flex flex-wrap items-center gap-2'>
             <button
               type='button'

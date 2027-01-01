@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaLightbulb } from 'react-icons/fa';
-import { InfoBadge } from '../studioTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { TianshiAlmanac, TianshiStage } from '../../api/tianshi';
 import { StageTabs, type StageTabId } from './StageTabs';
 import { MoonPhasePanel } from './MoonPhasePanel';
@@ -58,6 +58,7 @@ export function TianshiStagePanel({
   activeTab,
   onTabChange,
 }: TianshiStagePanelProps) {
+  const reduced = useReducedMotion();
   const [innerTab, setInnerTab] = useState<StageTabId>(initialTab);
   const tab = activeTab ?? innerTab;
   const setTab = useCallback(
@@ -96,13 +97,27 @@ export function TianshiStagePanel({
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center gap-2.5">
-        <InfoBadge tone="sky">{stage.dateString}</InfoBadge>
-        <InfoBadge tone="slate">
-          {almanac.lunar.yearGanzhi}年 · 属{almanac.lunar.zodiac}
-        </InfoBadge>
-        <InfoBadge tone="emerald">太阳黄经 {stage.solarLongitude.toFixed(1)}°</InfoBadge>
-        <span className="text-xs leading-5 text-slate-400">全部参数由天文历法内核按该日期现算</span>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="inline-flex items-center gap-2 font-serif text-[16px] font-semibold tracking-wide text-slate-900 tabular-nums">
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-rose-700/80" />
+            {stage.dateString}
+          </span>
+          <span aria-hidden className="hidden h-3.5 w-px bg-slate-200 sm:inline-block" />
+          <span className="text-[13px] font-medium text-slate-700">
+            {almanac.lunar.yearGanzhi}年 · 属{almanac.lunar.zodiac}
+          </span>
+          <span aria-hidden className="hidden h-3.5 w-px bg-slate-200 sm:inline-block" />
+          <span className="inline-flex items-center rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700">
+            太阳黄经
+            <span className="ml-1 font-mono tabular-nums text-emerald-700">
+              {stage.solarLongitude.toFixed(1)}°
+            </span>
+          </span>
+        </div>
+        <span className="shrink-0 text-[11px] leading-5 tracking-[0.06em] text-slate-400">
+          天文历法内核实时推演
+        </span>
       </div>
 
       <StageTabs active={tab} onChange={setTab} counts={counts} tourTarget="stage-tabs">
@@ -226,12 +241,16 @@ export function TianshiStagePanel({
 
       <motion.div
         key={`hint-${tab}`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="mt-5 flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3.5"
+        initial={reduced ? false : { opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' }}
+        className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200/80 border-l-2 border-l-rose-700/50 bg-slate-50/50 px-4 py-3.5"
       >
-        <FaLightbulb className="mt-1 h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <p className="min-w-0 text-[13px] leading-7 text-slate-600">{TAB_HINT[tab]}</p>
+        <FaLightbulb className="mt-1 h-3.5 w-3.5 shrink-0 text-amber-600" />
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-rose-800/80">读图提要</p>
+          <p className="mt-0.5 font-serif text-[13.5px] leading-7 text-slate-700">{TAB_HINT[tab]}</p>
+        </div>
       </motion.div>
     </div>
   );
