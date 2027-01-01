@@ -1,6 +1,6 @@
 import logger from "../../utils/logger";
 import type { Request, Response } from "express";
-import { schedulerService } from "../../services/schedulerService";
+import { schedulerService } from "../../services/infra/schedulerService";
 import { requireAdmin, requireSuperAdmin } from "./_helpers";
 
 export async function getSchedulerStatus(req: Request, res: Response) {

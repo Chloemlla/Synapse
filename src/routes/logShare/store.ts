@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { mongoose } from "../../services/mongoService";
+import { mongoose } from "../../services/infra/mongoService";
 import { isAdminOperationPasswordValid } from "../../utils/adminOperationPassword";
 import { hasPasswordMaterial } from "../../utils/passwordMaterial";
 import logger from "../../utils/logger";

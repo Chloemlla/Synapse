@@ -1,6 +1,6 @@
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
-import { QqGuardModerationService } from "../../services/qqGuardModerationService";
+import { QqGuardModerationService } from "../../services/risk/qqGuardModerationService";
 import type { QqGuardCommandAction } from "../../models/qqGuardModel";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 

@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import { readCaptchaChallenge } from "../../services/turnstile/challenge";
-import { createStepUpGrant, discardStepUpGrant } from "../../services/stepUpService";
-import { recordAccountAbuseSignal } from "../../services/accountRiskService";
-import { getAccountRiskState } from "../../services/userService";
+import { createStepUpGrant, discardStepUpGrant } from "../../services/auth/stepUpService";
+import { recordAccountAbuseSignal } from "../../services/risk/accountRiskService";
+import { getAccountRiskState } from "../../services/account/userService";
 import type { AuthenticatedRequest } from "../../types/authRequest";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";

@@ -11,11 +11,11 @@ import {
   collectObservedAddresses,
   createProbeSession,
   verifyProbeSignature,
-} from "../../services/clientProbeService";
-import { getIpRisk as getIpRiskForAddress } from "../../services/ipRiskService";
-import { IP_PROBE_WS_PATH } from "../../services/ipProbeWebSocket";
-import { normalizeIpAddress } from "../../services/ipTelemetryService";
-import { mongoose } from "../../services/mongoService";
+} from "../../services/risk/clientProbeService";
+import { getIpRisk as getIpRiskForAddress } from "../../services/ip/ipRiskService";
+import { IP_PROBE_WS_PATH } from "../../services/ip/ipProbeWebSocket";
+import { normalizeIpAddress } from "../../services/ip/ipTelemetryService";
+import { mongoose } from "../../services/infra/mongoService";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 

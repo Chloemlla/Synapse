@@ -1,6 +1,6 @@
 const mockReadEmailConfig = jest.fn();
 const mockWriteEmailConfig = jest.fn();
-jest.mock("../services/mongoService", () => ({ mongoose: { connection: { readyState: 1 } } }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: { connection: { readyState: 1 } } }));
 jest.mock("../models/runtimeConfigModel", () => ({
   RuntimeConfigModel: {
     findOne: (...args: unknown[]) => mockReadEmailConfig(...args),
@@ -9,7 +9,7 @@ jest.mock("../models/runtimeConfigModel", () => ({
 }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn() } }));
 
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 
 describe("email setting credential preservation", () => {
   const stored = {

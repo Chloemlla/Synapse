@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
-import { recordUsage, setApiKeyPenalty, validateApiKey } from "../services/apiKeyService";
-import { persistApiUsageFlags, recordApiUsageSample } from "../services/apiUsageWindowService";
+import { recordUsage, setApiKeyPenalty, validateApiKey } from "../services/apiKey/apiKeyService";
+import { persistApiUsageFlags, recordApiUsageSample } from "../services/apiKey/apiUsageWindowService";
 import { getClientIP } from "../utils/ipUtils";
 import { redactLogPayload } from "../utils/auditRedaction";
 import logger from "../utils/logger";
 import { UserStorage } from "../utils/userStorage";
-import { attachApiKeyBillingFinalizer, preauthorizeApiKeyBilling } from "../services/apiKeyBillingService";
-import { apiKeyRateLimiter, SharedRateLimitUnavailableError } from "../services/apiKeyRateLimitService";
+import { attachApiKeyBillingFinalizer, preauthorizeApiKeyBilling } from "../services/apiKey/apiKeyBillingService";
+import { apiKeyRateLimiter, SharedRateLimitUnavailableError } from "../services/apiKey/apiKeyRateLimitService";
 import { oauthTokenAuth } from "./oauthTokenAuth";
 import type { AuthenticatedRequest } from "../types/authRequest";
 
@@ -64,7 +64,7 @@ function scheduleIdcEgressRecheck(params: {
     try {
       // 不在调用方先读缓存：`handleIdcEgressRisk` 内部先过「同账户 5 分钟」频率闸，
       // 再决定是否查库。否则开关打开后每个 API Key 请求都会多一次 Mongo 读。
-      const { handleIdcEgressRisk } = await import("../services/accountRiskService.js");
+      const { handleIdcEgressRisk } = await import("../services/risk/accountRiskService.js");
       await handleIdcEgressRisk({
         userId: params.userId,
         ipAddress: params.ipAddress,

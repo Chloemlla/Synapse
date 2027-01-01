@@ -1,4 +1,4 @@
-import { NexaiSyncService, NexaiSyncVersionConflictError } from "../services/nexaiSyncService";
+import { NexaiSyncService, NexaiSyncVersionConflictError } from "../services/nexai/nexaiSyncService";
 import { NexaiSyncModel } from "../models/nexaiSyncModel";
 
 jest.mock("../models/nexaiSyncModel", () => ({

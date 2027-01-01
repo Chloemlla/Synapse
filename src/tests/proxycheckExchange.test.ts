@@ -10,9 +10,9 @@ import {
   describeSecretForDiagnostics,
   isSignatureUntrusted,
   truncateBodyForDiagnostics,
-} from "../services/proxycheckExchange";
-import { requestSingleLookup } from "../services/proxycheckHttp";
-import { computePayloadSignature } from "../services/proxycheckSignature";
+} from "../services/proxycheck/proxycheckExchange";
+import { requestSingleLookup } from "../services/proxycheck/proxycheckHttp";
+import { computePayloadSignature } from "../services/proxycheck/proxycheckSignature";
 
 /**
  * 回归：排障快照必须能定位「为什么验签不过」，又**绝不含密钥明文**

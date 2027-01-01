@@ -16,9 +16,9 @@ jest.mock("../middleware/auth", () => ({
 jest.mock("../routes/admin/profile.avatar", () => ({ registerProfileAvatarRoutes: () => {} }));
 jest.mock("../routes/admin/profile.fingerprint", () => ({ registerProfileFingerprintRoutes: () => {} }));
 jest.mock("../routes/admin/profile.identity", () => ({ registerProfileIdentityRoutes: () => {} }));
-jest.mock("../services/userService", () => ({ getUserAuthById: jest.fn() }));
-jest.mock("../services/emailSender", () => ({ sendEmail: jest.fn().mockResolvedValue({ success: true }) }));
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/account/userService", () => ({ getUserAuthById: jest.fn() }));
+jest.mock("../services/email/emailSender", () => ({ sendEmail: jest.fn().mockResolvedValue({ success: true }) }));
+jest.mock("../services/auth/authSessionService", () => ({
   AuthSessionError: class AuthSessionError extends Error {},
   listAuthDevices: jest.fn(),
   revokeAllAuthSessions: jest.fn(),
@@ -34,11 +34,11 @@ jest.mock("../utils/userStorage", () => ({
 }));
 
 import profileRouter from "../routes/admin/profile";
-import { sendEmail } from "../services/emailSender";
-import { getUserAuthById } from "../services/userService";
-import { TOTPService } from "../services/totpService";
+import { sendEmail } from "../services/email/emailSender";
+import { getUserAuthById } from "../services/account/userService";
+import { TOTPService } from "../services/auth/totpService";
 import { UserStorage } from "../utils/userStorage";
-import { validateProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { validateProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 
 const app = express();
 app.use(express.json());

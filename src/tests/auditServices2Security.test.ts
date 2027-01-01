@@ -1,12 +1,12 @@
 import crypto from "node:crypto";
 import axios from "axios";
-import { ShortUrlService } from "../services/shortUrlService";
-import { createLinuxDoCreditRecharge } from "../services/linuxDoCreditService";
+import { ShortUrlService } from "../services/shortUrlStorage/shortUrlService";
+import { createLinuxDoCreditRecharge } from "../services/integrations/linuxDoCreditService";
 
 jest.mock("axios");
-jest.mock("../services/mongoService", () => ({ mongoose: jest.requireActual("mongoose") }));
-jest.mock("../services/transactionService", () => ({ TransactionService: {} }));
-jest.mock("../services/shortUrlMigrationService", () => ({ shortUrlMigrationService: {} }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: jest.requireActual("mongoose") }));
+jest.mock("../services/store/transactionService", () => ({ TransactionService: {} }));
+jest.mock("../services/shortUrlStorage/shortUrlMigrationService", () => ({ shortUrlMigrationService: {} }));
 jest.mock("../models/shortUrlModel", () => ({ __esModule: true, default: {
   countDocuments: async () => 1,
   find: () => ({ sort: () => ({ select: () => ({ lean: () => ({ cursor: async function* () {
@@ -15,7 +15,7 @@ jest.mock("../models/shortUrlModel", () => ({ __esModule: true, default: {
 } }));
 jest.mock("../models/linuxDoCreditOrderModel", () => ({ LinuxDoCreditOrderModel: { create: async () => ({}) } }));
 jest.mock("../models/apiKeyModel", () => ({ ApiKeyModel: { findOne: () => ({ lean: async () => ({ userId: "u", billingMode: "prepaid" }) }) } }));
-jest.mock("../services/apiKeyBillingService", () => ({}));
+jest.mock("../services/apiKey/apiKeyBillingService", () => ({}));
 jest.mock("../config/config", () => ({ config: {
   baseUrl: "https://example.com", frontendBaseUrl: "https://example.com",
   linuxdoCredit: { enabled: true, protocol: "epay", pid: "test", key: "test-key", gatewayBase: "https://credit.linux.do", creditRate: 1, maxMoney: 100 },

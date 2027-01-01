@@ -1,5 +1,5 @@
 import { config } from "../config/config";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { timingSafeStringEqual } from "./timingSafeCompare";
 
 /**

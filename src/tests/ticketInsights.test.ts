@@ -15,7 +15,7 @@ jest.mock("../utils/logger", () => ({
 }));
 
 // 只用到 SLA 常量：直接给字面量，避免把整个写路径（用户服务、运行时配置）拖进单测。
-jest.mock("../services/ticketWorkflowService", () => ({
+jest.mock("../services/ticket/ticketWorkflowService", () => ({
   TICKET_SLA_HOURS: 24,
 }));
 
@@ -26,7 +26,7 @@ jest.mock("../models/ticketModel", () => ({
   },
 }));
 
-import { computeTicketInsights } from "../services/ticketInsightsService";
+import { computeTicketInsights } from "../services/ticket/ticketInsightsService";
 
 /**
  * Mongoose 的 Aggregate 既是 thenable（服务里直接 `await TicketModel.aggregate(...)`），

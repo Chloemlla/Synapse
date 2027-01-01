@@ -2,8 +2,8 @@ import express from "express";
 import request from "supertest";
 import outemail from "../routes/outemailRoutes";
 import ipVerification from "../routes/ipVerificationRoutes";
-import * as emailService from "../services/outEmailService";
-import IpVerificationService from "../services/ipVerificationService";
+import * as emailService from "../services/email/outEmailService";
+import IpVerificationService from "../services/ip/ipVerificationService";
 
 jest.mock("../middleware/rateLimiter", () => ({ createLimiter: () => (_req: any, _res: any, next: () => void) => next() }));
 jest.mock("../middleware/routeLimiters", () => ({ createLimiter: () => (_req: any, _res: any, next: () => void) => next() }));
@@ -18,12 +18,12 @@ jest.mock("../middleware/auth", () => ({
   adminAuthMiddleware: (_req: any, _res: any, next: () => void) => next(),
   authenticateSuperAdmin: (_req: any, _res: any, next: () => void) => next(),
 }));
-jest.mock("../services/emailService", () => ({ getOutEmailServiceStatus: jest.fn(), resolveOutEmailDomain: jest.fn() }));
-jest.mock("../services/outEmailService", () => ({
+jest.mock("../services/email/emailService", () => ({ getOutEmailServiceStatus: jest.fn(), resolveOutEmailDomain: jest.fn() }));
+jest.mock("../services/email/outEmailService", () => ({
   getOutEmailAuthStatus: jest.fn(), getOutEmailQuota: jest.fn(), sendOutEmail: jest.fn(),
   sendOutEmailBatch: jest.fn(), getOutEmailRecords: jest.fn(), getOutEmailRecordById: jest.fn(),
 }));
-jest.mock("../services/ipVerificationService", () => ({ __esModule: true, default: {
+jest.mock("../services/ip/ipVerificationService", () => ({ __esModule: true, default: {
   initializeSession: jest.fn(), completeVerification: jest.fn(),
 } }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { error: jest.fn() } }));

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 
 interface TtsAudioAssetDocument {

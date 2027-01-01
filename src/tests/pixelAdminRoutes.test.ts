@@ -48,7 +48,7 @@ jest.mock("../pixel/integrationConfigService", () => ({
   resetPixelIntegrationConfig: async () => ({}),
 }));
 jest.mock("../pixel/dashboardService", () => ({ getPixelAdminDashboard: async () => ({}) }));
-jest.mock("../services/auditLogService", () => ({ AuditLogService: { log: async () => undefined } }));
+jest.mock("../services/audit/auditLogService", () => ({ AuditLogService: { log: async () => undefined } }));
 
 const MAPPING: PixelCdkMappingView = {
   mappingId: "pcm_1",

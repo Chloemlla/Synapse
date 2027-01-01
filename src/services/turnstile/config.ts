@@ -1,5 +1,5 @@
 import logger from "../../utils/logger";
-import { isConnected } from "../mongoService";
+import { isConnected } from "../infra/mongoService";
 import { getTurnstileKey, invalidateTurnstileKeyCache, TurnstileSettingModel } from "./models";
 import { validateConfigKey, validateConfigValue } from "./validators";
 import { writeCaptchaKey } from "./keyStorage";

@@ -1,7 +1,7 @@
 import logger from "../../utils/logger";
 import type { Request, Response } from "express";
 import { config } from "../../config/config";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import { firstString } from "../../utils/httpParam";
 import { getClientIp, requireAdmin, requireSuperAdmin } from "./_helpers";
 

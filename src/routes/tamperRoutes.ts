@@ -6,7 +6,7 @@ import { authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { replayProtection } from "../middleware/replayProtection";
 import { createLimiter } from "../middleware/routeLimiters";
-import { type TamperEvent, tamperService } from "../services/tamperService";
+import { type TamperEvent, tamperService } from "../services/risk/tamperService";
 import logger from "../utils/logger";
 
 const router = Router();

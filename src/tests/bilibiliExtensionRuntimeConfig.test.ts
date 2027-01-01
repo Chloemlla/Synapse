@@ -5,13 +5,13 @@ import {
   extensionOriginFromPublicKey,
   LEGACY_BILIBILI_EXTENSION_ENV,
   resolveExtensionConfig,
-} from "../services/bilibiliExtensionBundle";
+} from "../services/bilibili/bilibiliExtensionBundle";
 
 const mockFind = jest.fn();
 const mockWrite = jest.fn();
 const mockConnection = { readyState: 1 };
 
-jest.mock("../services/mongoService", () => ({ mongoose: { connection: mockConnection } }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: { connection: mockConnection } }));
 jest.mock("../models/runtimeConfigModel", () => ({
   RuntimeConfigModel: {
     find: (...args: unknown[]) => mockFind(...args),
@@ -43,11 +43,11 @@ let stored: Stored | null;
 const query = <T>(exec: () => Promise<T>) => ({ lean: () => ({ exec }) });
 
 function loadRuntime() {
-  let runtime!: typeof import("../services/runtimeConfigService");
+  let runtime!: typeof import("../services/runtimeConfig/runtimeConfigService");
   let cors!: typeof import("../middleware/corsMiddleware");
   let admin!: typeof import("../routes/admin/bilibiliExtensionConfig");
   jest.isolateModules(() => {
-    runtime = require("../services/runtimeConfigService");
+    runtime = require("../services/runtimeConfig/runtimeConfigService");
     cors = require("../middleware/corsMiddleware");
     admin = require("../routes/admin/bilibiliExtensionConfig");
   });

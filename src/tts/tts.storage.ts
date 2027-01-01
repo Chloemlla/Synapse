@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import type { TtsProviderExecutionSnapshot } from "../config/ttsProviderConfig";
 import type { TtsJobStore } from "./tts.ports";
 

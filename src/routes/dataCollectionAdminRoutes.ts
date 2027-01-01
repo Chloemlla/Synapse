@@ -4,7 +4,7 @@ import { requireSecuritySession } from "../utils/securitySession";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { auditLog } from "../middleware/auditLog";
-import { dataCollectionService } from "../services/dataCollectionService";
+import { dataCollectionService } from "../services/dataCollection/dataCollectionService";
 import { firstString } from "../utils/httpParam";
 import logger from "../utils/logger";
 

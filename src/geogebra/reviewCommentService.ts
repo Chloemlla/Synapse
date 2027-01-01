@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import GeoGebraReviewCommentModel, { type IGeoGebraReviewComment } from "../models/geogebraReviewCommentModel";
 import GeoGebraProjectVersionModel from "../models/geogebraProjectVersionModel";
-import { workspaceService } from "../services/workspaceService";
+import { workspaceService } from "../services/integrations/workspaceService";
 import { getAccessibleGeoGebraProject, GeoGebraDomainError } from "./projectService";
 
 async function resolveWorkspaceRole(workspaceId: string | null | undefined, userId: string) {

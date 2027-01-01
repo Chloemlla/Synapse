@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import axios from "axios";
-import { ContentFilterService } from "../services/contentFilterService";
+import { ContentFilterService } from "../services/risk/contentFilterService";
 
 // Mock axios
 jest.mock("axios");

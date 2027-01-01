@@ -1,4 +1,4 @@
-import type { LotteryPrize } from "../lotteryService";
+import type { LotteryPrize } from "./lotteryService";
 
 /**
  * Pacing（出奖速度控制）：把贵重奖品按固定时间窗配额发放，窗口未到或用尽时该奖品权重为 0，

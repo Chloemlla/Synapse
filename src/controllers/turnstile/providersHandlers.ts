@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import logger from "../../utils/logger";
 import {
   DEFAULT_ALLOCATION_POLICY,

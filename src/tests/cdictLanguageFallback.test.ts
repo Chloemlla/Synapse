@@ -1,11 +1,11 @@
-import { CDictLanguageRequestError } from "../services/cdictLanguageDiagnostics";
+import { CDictLanguageRequestError } from "../services/cdict/cdictLanguageDiagnostics";
 import {
   buildFallbackCdictLanguagePayload,
   CDICT_FALLBACK_LANGUAGE_CODES,
   hasUsableCdictLanguages,
   resolveCdictLanguageList,
-} from "../services/cdictLanguageCatalogService";
-import { collectCdictLanguageCodes, normalizeCdictLanguageResponse } from "../services/cdictLanguageResponse";
+} from "../services/cdict/cdictLanguageCatalogService";
+import { collectCdictLanguageCodes, normalizeCdictLanguageResponse } from "../services/cdict/cdictLanguageResponse";
 
 /**
  * 语言列表降级契约（无网络、无凭据，CI 必跑）。

@@ -3,8 +3,8 @@ import { IpBanModel } from "../../models/ipBanModel";
 import { SecurityEvent } from "../../models/securityEventModel";
 import logger from "../../utils/logger";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
-import { isConnected, mongoose } from "../mongoService";
-import { redisService } from "../redisService";
+import { isConnected, mongoose } from "../infra/mongoService";
+import { redisService } from "../infra/redisService";
 import { clearIPBanCache } from "../../middleware/ipBanCheck";
 import {
   BAN_DURATION,

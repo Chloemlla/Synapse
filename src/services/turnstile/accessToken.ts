@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { config } from "../../config/config";
 import { AccessTokenModel } from "../../models/accessTokenModel";
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import { isIpBanned } from "./ipBan";
 import { validateFingerprint, validateIpAddress, validateToken } from "./validators";
 

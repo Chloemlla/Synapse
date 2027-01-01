@@ -1,5 +1,5 @@
 import express, { Router } from "express";
-import { dataCollectionService } from "../services/dataCollectionService";
+import { dataCollectionService } from "../services/dataCollection/dataCollectionService";
 import { dataCollectionLimiter } from "../middleware/routeLimiters";
 import { optionalAuthenticateToken } from "../middleware/optionalAuthenticateToken";
 import { requireFeatureConsentForAuthenticatedUser } from "../middleware/featureConsent";

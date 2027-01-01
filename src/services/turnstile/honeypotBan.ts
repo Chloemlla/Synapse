@@ -2,9 +2,9 @@ import { IpBanModel } from "../../models/ipBanModel";
 import { SecurityEvent } from "../../models/securityEventModel";
 import logger from "../../utils/logger";
 import { isLocalIP, isValidIP } from "../../utils/ipUtils";
-import { AuditLogService } from "../auditLogService";
-import { mongoose } from "../mongoService";
-import { shouldExemptFromRiskControl } from "../riskExemption";
+import { AuditLogService } from "../audit/auditLogService";
+import { mongoose } from "../infra/mongoService";
+import { shouldExemptFromRiskControl } from "../risk/riskExemption";
 import {
   HONEYPOT_BAN_DURATION_MINUTES,
   HONEYPOT_BAN_REASON_PREFIX,

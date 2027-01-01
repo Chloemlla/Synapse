@@ -1,4 +1,4 @@
-import { TOTPService } from "../services/totpService";
+import { TOTPService } from "../services/auth/totpService";
 
 /**
  * 测试TOTP otpauth URL格式

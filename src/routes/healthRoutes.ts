@@ -6,9 +6,9 @@ import { adminLimiter, createLimiter } from "../middleware/routeLimiters";
 import {
   getMissingConfigurationIssues,
   notifyAdminsForFrontendVisit,
-} from "../services/configurationNoticeService";
-import { isConnected as isMongoConnected } from "../services/mongoService";
-import { wsService } from "../services/wsService";
+} from "../services/config/configurationNoticeService";
+import { isConnected as isMongoConnected } from "../services/infra/mongoService";
+import { wsService } from "../services/ws/wsService";
 import { getTtsProviderCapabilityReadiness } from "../tts/tts.readiness";
 import logger from "../utils/logger";
 

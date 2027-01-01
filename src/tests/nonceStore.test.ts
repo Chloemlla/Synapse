@@ -1,4 +1,4 @@
-import { NonceStore } from "../services/nonceStore";
+import { NonceStore } from "../services/infra/nonceStore";
 
 describe("NonceStore", () => {
   let store: NonceStore;

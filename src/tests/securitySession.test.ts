@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import {
   clearProfileVerificationSessions,
   createProfileVerificationSession,
-} from "../services/profileUpdateVerificationService";
+} from "../services/auth/profileUpdateVerificationService";
 import {
   hasValidSecuritySession,
   requireTwoFactorConfigSession,

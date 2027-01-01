@@ -1,4 +1,4 @@
-import type { LotteryPrize, LotteryRound } from "../lotteryService";
+import type { LotteryPrize, LotteryRound } from "./lotteryService";
 
 /**
  * 预算熔断器（PRD §3.6）：按当期最高中奖成本控制出奖。

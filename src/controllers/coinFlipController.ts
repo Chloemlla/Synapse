@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import * as coinFlipService from "../services/coinFlipService";
+import * as coinFlipService from "../services/integrations/coinFlipService";
 import { firstString, firstStringOr } from "../utils/httpParam";
 import logger from "../utils/logger";
 

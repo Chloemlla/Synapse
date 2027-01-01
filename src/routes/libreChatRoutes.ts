@@ -1,12 +1,12 @@
 import { Router, type Request, type Response } from "express";
 import { isAdminRole } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
-import { libreChatService } from "../services/libreChatService";
+import { libreChatService } from "../services/librechat/libreChatService";
 import {
   consumeLibreChatQuota,
   readLibreChatQuota,
   type LibreChatQuotaDecision,
-} from "../services/libreChatQuotaService";
+} from "../services/librechat/libreChatQuotaService";
 import { toChatMessagesView } from "../services/librechat/diagnostics";
 import { type LibreChatIdentity, resolveLibreChatIdentity } from "./libreChatIdentity";
 import { registerLibreChatAdminRoutes } from "./libreChatRoutes.admin";

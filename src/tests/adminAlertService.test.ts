@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 const mockSendBatchHtmlEmails = jest.fn();
 const mockFind = jest.fn();
 
-jest.mock("../services/emailService", () => ({
+jest.mock("../services/email/emailService", () => ({
   EmailService: { sendBatchHtmlEmails: (...a: unknown[]) => mockSendBatchHtmlEmails(...a) },
 }));
 
-jest.mock("../services/userService", () => ({
+jest.mock("../services/account/userService", () => ({
   UserModel: { find: (...a: unknown[]) => mockFind(...a) },
 }));
 
@@ -16,7 +16,7 @@ jest.mock("../utils/logger", () => ({
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-import { getAdminTeamEmails, sendAdminAlert } from "../services/adminAlertService";
+import { getAdminTeamEmails, sendAdminAlert } from "../services/admin/adminAlertService";
 import logger from "../utils/logger";
 
 /** find().select().lean() 的链式替身。 */

@@ -15,12 +15,12 @@
  * 手写替身永远少几个成员 → 套件在 import 阶段就死。改成 Proxy 包真 mongoose，
  * 只抹掉 connection.readyState。
  */
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   // 真 mongoose + 只干掉两件小事：不连库（connectMongo 空实现）、把 readyState 抹成 1。
   // 但 model() 必须继续拦下：真 model() 会走 Model.compile → connection.collection(...)，
   // 没有真连接时直接 TypeError: connection.collection is not a function。
   // Schema / Types / 索引定义这些用真的：model 文件在 import 期就要它们。
-  const actual = jest.requireActual("../services/mongoService");
+  const actual = jest.requireActual("../services/infra/mongoService");
   const fakeConnection = { readyState: 1 };
   const chainable = (): any => {
     const fn: any = () => chainable();
@@ -51,24 +51,24 @@ jest.mock("../services/mongoService", () => {
   };
 });
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: jest.fn(async () => undefined) },
 }));
 
-jest.mock("../services/contentFilterService", () => ({
+jest.mock("../services/risk/contentFilterService", () => ({
   ContentFilterService: {
     shouldSkipDetection: () => true,
     detectProhibitedContent: jest.fn(),
   },
 }));
 
-jest.mock("../services/policyConsentService", () => ({
+jest.mock("../services/policy/policyConsentService", () => ({
   CURRENT_POLICY_VERSION: "test-policy-version",
   hasValidPolicyConsent: jest.fn(async () => true),
   shouldRequireTtsPolicyConsent: () => false,
 }));
 
-jest.mock("../services/turnstileService", () => ({
+jest.mock("../services/turnstile/turnstileService", () => ({
   TurnstileService: {
     isEnabled: async () => false,
     verifyToken: async () => true,

@@ -2,9 +2,9 @@ import type { NextFunction, Request, Response } from "express";
 import { Router } from "express";
 import { qqGuardLimiter } from "../middleware/routeLimiters";
 import { verifyQqGuardSignature, DEFAULT_MAX_DRIFT_MS } from "../middleware/qqGuardSignature";
-import { getNonceStore } from "../services/nonceStore";
-import { QqGuardModerationService } from "../services/qqGuardModerationService";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { getNonceStore } from "../services/infra/nonceStore";
+import { QqGuardModerationService } from "../services/risk/qqGuardModerationService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import type { QqGuardAuditEvent } from "../models/qqGuardModel";
 import logger from "../utils/logger";
 

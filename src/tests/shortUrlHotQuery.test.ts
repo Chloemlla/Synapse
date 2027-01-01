@@ -4,7 +4,7 @@
 // 而判据要回答的正是「什么条件下写缓存、什么条件下必须清缓存」。
 // mock 工厂必须导出生产代码用到的每一个成员，漏一个会让调用点抛 TypeError
 // 并被上层 catch 成「缓存失效」这类看起来像业务坏了的假象（见 AGENTS §5 替身一致性）。
-jest.mock("../services/redisService", () => ({
+jest.mock("../services/infra/redisService", () => ({
   redisService: {
     isAvailable: jest.fn(),
     getKey: jest.fn(),
@@ -15,8 +15,8 @@ jest.mock("../services/redisService", () => ({
   },
 }));
 
-import { redisService } from "../services/redisService";
-import { ShortUrlHotQueryService } from "../services/shortUrlHotQueryService";
+import { redisService } from "../services/infra/redisService";
+import { ShortUrlHotQueryService } from "../services/shortUrlStorage/shortUrlHotQueryService";
 
 const mocked = redisService as unknown as {
   isAvailable: jest.Mock;

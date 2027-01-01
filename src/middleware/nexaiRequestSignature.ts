@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import logger from "../utils/logger";
-import { getNonceStore } from "../services/nonceStore";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { getNonceStore } from "../services/infra/nonceStore";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import type { CdictSigningRuntimeConfig, NexaiSigningRuntimeConfig } from "../config/runtimeConfigDefaults";
 
 type SigningMode = "off" | "soft" | "enforce";

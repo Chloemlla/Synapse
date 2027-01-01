@@ -9,7 +9,7 @@ import { authMiddlewareV2 as authMiddleware, isAdminRole } from "../../middlewar
 import { auditLog } from "../../middleware/auditLog";
 import { isAdminUserSelfServicePath, requireAdminScope } from "../../middleware/adminScope";
 import { requireAdminSecuritySession } from "../../middleware/adminSecurityGate";
-import { wsService } from "../../services/wsService";
+import { wsService } from "../../services/ws/wsService";
 import accountRiskRouter from "./accountRisk";
 import adminScopeRouter from "./adminScope";
 import bilibiliCookieSyncAdminRouter from "./bilibiliCookieSyncAdmin";

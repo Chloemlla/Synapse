@@ -1,4 +1,4 @@
-import { connectMongo } from "../services/mongoService";
+import { connectMongo } from "../services/infra/mongoService";
 import { config } from "../config/config";
 import logger from "./logger";
 import { mongoUserStorageProvider } from "./providers/mongoUserStorageProvider";

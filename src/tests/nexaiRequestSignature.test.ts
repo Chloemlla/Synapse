@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { nexaiRequestSignature } from "../middleware/nexaiRequestSignature";
-import { destroyNonceStore } from "../services/nonceStore";
+import { destroyNonceStore } from "../services/infra/nonceStore";
 
-jest.mock("../services/runtimeConfigService", () => ({
+jest.mock("../services/runtimeConfig/runtimeConfigService", () => ({
   RuntimeConfigService: {
     getCachedConfig: jest.fn(() => {
       const rawMode = String(process.env.NEXAI_REQUEST_SIGNING || "soft").toLowerCase();

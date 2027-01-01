@@ -1,4 +1,4 @@
-import { containsHtmlTag } from "../services/outEmailHtmlProbe";
+import { containsHtmlTag } from "../services/email/outEmailHtmlProbe";
 
 /**
  * 期望值全部取自原探测正则

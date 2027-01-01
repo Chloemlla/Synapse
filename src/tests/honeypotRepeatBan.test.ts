@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { AuditLogService } from "../services/auditLogService";
+import { AuditLogService } from "../services/audit/auditLogService";
 import { IpBanModel } from "../models/ipBanModel";
 import { SecurityEvent } from "../models/securityEventModel";
 import { manualBanIp } from "../services/turnstile/ipBan";
@@ -28,7 +28,7 @@ jest.mock("../utils/logger", () => ({
   default: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: { connection: { readyState: 1 } },
   isConnected: () => true,
 }));
@@ -46,7 +46,7 @@ jest.mock("../services/turnstile/ipBan", () => ({
   manualBanIp: jest.fn(),
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: jest.fn(async () => undefined) },
 }));
 

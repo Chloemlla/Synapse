@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import { POLICY_DOCUMENT_HASH } from "../../config/policyDocument";
 import { PolicyConsent } from "../../models/policyConsentModel";
-import { mongoose } from "../../services/mongoService";
+import { mongoose } from "../../services/infra/mongoService";
 import {
   CONSENT_VALIDITY_DAYS,
   CURRENT_POLICY_VERSION,
   POLICY_AGREEMENT_KEYS,
-} from "../../services/policyConsentService";
+} from "../../services/policy/policyConsentService";
 
 /**
  * 隐私政策同意记录只读面板的数据源（超级管理员专用，全部 GET）。

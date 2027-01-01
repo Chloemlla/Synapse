@@ -15,7 +15,7 @@ const mockCreate = jest.fn(async (doc: Record<string, unknown>) => doc);
 const mockWarn = jest.fn();
 const mockError = jest.fn();
 
-jest.mock("../services/totpService", () => ({
+jest.mock("../services/auth/totpService", () => ({
   TOTPService: {
     verifyTokenWithCounter: (...args: unknown[]) => mockVerify(...(args as [])),
   },
@@ -31,7 +31,7 @@ jest.mock("../models/securityEventModel", () => ({
   SecurityEvent: { create: (doc: Record<string, unknown>) => mockCreate(doc) },
 }));
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: { connection: { readyState: 1 } },
 }));
 
@@ -40,7 +40,7 @@ jest.mock("../utils/logger", () => ({
   default: { warn: (...args: unknown[]) => mockWarn(...args), error: (...args: unknown[]) => mockError(...args), info: jest.fn(), debug: jest.fn() },
 }));
 
-import { verifyAndConsumeTotpCode } from "../services/totpVerificationService";
+import { verifyAndConsumeTotpCode } from "../services/auth/totpVerificationService";
 
 const params = { userId: "u1", token: "123456", secret: "JBSWY3DPEHPK3PXP" };
 

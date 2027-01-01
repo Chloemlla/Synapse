@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { getDeepLXConfigSummary, isDeepLXConfigured, translateWithDeepLX } from "../../services/deeplxService";
-import { TranslationLogService } from "../../services/translationLogService";
+import { getDeepLXConfigSummary, isDeepLXConfigured, translateWithDeepLX } from "../../services/integrations/deeplxService";
+import { TranslationLogService } from "../../services/cdict/translationLogService";
 import { getClientIP } from "../../utils/ipUtils";
 
 const MAX_TRANSLATE_LENGTH = 5000;

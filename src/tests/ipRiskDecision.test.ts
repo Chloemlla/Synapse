@@ -6,9 +6,9 @@
  * 这个文件的职责是钉住规则，不是钉住某一版配置。
  */
 import { ProxycheckLookupLogModel } from "../models/proxycheckLookupLogModel";
-import { buildIpRiskDecision, type IpRiskCaller } from "../services/ipRiskService";
-import { LOOKUP_STATUSES, parseLookupQuery } from "../services/proxycheckLogQuery";
-import { unavailableResult, type IpRiskDetections, type IpRiskResult } from "../services/proxycheckParsing";
+import { buildIpRiskDecision, type IpRiskCaller } from "../services/ip/ipRiskService";
+import { LOOKUP_STATUSES, parseLookupQuery } from "../services/proxycheck/proxycheckLogQuery";
+import { unavailableResult, type IpRiskDetections, type IpRiskResult } from "../services/proxycheck/proxycheckParsing";
 
 const IP = "203.0.113.7";
 const ALL_CALLERS: IpRiskCaller[] = ["api", "first_visit_gate", "batch"];

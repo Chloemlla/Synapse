@@ -1,4 +1,4 @@
-import { workspaceService } from "../services/workspaceService";
+import { workspaceService } from "../services/integrations/workspaceService";
 import InvitationModel from "../models/invitationModel";
 import WorkspaceModel from "../models/workspaceModel";
 

@@ -1,7 +1,7 @@
 import { mongoUserStorageProvider } from "./providers/mongoUserStorageProvider";
 import type { User } from "./userStorageTypes";
-import type { AccountSecurityFacts, AdminUserListPageResult, AdminUserListQueryParams } from "../services/userService";
-export type { AccountSecurityFacts } from "../services/userService";
+import type { AccountSecurityFacts, AdminUserListPageResult, AdminUserListQueryParams } from "../services/account/userService";
+export type { AccountSecurityFacts } from "../services/account/userService";
 
 export type UserStorageMode = "mongo";
 

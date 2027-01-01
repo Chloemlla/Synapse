@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { NextFunction, Request, Response } from "express";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 
 // MongoDB 用户注册审计 Schema。不要和 canonical user_datas 集合混用。

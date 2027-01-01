@@ -1,7 +1,7 @@
 import logger from "../../utils/logger";
 import type { Request, Response } from "express";
 import { requireAdmin, requireSuperAdmin } from "./_helpers";
-import { schedulerService } from "../../services/schedulerService";
+import { schedulerService } from "../../services/infra/schedulerService";
 
 function countMongoToRedis(result?: { synced: number; merged: number }): number {
   return (result?.synced || 0) + (result?.merged || 0);

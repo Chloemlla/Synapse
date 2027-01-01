@@ -35,7 +35,7 @@ jest.mock("../models/securityEventModel", () => ({
   },
 }));
 
-jest.mock("../services/nexaiSecurityService", () => ({
+jest.mock("../services/nexai/nexaiSecurityService", () => ({
   detectAnomalies: jest.fn(),
   extractSecurityHeaders: jest.fn(),
   getDeviceStatus: jest.fn(),

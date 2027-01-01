@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { TOTPController } from "../controllers/auth/totpController";
-import { TOTPService } from "../services/totpService";
+import { TOTPService } from "../services/auth/totpService";
 
 // Mock Express Request and Response
 const createMockRequest = (headers: any = {}): Partial<Request> => ({

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import path from "node:path";
-import { generateSpeech } from "../services/tts";
-import { TtsService as FacadeTtsService } from "../services/ttsService";
+import { generateSpeech } from "../services/tts/tts";
+import { TtsService as FacadeTtsService } from "../services/tts/ttsService";
 import { TtsService } from "../tts/tts.service";
 import type { TtsRequest } from "../tts/tts.service";
 

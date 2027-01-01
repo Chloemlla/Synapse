@@ -11,7 +11,7 @@ const mockUpdateMany = jest.fn(async (..._args: unknown[]) => ({ modifiedCount: 
 const mockInfo = jest.fn();
 const mockError = jest.fn();
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   isConnected: () => mockConnectionState.connected,
 }));
 
@@ -32,7 +32,7 @@ import {
   stopMobileTokenIpRetention,
   supersededIpRetentionDays,
   sweepSupersededTokenIps,
-} from "../services/mobileTokenIpRetentionService";
+} from "../services/auth/mobileTokenIpRetentionService";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 8, 26, 12, 0, 0);

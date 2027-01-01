@@ -1,4 +1,4 @@
-import { imageDataService } from "../services/imageDataService";
+import { imageDataService } from "../services/media/imageDataService";
 
 describe("ImageDataService", () => {
   const testImageData = {

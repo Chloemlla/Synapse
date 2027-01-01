@@ -4,10 +4,10 @@ const mockPost = jest.fn();
 jest.mock("axios", () => ({ __esModule: true, default: { post: mockPost } }));
 jest.mock("node:fs", () => ({ ...jest.requireActual("node:fs"), existsSync: () => false }));
 jest.mock("node:fs/promises", () => ({ ...jest.requireActual("node:fs/promises"), mkdir: async () => undefined }));
-jest.mock("../services/mongoService", () => ({ mongoose: { connection: { readyState: 0 } } }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: { connection: { readyState: 0 } } }));
 jest.mock("../services/librechat/models", () => ({ ChatHistoryModel: {}, ChatProviderModel: {}, ImageRecordModel: {}, LatestRecordModel: {} }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), error: jest.fn(), warn: jest.fn(), debug: jest.fn() } }));
-const { libreChatService } = require("../services/libreChatService") as typeof import("../services/libreChatService");
+const { libreChatService } = require("../services/librechat/libreChatService") as typeof import("../services/librechat/libreChatService");
 
 describe("audit services 1: oversized provider streams", () => {
   afterEach(() => jest.restoreAllMocks());

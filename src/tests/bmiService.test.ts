@@ -1,4 +1,4 @@
-import { NetworkService } from "../services/networkService";
+import { NetworkService } from "../services/infra/networkService";
 
 describe("NetworkService - BMI", () => {
   it("正常计算BMI", () => {

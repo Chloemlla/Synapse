@@ -2,11 +2,11 @@ jest.mock("../models/verificationTokenModel", () => ({
   VerificationTokenType: { EMAIL_REGISTRATION: "email_registration", PASSWORD_RESET: "password_reset" },
   verificationTokenStorage: { validateToken: jest.fn(), getToken: jest.fn(), verifyAndUseToken: jest.fn(), deleteToken: jest.fn() },
 }));
-jest.mock("../services/emailService", () => ({ EmailService: { sendHtmlEmail: jest.fn() } }));
-jest.mock("../services/emailSender", () => ({ sendEmail: jest.fn() }));
-jest.mock("../services/authEmailCooldownService", () => ({ reserveAuthEmail: jest.fn(), completeAuthEmail: jest.fn(), releaseAuthEmail: jest.fn() }));
-jest.mock("../services/authSessionService", () => ({ revokeAllAuthSessions: jest.fn() }));
-jest.mock("../services/registrationInviteService", () => ({ validateRegistrationInviteForRegistration: jest.fn(), consumeRegistrationInvite: jest.fn() }));
+jest.mock("../services/email/emailService", () => ({ EmailService: { sendHtmlEmail: jest.fn() } }));
+jest.mock("../services/email/emailSender", () => ({ sendEmail: jest.fn() }));
+jest.mock("../services/auth/authEmailCooldownService", () => ({ reserveAuthEmail: jest.fn(), completeAuthEmail: jest.fn(), releaseAuthEmail: jest.fn() }));
+jest.mock("../services/auth/authSessionService", () => ({ revokeAllAuthSessions: jest.fn() }));
+jest.mock("../services/auth/registrationInviteService", () => ({ validateRegistrationInviteForRegistration: jest.fn(), consumeRegistrationInvite: jest.fn() }));
 jest.mock("../templates/emailTemplates", () => ({ generateWelcomeEmailHtml: jest.fn(() => "welcome") }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: {
   getUserById: jest.fn(), getUserByEmail: jest.fn(), getUserByUsername: jest.fn(),
@@ -15,9 +15,9 @@ jest.mock("../utils/userStorage", () => ({ UserStorage: {
 jest.mock("../utils/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
 
 import { VerificationTokenType, verificationTokenStorage } from "../models/verificationTokenModel";
-import { verifyEmailLink, verifyPasswordResetLink } from "../services/verificationService";
+import { verifyEmailLink, verifyPasswordResetLink } from "../services/auth/verificationService";
 import { UserStorage, type User } from "../utils/userStorage";
-import { revokeAllAuthSessions } from "../services/authSessionService";
+import { revokeAllAuthSessions } from "../services/auth/authSessionService";
 
 const token = "a".repeat(64);
 const user: User = { id: "user", username: "member", email: "member@gmail.com", role: "user", dailyUsage: 0, lastUsageDate: "2026-10-07", createdAt: "2026-10-07" };

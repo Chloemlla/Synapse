@@ -21,7 +21,7 @@ jest.mock("../utils/logger", () => ({
 // 否则 `undefined.catch` 会在审计那一行抛 TypeError（与真实实现在这里必须同形）。
 const mockAuditLog = jest.fn(async (_entry: unknown): Promise<void> => undefined);
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: (...args: unknown[]) => mockAuditLog(...args) },
 }));
 
@@ -56,9 +56,9 @@ jest.mock("../models/bilibiliAccountBindingModel", () => ({
   },
 }));
 
-const reportService = require("../services/bilibiliCookieReportService") as typeof import("../services/bilibiliCookieReportService");
-const accountService = require("../services/bilibiliAccountService") as typeof import("../services/bilibiliAccountService");
-const syncService = require("../services/bilibiliSyncService") as typeof import("../services/bilibiliSyncService");
+const reportService = require("../services/bilibili/bilibiliCookieReportService") as typeof import("../services/bilibili/bilibiliCookieReportService");
+const accountService = require("../services/bilibili/bilibiliAccountService") as typeof import("../services/bilibili/bilibiliAccountService");
+const syncService = require("../services/bilibili/bilibiliSyncService") as typeof import("../services/bilibili/bilibiliSyncService");
 const controller = require("../controllers/bilibili/bilibiliCookieReportController") as typeof import("../controllers/bilibili/bilibiliCookieReportController");
 
 const DEVICE_ID = "Zm9vYmFyYmF6cXV1eGNvcmcd";

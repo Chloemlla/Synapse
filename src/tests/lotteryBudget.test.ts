@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { awardedValueOf, evaluateBudget, findPlaceholderPrize } from "../services/lottery/budget";
-import type { LotteryRound } from "../services/lotteryService";
+import type { LotteryRound } from "../services/lottery/lotteryService";
 
 function round(overrides: Partial<LotteryRound> = {}): LotteryRound {
   return {

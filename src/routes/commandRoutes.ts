@@ -3,7 +3,7 @@ import { isSuperAdmin } from "../middleware/auth";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { commandLimiter } from "../middleware/routeLimiters";
-import { commandService } from "../services/commandService";
+import { commandService } from "../services/commandStorage/commandService";
 import {
   SECURITY_SESSION_BINDING_CHANGED_CODE,
   SECURITY_SESSION_REQUIRED_CODE,

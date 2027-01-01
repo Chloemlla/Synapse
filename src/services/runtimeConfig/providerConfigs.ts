@@ -11,8 +11,8 @@ import {
   normalizeStoredExtensionConfig,
   parseExtensionConfigPatch,
   readLegacyExtensionConfig,
-} from "../bilibiliExtensionBundle";
-import { mongoose } from "../mongoService";
+} from "../bilibili/bilibiliExtensionBundle";
+import { mongoose } from "../infra/mongoService";
 import {
   deleteLoadedKey,
   getCache,

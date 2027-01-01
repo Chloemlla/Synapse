@@ -1,4 +1,4 @@
-import { redisService } from "../redisService";
+import { redisService } from "../infra/redisService";
 
 /**
  * 三层库存防线的第 1、2 层：

@@ -7,8 +7,8 @@
  * 2. **范围收窄**：只答与这张知识卡相关的问题，超出范围让用户去 LibreChat 继续问；
  * 3. **fail-closed**：上游不可用时返回可读的不可用说明，绝不编一段讲解冒充成功。
  */
-import { ContentFilterService } from "../../services/contentFilterService";
-import { libreChatService } from "../../services/libreChatService";
+import { ContentFilterService } from "../../services/risk/contentFilterService";
+import { libreChatService } from "../../services/librechat/libreChatService";
 import { sanitizeAssistantText } from "../../services/librechat/sanitize";
 import type { WireChatMessage } from "../../services/librechat/wire";
 import type { KnowledgeCard } from "../bank/types";

@@ -8,7 +8,7 @@ import {
 } from "../../config/runtimeConfigDefaults";
 import { RuntimeConfigModel } from "../../models/runtimeConfigModel";
 import logger from "../../utils/logger";
-import { assessStoredVerificationKey, PROXYCHECK_HMAC_KEY_LENGTH } from "../proxycheckSignature";
+import { assessStoredVerificationKey, PROXYCHECK_HMAC_KEY_LENGTH } from "../proxycheck/proxycheckSignature";
 import {
   deleteLoadedKey,
   getCache,

@@ -3,16 +3,16 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import ecoEnchants from "../routes/ecoEnchantsRoutes";
 import { config } from "../config/config";
-import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/authSessionService";
+import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/auth/authSessionService";
 
 jest.mock("../controllers/integrations/ecoEnchantsController", () => ({ EcoEnchantsController: new Proxy({}, {
   get: () => (_req: any, res: any) => res.json({ success: true }),
 }) }));
-jest.mock("../services/ecoEnchantsService", () => ({ ECO_ENCHANTS_PRODUCT_ID: "eco", verifyEcoEnchantsDownloadToken: jest.fn() }));
+jest.mock("../services/ecoEnchants/ecoEnchantsService", () => ({ ECO_ENCHANTS_PRODUCT_ID: "eco", verifyEcoEnchantsDownloadToken: jest.fn() }));
 jest.mock("../middleware/routeLimiters", () => ({ createLimiter: () => (_req: any, _res: any, next: () => void) => next() }));
 jest.mock("../middleware/auth", () => ({ isSuperAdmin: () => false }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: { getUserById: jest.fn(async () => ({ id: "eco-user", role: "user" })) } }));
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   assertActiveAuthSession: jest.fn(), hashAuthCredential: jest.fn(() => "credential-hash"), touchAuthSession: jest.fn(),
 }));
 

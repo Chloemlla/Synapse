@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 
 function sanitizeString(str: any): string {
   if (typeof str !== "string") return "";

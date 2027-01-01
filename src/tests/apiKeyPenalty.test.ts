@@ -16,7 +16,7 @@ const mockConsume = jest.fn(async (_keyId: string, limit: number) => ({
 }));
 const mockSetApiKeyPenalty = jest.fn(async () => ({ modified: 1, matched: 1 }));
 
-jest.mock("../services/apiKeyService", () => ({
+jest.mock("../services/apiKey/apiKeyService", () => ({
   // 这两个常量被 oauthService 在模块级读取（`API_KEY_PERMISSION_DEFINITIONS.filter(...)`）；
   // 替身漏掉它们 ⇒ apiKeyAuth → oauthTokenAuth → oauthService 在 import 阶段就抛
   // "Cannot read properties of undefined (reading 'filter')"，整个套件跑不起来。
@@ -29,18 +29,18 @@ jest.mock("../services/apiKeyService", () => ({
   setApiKeyPenalty: (...args: unknown[]) => mockSetApiKeyPenalty(...(args as [])),
 }));
 
-jest.mock("../services/apiKeyRateLimitService", () => ({
+jest.mock("../services/apiKey/apiKeyRateLimitService", () => ({
   apiKeyRateLimiter: { consume: (...args: unknown[]) => mockConsume(...(args as [string, number])) },
   SharedRateLimitUnavailableError: class SharedRateLimitUnavailableError extends Error {},
 }));
 
-jest.mock("../services/apiKeyBillingService", () => ({
+jest.mock("../services/apiKey/apiKeyBillingService", () => ({
   preauthorizeApiKeyBilling: jest.fn(async () => ({})),
   attachApiKeyBillingFinalizer: jest.fn(),
 }));
 
 // RC-18：调用样本记录/判定是异步旁路，这里只替掉，避免把统计管道拉进本套件。
-jest.mock("../services/apiUsageWindowService", () => ({
+jest.mock("../services/apiKey/apiUsageWindowService", () => ({
   recordApiUsageSample: jest.fn(async () => []),
   persistApiUsageFlags: jest.fn(async () => undefined),
 }));

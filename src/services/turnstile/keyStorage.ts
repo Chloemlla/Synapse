@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import logger from "../../utils/logger";
-import { isConnected, mongoose } from "../mongoService";
+import { isConnected, mongoose } from "../infra/mongoService";
 
 function keyId(key: string) {
   return new mongoose.Types.ObjectId(createHash("sha256").update(`captcha-key:${key}`).digest("hex").slice(0, 24));

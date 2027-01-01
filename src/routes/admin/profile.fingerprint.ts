@@ -1,7 +1,7 @@
 import type { Router } from "express";
 import { authMiddlewareV2 as authMiddleware } from "../../middleware/auth";
-import { getUserById, updateUser } from "../../services/userService";
-import { wsService } from "../../services/wsService";
+import { getUserById, updateUser } from "../../services/account/userService";
+import { wsService } from "../../services/ws/wsService";
 import { getClientIP } from "../../utils/ipUtils";
 
 export function registerProfileFingerprintRoutes(router: Router): void {

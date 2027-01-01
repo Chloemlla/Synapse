@@ -6,7 +6,7 @@ import request from "supertest";
 import app from "../app";
 import { config } from "../config/config";
 import { UserStorage } from "../utils/userStorage";
-import { createProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { createProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 
 jest.mock("../utils/userStorage", () => ({
   UserStorage: {
@@ -14,10 +14,10 @@ jest.mock("../utils/userStorage", () => ({
   },
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   // 补上没被 stub 的纯函数 hashAuthCredential（authenticateToken 会调）：
   // 替身缺它 → 抛错 → 401「认证失败」，整组路由用例全挂。
-  ...jest.requireActual("../services/authSessionService"),
+  ...jest.requireActual("../services/auth/authSessionService"),
   assertActiveAuthSession: jest.fn().mockResolvedValue({ userAgent: "test-agent" }),
   touchAuthSession: jest.fn().mockResolvedValue(undefined),
 }));

@@ -13,21 +13,21 @@ const mockSharedStore = {
   withLock: jest.fn(async (_key: string, _ttl: number, operation: () => Promise<unknown>) => operation()),
   clearMemory: jest.fn(),
 };
-jest.mock("../services/sharedStateStore", () => ({ sharedStateStore: mockSharedStore }));
-jest.mock("../services/mongoService", () => ({ mongoose: { connection: { collection: () => ({ countDocuments: async () => 0 }) } } }));
+jest.mock("../services/infra/sharedStateStore", () => ({ sharedStateStore: mockSharedStore }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: { connection: { collection: () => ({ countDocuments: async () => 0 }) } } }));
 jest.mock("../models/accountIdentityModel", () => ({ AccountIdentityModel: {} }));
 jest.mock("../models/oauthModel", () => ({ OAuthAuthorizationCodeModel: {}, OAuthClientModel: {}, OAuthGrantModel: {}, OAuthTokenModel: {} }));
 jest.mock("../models/recommendationHistoryModel", () => ({ __esModule: true, default: { findOne: () => ({ lean: async () => null }) } }));
 jest.mock("../models/userPreferencesModel", () => ({ __esModule: true, default: { exists: async () => false } }));
 jest.mock("../models/workspaceModel", () => ({ __esModule: true, default: { countDocuments: async () => 0 } }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: { getUserById: async (id: string) => ({ id, username: id, email: "same@example.com", role: "user" }) } }));
-jest.mock("../services/auditLogService", () => ({ AuditLogService: { log: jest.fn() } }));
+jest.mock("../services/audit/auditLogService", () => ({ AuditLogService: { log: jest.fn() } }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { warn: jest.fn(), error: jest.fn() } }));
 
-type MergeService = typeof import("../services/accountMergeService");
+type MergeService = typeof import("../services/account/accountMergeService");
 function loadInstance(): MergeService {
   let instance!: MergeService;
-  jest.isolateModules(() => { instance = require("../services/accountMergeService"); });
+  jest.isolateModules(() => { instance = require("../services/account/accountMergeService"); });
   return instance;
 }
 

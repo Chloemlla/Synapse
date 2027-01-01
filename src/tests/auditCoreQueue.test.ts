@@ -2,13 +2,13 @@ import { TtsQueue } from '../tts/tts.queue';
 import { ttsStorage } from '../tts/tts.storage';
 import logger from '../utils/logger';
 
-jest.mock('../services/wsService', () => ({ wsService: {} }));
+jest.mock('../services/ws/wsService', () => ({ wsService: {} }));
 jest.mock('../utils/logger', () => ({ __esModule: true, default: { error: jest.fn() } }));
 jest.mock('../tts/tts.history', () => ({ generationHistoryStore: {}, redactTtsTextForStorage: (text: string) => text }));
 jest.mock('../tts/tts.quota', () => ({ quotaLedger: {}, startExpiredReservationSweeper: jest.fn() }));
 jest.mock('../tts/tts.service', () => ({ TtsService: class {} }));
 jest.mock('../tts/tts.storage', () => ({ ttsStorage: { createJob: jest.fn(), recoverStaleJobs: jest.fn(), claimNextQueuedJob: jest.fn() } }));
-jest.mock('../services/adminAlertService', () => ({ sendAdminAlert: jest.fn() }));
+jest.mock('../services/admin/adminAlertService', () => ({ sendAdminAlert: jest.fn() }));
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;

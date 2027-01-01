@@ -2,14 +2,14 @@ import type { Request, Response } from "express";
 import { isAdminRole } from "../../middleware/auth";
 import { TicketAttachmentModel } from "../../models/ticketAttachmentModel";
 import { TicketModel } from "../../models/ticketModel";
-import { ModerationService } from "../../services/moderationService";
-import { mongoose } from "../../services/mongoService";
-import { SUPPORT_EMAIL, sendViolationPunishmentEmail } from "../../services/ticketNotificationService";
+import { ModerationService } from "../../services/risk/moderationService";
+import { mongoose } from "../../services/infra/mongoService";
+import { SUPPORT_EMAIL, sendViolationPunishmentEmail } from "../../services/ticket/ticketNotificationService";
 import {
   canUserUploadAttachmentFiles,
   describeAttachmentUploadPolicy,
-} from "../../services/ticketWorkflowService";
-import { wsService } from "../../services/wsService";
+} from "../../services/ticket/ticketWorkflowService";
+import { wsService } from "../../services/ws/wsService";
 import { firstString } from "../../utils/httpParam";
 import logger from "../../utils/logger";
 import {

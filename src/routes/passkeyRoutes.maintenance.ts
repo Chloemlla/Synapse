@@ -2,7 +2,7 @@ import type { RequestHandler, Router } from "express";
 import { isAdminRole, isSuperAdmin } from "../middleware/auth";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateToken } from "../middleware/authenticateToken";
-import { PasskeyDataRepairService } from "../services/passkeyDataRepairService";
+import { PasskeyDataRepairService } from "../services/auth/passkeyDataRepairService";
 import logger from "../utils/logger";
 import { PasskeyCredentialIdFixer } from "../utils/passkeyCredentialIdFixer";
 import { UserStorage } from "../utils/userStorage";

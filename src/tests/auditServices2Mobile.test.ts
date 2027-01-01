@@ -6,16 +6,16 @@ const mockIssueLoginToken = jest.fn(async (..._args: unknown[]) => "login-token"
 
 jest.mock("../config/config", () => ({ config: {} }));
 jest.mock("../models/mobileClientTokenModel", () => ({ MobileClientTokenModel: {} }));
-jest.mock("../services/authSessionService", () => ({ issueTrackedLoginToken: (...args: unknown[]) => mockIssueLoginToken(...args) }));
+jest.mock("../services/auth/authSessionService", () => ({ issueTrackedLoginToken: (...args: unknown[]) => mockIssueLoginToken(...args) }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: {
   getUserById: async () => mockUser, updateUser: async () => mockUser,
 } }));
 jest.mock("../utils/ipUtils", () => ({ getClientIP: jest.fn() }));
-jest.mock("../services/mobileIntegrityService", () => ({}));
-jest.mock("../services/mobileTokenRiskService", () => ({}));
-jest.mock("../services/mobileTokenLineageAlertService", () => ({}));
+jest.mock("../services/auth/mobileIntegrityService", () => ({}));
+jest.mock("../services/auth/mobileTokenRiskService", () => ({}));
+jest.mock("../services/auth/mobileTokenLineageAlertService", () => ({}));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
-jest.mock("../services/sharedStateStore", () => ({ sharedStateStore: {
+jest.mock("../services/infra/sharedStateStore", () => ({ sharedStateStore: {
   get: async (key: string) => {
     const row = mockSharedEntries.get(key);
     return row && row.expiresAt > Date.now() ? structuredClone(row.value) : null;
@@ -32,10 +32,10 @@ jest.mock("../services/sharedStateStore", () => ({ sharedStateStore: {
 } }));
 
 it("allows another instance to approve and poll, and issues only one credential under concurrent polls", async () => {
-  let browser!: typeof import("../services/mobileLoginService");
-  let phone!: typeof import("../services/mobileLoginService");
-  jest.isolateModules(() => { browser = require("../services/mobileLoginService"); });
-  jest.isolateModules(() => { phone = require("../services/mobileLoginService"); });
+  let browser!: typeof import("../services/auth/mobileLoginService");
+  let phone!: typeof import("../services/auth/mobileLoginService");
+  jest.isolateModules(() => { browser = require("../services/auth/mobileLoginService"); });
+  jest.isolateModules(() => { phone = require("../services/auth/mobileLoginService"); });
   const challenge = await browser.createMobileLoginChallenge({ apiBaseUrl: "https://example.com" });
   const scanToken = new URL(challenge.qrPayload).searchParams.get("scanToken")!;
   const approval = await phone.approveMobileLoginChallenge({ sessionId: challenge.sessionId, scanToken, user: mockUser as any });

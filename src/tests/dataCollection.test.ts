@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { dataCollectionService } from "../services/dataCollectionService";
+import { dataCollectionService } from "../services/dataCollection/dataCollectionService";
 
 describe("Data Collection Service", () => {
   const testDataDir = path.join(process.cwd(), "test-data");

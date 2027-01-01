@@ -1,7 +1,7 @@
 import type { Document } from "mongoose";
 // 与 accountIpSignalModel 同口径：模型必须绑定到 mongoService 的连接实例，
 // 集成测试用 jest.mock 替换该实例时模型才会挂在同一个连接上。
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import type { FingerprintComponentHashes } from "../utils/fingerprintComponents";
 
 /**

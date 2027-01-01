@@ -19,7 +19,7 @@ import {
   DEFAULT_POW_DIFFICULTY,
   MAX_POW_DIFFICULTY,
   MIN_POW_DIFFICULTY,
-} from "../services/stepUpService";
+} from "../services/auth/stepUpService";
 import { stableStringify } from "../utils/routeKey";
 import {
   isInteractiveUnsupported,

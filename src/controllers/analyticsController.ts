@@ -6,7 +6,7 @@
  */
 
 import type { Request, Response } from "express";
-import { usageAnalyticsService } from "../services/usageAnalyticsService";
+import { usageAnalyticsService } from "../services/telemetry/usageAnalyticsService";
 import logger from "../utils/logger";
 
 export class AnalyticsController {

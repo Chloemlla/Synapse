@@ -7,7 +7,7 @@ jest.mock("../middleware/optionalAuthenticateToken", () => ({
   optionalAuthenticateToken: jest.fn(async () => undefined),
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   assertActiveAuthSession: jest.fn(async () => undefined),
 }));
 

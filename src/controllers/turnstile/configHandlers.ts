@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { isAdminRole } from "../../middleware/auth";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import { isCaptchaScenario } from "../../services/turnstile/allocation";
 import { readCaptchaChallenge } from "../../services/turnstile/challenge";
 import { CAPTCHA_PROVIDER_IDS, type CaptchaProviderId, type CaptchaScenario } from "../../services/turnstile/types";

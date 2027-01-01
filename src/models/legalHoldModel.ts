@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /**
  * 法律保留（`legal_holds`，RC-22 / 裁决三）。

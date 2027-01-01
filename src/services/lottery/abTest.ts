@@ -1,4 +1,4 @@
-import type { LotteryRound } from "../lotteryService";
+import type { LotteryRound } from "./lotteryService";
 
 /**
  * 多版本灰度 / AB 测试（PRD §3.6）。

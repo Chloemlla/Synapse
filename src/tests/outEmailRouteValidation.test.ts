@@ -9,10 +9,10 @@ jest.mock("../middleware/auth", () => {
   const pass = (_q: unknown, _s: unknown, next: () => void) => next();
   return { authMiddlewareV2: pass, adminAuthMiddleware: pass, authenticateSuperAdmin: pass };
 });
-jest.mock("../services/emailService", () => ({
+jest.mock("../services/email/emailService", () => ({
   getOutEmailServiceStatus: () => ({ available: true }), resolveOutEmailDomain: () => "example.com",
 }));
-jest.mock("../services/outEmailService", () => ({
+jest.mock("../services/email/outEmailService", () => ({
   sendOutEmail: (...args: unknown[]) => mockSendOutEmail(...args),
   sendOutEmailBatch: (...args: unknown[]) => mockSendOutEmailBatch(...args),
 }));

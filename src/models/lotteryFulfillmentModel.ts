@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /**
  * 抽奖履约记录（PRD §3.5）。

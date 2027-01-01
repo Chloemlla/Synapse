@@ -4,7 +4,7 @@ import {
   hashAuthCredential,
   listAuthDevices,
   revokeAuthDevice,
-} from "../services/authSessionService";
+} from "../services/auth/authSessionService";
 import { AuthSessionModel } from "../models/authSessionModel";
 import { OAuthTokenModel } from "../models/oauthModel";
 
@@ -19,7 +19,7 @@ jest.mock("../models/oauthModel", () => ({
   OAuthTokenModel: { updateMany: jest.fn() },
 }));
 
-jest.mock("../services/mobileLoginService", () => ({
+jest.mock("../services/auth/mobileLoginService", () => ({
   revokeClientLoginTokensByHashes: jest.fn(),
 }));
 

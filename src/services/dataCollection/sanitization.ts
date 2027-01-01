@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import logger from "../../utils/logger";
-import { type DeviceFingerprint, type RiskEvaluationEngine } from "../riskEvaluationEngine";
+import { type DeviceFingerprint, type RiskEvaluationEngine } from "../risk/riskEvaluationEngine";
 import {
   MAX_ARRAY_LENGTH,
   MAX_DEPTH,

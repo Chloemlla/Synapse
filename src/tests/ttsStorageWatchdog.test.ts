@@ -8,7 +8,7 @@ const mockModel = {
   updateMany: jest.fn(),
 };
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     Schema: class {
       index() {

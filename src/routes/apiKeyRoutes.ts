@@ -15,10 +15,10 @@ import {
   revokeKey,
   toApiKeyView,
   updateKey,
-} from "../services/apiKeyService";
-import { adjustApiKeyBalance, listApiKeyBillingEvents } from "../services/apiKeyBillingService";
+} from "../services/apiKey/apiKeyService";
+import { adjustApiKeyBalance, listApiKeyBillingEvents } from "../services/apiKey/apiKeyBillingService";
 import { createLimiter } from "../middleware/routeLimiters";
-import { sendEmail } from "../services/emailSender";
+import { sendEmail } from "../services/email/emailSender";
 import { generateApiKeyCreatedEmailHtml } from "../templates/emailTemplates";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";

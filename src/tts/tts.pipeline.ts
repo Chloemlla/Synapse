@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 import { EDGE_SUPPORTED_FORMATS, FISH_AUDIO_SUPPORTED_FORMATS } from "../config/ttsProviderConfig";
-import { ContentFilterService, type ContentFilterResult } from "../services/contentFilterService";
-import { AuditLogService } from "../services/auditLogService";
+import { ContentFilterService, type ContentFilterResult } from "../services/risk/contentFilterService";
+import { AuditLogService } from "../services/audit/auditLogService";
 import {
   CURRENT_POLICY_VERSION,
   hasValidPolicyConsent,
   shouldRequireTtsPolicyConsent,
-} from "../services/policyConsentService";
-import { TurnstileService } from "../services/turnstileService";
+} from "../services/policy/policyConsentService";
+import { TurnstileService } from "../services/turnstile/turnstileService";
 import { readCaptchaChallenge } from "../services/turnstile/challenge";
 import type { User } from "../utils/userStorage";
 import { TtsRequestError } from "./tts.errors";

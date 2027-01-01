@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /**
  * 与 src/services/ipRiskService 的 IpRiskDecision 同形。这里逐字重声明而不 import 那边的类型：

@@ -26,11 +26,11 @@ import {
 import { CURRENT_POLICY_VERSION, POLICY_AGREEMENT_KEYS, type PolicyAgreementKey } from "../config/policyMeta";
 import { POLICY_CONSENT_REQUIRED_CODE, requireFeatureConsent } from "../middleware/featureConsent";
 import { PolicyConsent } from "../models/policyConsentModel";
-import { resolveFeatureConsentViews } from "../services/policyConsentService";
+import { resolveFeatureConsentViews } from "../services/policy/policyConsentService";
 
-jest.mock("../services/policyConsentService", () => ({
+jest.mock("../services/policy/policyConsentService", () => ({
   // 展开真实导出再只替换需要 stub 的成员（与 adminScope.test.ts 同一取舍）。
-  ...jest.requireActual("../services/policyConsentService"),
+  ...jest.requireActual("../services/policy/policyConsentService"),
   resolveFeatureConsentViews: jest.fn(),
 }));
 
@@ -42,7 +42,7 @@ jest.mock("../models/policyConsentModel", () => ({
 }));
 
 // 真实实现：只被模型层替身挡在库外，判定逻辑本身是真跑。
-const realService = jest.requireActual<typeof import("../services/policyConsentService")>(
+const realService = jest.requireActual<typeof import("../services/policy/policyConsentService")>(
   "../services/policyConsentService",
 );
 

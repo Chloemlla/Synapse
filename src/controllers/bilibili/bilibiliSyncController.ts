@@ -9,7 +9,7 @@ import {
   unbindBilibiliUid,
   updateBilibiliSettings,
   upsertBilibiliSearchRecords,
-} from "../../services/bilibiliSyncService";
+} from "../../services/bilibili/bilibiliSyncService";
 import logger from "../../utils/logger";
 
 function getUserId(req: Request): string {

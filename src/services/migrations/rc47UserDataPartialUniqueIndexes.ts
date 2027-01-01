@@ -1,7 +1,7 @@
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
-import { normalizeEmailCanonical } from "../blockedIdentityService";
-import type { MigrationPlan, SchemaMigration } from "../migrationRunner";
+import { mongoose } from "../infra/mongoService";
+import { normalizeEmailCanonical } from "../account/blockedIdentityService";
+import type { MigrationPlan, SchemaMigration } from "./migrationRunner";
 import { ACTIVE_USER_PARTIAL_FILTER, USER_DELETED_FIELD } from "../../utils/softDeleteState";
 
 export { ACTIVE_USER_PARTIAL_FILTER } from "../../utils/softDeleteState";

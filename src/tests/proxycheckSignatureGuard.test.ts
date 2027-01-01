@@ -1,4 +1,4 @@
-import { assessStoredVerificationKey, isValidHmacKeyShape } from "../services/proxycheckSignature";
+import { assessStoredVerificationKey, isValidHmacKeyShape } from "../services/proxycheck/proxycheckSignature";
 
 /**
  * 回归：存量 PROXYCHECK 文档里的 payloadVerificationKey 被填成本服务的 hmacSecret 时，

@@ -5,8 +5,8 @@ import {
   type IEcoEnchantsActivation,
   type IEcoEnchantsLicense,
 } from "../../models/ecoEnchantsModel";
-import { createEcoEnchantsOpsActivationSession } from "../ecoEnchantsOpsTokens";
-import { TransactionService } from "../transactionService";
+import { createEcoEnchantsOpsActivationSession } from "./ecoEnchantsOpsTokens";
+import { TransactionService } from "../store/transactionService";
 import { uuidv4 } from "../../utils/uuid";
 import {
   cleanString,

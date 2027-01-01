@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { suppressFromDeliveryEvent } from "../../services/emailSuppressionService";
-import { getResendSecret, verifyResendPayload, WebhookEventService } from "../../services/webhookEventService";
+import { suppressFromDeliveryEvent } from "../../services/email/emailSuppressionService";
+import { getResendSecret, verifyResendPayload, WebhookEventService } from "../../services/integrations/webhookEventService";
 import logger from "../../utils/logger";
 
 /** 从 Resend 事件里提取收件人（`to` 可能是数组或单值）。 */

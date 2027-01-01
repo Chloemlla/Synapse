@@ -6,7 +6,7 @@ import {
   resolveBannedUntil,
   type QuotaLadderState,
   type QuotaLadderStore,
-} from "../services/quotaLadderService";
+} from "../services/apiKey/quotaLadderService";
 
 jest.mock("../utils/logger", () => ({
   __esModule: true,

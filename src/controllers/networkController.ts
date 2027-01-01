@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { NetworkService } from "../services/networkService";
+import { NetworkService } from "../services/infra/networkService";
 import { getClientIP } from "../utils/ipUtils";
 import { validatePublicHost, validatePublicUrl } from "../utils/ssrfGuard";
 import logger from "../utils/logger";

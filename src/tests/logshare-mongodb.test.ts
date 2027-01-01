@@ -1,11 +1,11 @@
 // logshare-mongodb.test.ts
 import request from "supertest";
 import app from "../app";
-import { connectMongo, mongoose } from "../services/mongoService";
+import { connectMongo, mongoose } from "../services/infra/mongoService";
 import { decryptLogSharePayload, type EncryptedLogSharePayload } from "./helpers/logShareCrypto";
 import { UserStorage } from "../utils/userStorage";
 import { AuthSessionModel } from "../models/authSessionModel";
-import { issueTrackedLoginToken } from "../services/authSessionService";
+import { issueTrackedLoginToken } from "../services/auth/authSessionService";
 
 describe("logshare MongoDB 文本上传与查询", () => {
   const adminPassword = process.env.TEST_ADMIN_PASSWORD || "admin123";

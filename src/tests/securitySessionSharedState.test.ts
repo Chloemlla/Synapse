@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     connection: { readyState: 0 },
     Schema: class MockSchema {
@@ -22,9 +22,9 @@ import {
   resetSecuritySessionCacheForTests,
   validateEmailChangeChallenge,
   validateProfileVerificationSession,
-} from "../services/profileUpdateVerificationService";
+} from "../services/auth/profileUpdateVerificationService";
 import { config } from "../config/config";
-import { sharedStateStore } from "../services/sharedStateStore";
+import { sharedStateStore } from "../services/infra/sharedStateStore";
 
 const USER_ID = "u-shared-session";
 const REVOCATION_KEY = `security-session:revoked:${USER_ID}`;

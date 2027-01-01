@@ -26,7 +26,7 @@ const {
   getBilibiliSearchChanges,
   updateBilibiliSettings,
   upsertBilibiliSearchRecords,
-} = require("../services/bilibiliSyncService") as typeof import("../services/bilibiliSyncService");
+} = require("../services/bilibili/bilibiliSyncService") as typeof import("../services/bilibili/bilibiliSyncService");
 
 function queryResult<T>(value: T) {
   return {

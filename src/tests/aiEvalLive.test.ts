@@ -78,7 +78,7 @@ live("notify-fields 真模型评测", () => {
 
   beforeAll(async () => {
     // 动态 import:主 CI 里这个文件只会被 skip,不该把整个聊天服务(连带 mongoose)加载一遍。
-    const { libreChatService } = await import("../services/libreChatService");
+    const { libreChatService } = await import("../services/librechat/libreChatService");
     const providers = await libreChatService.listProviderCandidates();
     if (!providers.length) {
       throw new Error(

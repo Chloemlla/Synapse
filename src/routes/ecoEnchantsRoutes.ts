@@ -9,11 +9,11 @@ import { createLimiter } from "../middleware/routeLimiters";
 import {
   ECO_ENCHANTS_PRODUCT_ID,
   verifyEcoEnchantsDownloadToken,
-} from "../services/ecoEnchantsService";
+} from "../services/ecoEnchants/ecoEnchantsService";
 import { firstString } from "../utils/httpParam";
 import { getTokenFromRequest } from "../utils/authCookie";
 import { UserStorage } from "../utils/userStorage";
-import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/authSessionService";
+import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/auth/authSessionService";
 
 const router = Router();
 

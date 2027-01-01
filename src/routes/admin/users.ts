@@ -2,8 +2,8 @@ import express from "express";
 import { adminController } from "../../controllers/adminController";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
-import { getUserById, updateUser } from "../../services/userService";
-import { wsService } from "../../services/wsService";
+import { getUserById, updateUser } from "../../services/account/userService";
+import { wsService } from "../../services/ws/wsService";
 import { firstString } from "../../utils/httpParam";
 
 const router = express.Router();

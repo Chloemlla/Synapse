@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { clientTelemetryLimiter } from "../middleware/routeLimiters";
-import { recordClientTelemetryEvents } from "../services/clientTelemetryService";
+import { recordClientTelemetryEvents } from "../services/telemetry/clientTelemetryService";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";
 

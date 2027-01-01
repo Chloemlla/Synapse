@@ -2,7 +2,7 @@
  * NexAI 云同步数据模型
  * 每个用户一个文档，聚合所有同步数据
  */
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 // ── 子文档 Schema ──
 

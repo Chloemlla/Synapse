@@ -35,13 +35,13 @@ jest.mock("../services/lotteryStorage", () => ({
   updateUserRecord: (...a: unknown[]) => mockUpdateUserRecord(...a),
 }));
 
-jest.mock("../services/sharedStateStore", () => ({
+jest.mock("../services/infra/sharedStateStore", () => ({
   sharedStateStore: {
     withLock: (_key: string, _ttl: number, fn: () => unknown) => fn(),
   },
 }));
 
-jest.mock("../services/adminAlertService", () => ({
+jest.mock("../services/admin/adminAlertService", () => ({
   sendAdminAlert: (...a: unknown[]) => mockSendAdminAlert(...a),
 }));
 
@@ -50,8 +50,8 @@ jest.mock("../utils/logger", () => ({
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-import { lotteryFulfillmentService } from "../services/lotteryFulfillmentService";
-import type { LotteryPrize } from "../services/lotteryService";
+import { lotteryFulfillmentService } from "../services/lottery/lotteryFulfillmentService";
+import type { LotteryPrize } from "../services/lottery/lotteryService";
 
 function prize(overrides: Partial<LotteryPrize> & { id: string }): LotteryPrize {
   return {

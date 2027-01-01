@@ -26,7 +26,7 @@ import {
 } from "./routeModules";
 import { matchesSecurityBypassRule, securityBypassPolicy } from "../security/securityPolicy";
 import type { SecurityComponent } from "../security/securityPolicy";
-import { AUDIT_LOG_ADAPTATION_STATUS, AUDIT_LOG_SOURCE, isBackendApiPath } from "../services/auditLogMetadata";
+import { AUDIT_LOG_ADAPTATION_STATUS, AUDIT_LOG_SOURCE, isBackendApiPath } from "../services/audit/auditLogMetadata";
 import logger from "../utils/logger";
 
 /** authPolicy.handlers 允许出现的名字：按名登记的 + 已知函数引用的规范名，两个来源合并。 */

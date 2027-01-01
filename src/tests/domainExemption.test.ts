@@ -1,4 +1,4 @@
-import { domainExemptionService } from "../services/domainExemptionService";
+import { domainExemptionService } from "../services/risk/domainExemptionService";
 
 describe("DomainExemptionService", () => {
   describe("checkDomainExemption", () => {

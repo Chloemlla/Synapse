@@ -1,6 +1,6 @@
 import logger from "../../utils/logger";
 import type { Request, Response } from "express";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import { isValidIpOrCidr, requireSuperAdmin, validateBanDuration } from "./_helpers";
 
 export async function banIp(req: Request, res: Response) {

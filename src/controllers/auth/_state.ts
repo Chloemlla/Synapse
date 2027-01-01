@@ -1,5 +1,5 @@
 import { readCaptchaChallenge } from "../../services/turnstile/challenge";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import logger from "../../utils/logger";
 
 // 登录失败尝试次数限制

@@ -49,8 +49,8 @@ const mockSessionDoc = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-jest.mock("../../services/authSessionService", () => {
-  const actual = jest.requireActual("../../services/authSessionService");
+jest.mock("../../services/auth/authSessionService", () => {
+  const actual = jest.requireActual("../../services/auth/authSessionService");
   const { signLoginToken } = jest.requireActual("../../utils/authToken");
   return {
     ...actual,

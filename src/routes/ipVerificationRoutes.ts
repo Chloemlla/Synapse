@@ -1,6 +1,6 @@
 import express from "express";
-import IpVerificationService from "../services/ipVerificationService";
-import { recordServerTelemetryEvent } from "../services/clientTelemetryService";
+import IpVerificationService from "../services/ip/ipVerificationService";
+import { recordServerTelemetryEvent } from "../services/telemetry/clientTelemetryService";
 import { config } from "../config/config";
 import { createLimiter } from "../middleware/routeLimiters";
 import { getClientIP } from "../utils/ipUtils";

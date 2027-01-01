@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import rateLimit, { type RateLimitRequestHandler } from "express-rate-limit";
-import { createSharedRateLimitStore } from "../services/sharedRateLimitStore";
+import { createSharedRateLimitStore } from "../services/apiKey/sharedRateLimitStore";
 import logger from "../utils/logger";
 import { isTrustedCdictClient } from "./nexaiRequestSignature";
 

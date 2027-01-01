@@ -1,13 +1,13 @@
 const mockUsageUser = { id: "u-1", role: "user", dailyUsage: 4, lastUsageDate: "2026-10-07T15:59:59Z" };
-jest.mock("../services/mongoService", () => ({ mongoose: jest.requireActual("mongoose") }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: jest.requireActual("mongoose") }));
 jest.mock("../utils/passwordSecurity", () => ({}));
 jest.mock("../utils/userStorageProvider", () => ({ getUserStorageProvider: () => ({ getUserById: async () => mockUsageUser }) }));
-jest.mock("../services/emailSender", () => ({}));
+jest.mock("../services/email/emailSender", () => ({}));
 jest.mock("../templates/emailTemplates", () => ({}));
 jest.mock("../utils/userValidationService", () => ({ userValidationService: {} }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
-import { getUserUsageDay } from "../services/userService";
+import { getUserUsageDay } from "../services/account/userService";
 import { userRepository } from "../utils/userRepository";
 
 afterEach(() => jest.useRealTimers());

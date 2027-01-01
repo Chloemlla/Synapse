@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import { VerificationTokenType, verificationTokenStorage } from "../../models/verificationTokenModel";
-import { revokeAllAuthSessions } from "../../services/authSessionService";
-import { sendEmail } from "../../services/emailSender";
-import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail, type AuthEmailReservation } from "../../services/authEmailCooldownService";
-import * as VerificationService from "../../services/verificationService";
+import { revokeAllAuthSessions } from "../../services/auth/authSessionService";
+import { sendEmail } from "../../services/email/emailSender";
+import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail, type AuthEmailReservation } from "../../services/auth/authEmailCooldownService";
+import * as VerificationService from "../../services/auth/verificationService";
 import {
   generatePasswordChangedEmailHtml,
   generatePasswordResetLinkEmailHtml,

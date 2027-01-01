@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../app";
 import { config } from "../config/config";
-import { createProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { createProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 import { UserStorage } from "../utils/userStorage";
 
 describe("TOTP认证修复测试", () => {

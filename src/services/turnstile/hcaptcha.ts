@@ -1,6 +1,6 @@
 import axios from "axios";
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import { HCAPTCHA_VERIFY_URL } from "./constants";
 import { getHCaptchaKey, HCaptchaSettingModel } from "./models";
 import { consumeConfiguredCaptchaQuota } from "./quota";

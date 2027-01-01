@@ -6,7 +6,7 @@ import {
   AccountSuspendedError,
   buildAccountSuspendedBody,
   isAccountSuspendedFailure,
-} from "../services/providerAuthErrors";
+} from "../services/auth/providerAuthErrors";
 
 /**
  * 封停账户的拒绝契约：第三方登录/绑定流程必须能识别封停、并产出与

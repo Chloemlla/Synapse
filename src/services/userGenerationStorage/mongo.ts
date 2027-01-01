@@ -1,4 +1,4 @@
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import { type GenerationRecord, isAdminUser as sharedIsAdminUser } from "./types";
 
 const generationSchema = new mongoose.Schema(

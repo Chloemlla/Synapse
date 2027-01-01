@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { profilingService } from "../services/profilingService";
+import { profilingService } from "../services/telemetry/profilingService";
 
 const shouldSkipRequestProfiling = (req: Request): boolean => {
   if (!profilingService.isEnabled()) {

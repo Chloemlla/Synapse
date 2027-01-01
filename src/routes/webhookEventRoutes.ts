@@ -3,7 +3,7 @@ import { requireAdminScope } from "../middleware/adminScope";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { auditLog } from "../middleware/auditLog";
 import { createLimiter } from "../middleware/routeLimiters";
-import { WebhookEventService } from "../services/webhookEventService";
+import { WebhookEventService } from "../services/integrations/webhookEventService";
 import { firstString, firstStringOr } from "../utils/httpParam";
 import logger from "../utils/logger";
 

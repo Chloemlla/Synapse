@@ -1,5 +1,5 @@
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import { DataCollectionModel, type FilterQuery } from "./typesAndConstants";
 
 export interface AdminQueryDeps {

@@ -3,29 +3,29 @@ import { IPFSController } from "../controllers/media/ipfsController";
 import { NexaiSyncV2Controller } from "../controllers/nexai/nexaiSyncV2Controller";
 import { GitHubBillingController } from "../controllers/integrations/githubBillingController";
 import { MobileLoginController } from "../controllers/auth/mobileLoginController";
-import { NetworkService } from "../services/networkService";
-import { IPFSService } from "../services/ipfsService";
-import { NexaiEncryptedSyncService } from "../services/nexaiEncryptedSyncService";
-import { GitHubBillingService } from "../services/githubBillingService";
-import { issueClientLoginToken, MobileTokenError } from "../services/mobileLoginService";
+import { NetworkService } from "../services/infra/networkService";
+import { IPFSService } from "../services/ipfs/ipfsService";
+import { NexaiEncryptedSyncService } from "../services/nexai/nexaiEncryptedSyncService";
+import { GitHubBillingService } from "../services/githubBilling/githubBillingService";
+import { issueClientLoginToken, MobileTokenError } from "../services/auth/mobileLoginService";
 
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock("../utils/ipUtils", () => ({ getClientIP: () => "203.0.113.4" }));
 jest.mock("../utils/ssrfGuard", () => ({ validatePublicHost: jest.fn(), validatePublicUrl: jest.fn() }));
 jest.mock("../middleware/auth", () => ({ isAdminRole: () => false }));
-jest.mock("../services/networkService", () => ({ NetworkService: { base64Operation: jest.fn() } }));
-jest.mock("../services/ipfsService", () => ({ IPFSService: { uploadFile: jest.fn() } }));
-jest.mock("../services/transactionService", () => ({ TransactionService: { executeTransaction: (fn: () => unknown) => fn() } }));
-jest.mock("../services/nexaiEncryptedSyncService", () => ({ NexaiEncryptedSyncService: { putSnapshot: jest.fn() } }));
-jest.mock("../services/githubBillingService", () => ({ GitHubBillingService: { parseCurlCommand: jest.fn(), saveCurlConfig: jest.fn() } }));
-jest.mock("../services/mobileLoginService", () => ({
+jest.mock("../services/infra/networkService", () => ({ NetworkService: { base64Operation: jest.fn() } }));
+jest.mock("../services/ipfs/ipfsService", () => ({ IPFSService: { uploadFile: jest.fn() } }));
+jest.mock("../services/store/transactionService", () => ({ TransactionService: { executeTransaction: (fn: () => unknown) => fn() } }));
+jest.mock("../services/nexai/nexaiEncryptedSyncService", () => ({ NexaiEncryptedSyncService: { putSnapshot: jest.fn() } }));
+jest.mock("../services/githubBilling/githubBillingService", () => ({ GitHubBillingService: { parseCurlCommand: jest.fn(), saveCurlConfig: jest.fn() } }));
+jest.mock("../services/auth/mobileLoginService", () => ({
   issueClientLoginToken: jest.fn(),
   MobileTokenError: class extends Error {
     constructor(message: string, public status: number, public errorCode: string, public retryAfterSeconds?: number) { super(message); }
   },
 }));
-jest.mock("../services/mobileIntegrityService", () => ({}));
-jest.mock("../services/authSessionService", () => ({ getAuthSessionMetadata: () => ({}) }));
+jest.mock("../services/auth/mobileIntegrityService", () => ({}));
+jest.mock("../services/auth/authSessionService", () => ({ getAuthSessionMetadata: () => ({}) }));
 
 function response() {
   const res: any = { status: jest.fn(), json: jest.fn() };

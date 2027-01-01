@@ -4,11 +4,11 @@ import {
   clearProfileVerificationSessions,
   type ProfileVerificationSession,
   validateProfileVerificationSession,
-} from "../services/profileUpdateVerificationService";
-import { getCachedIpLocation, lookupIpLocation } from "../services/ipTelemetryService";
-import { revokeAllAuthSessions } from "../services/authSessionService";
+} from "../services/auth/profileUpdateVerificationService";
+import { getCachedIpLocation, lookupIpLocation } from "../services/ip/ipTelemetryService";
+import { revokeAllAuthSessions } from "../services/auth/authSessionService";
 import { SecurityEvent } from "../models/securityEventModel";
-import { isGeoJump } from "../services/mobileTokenRiskService";
+import { isGeoJump } from "../services/auth/mobileTokenRiskService";
 import { getClientIP } from "./ipUtils";
 import logger from "./logger";
 import { UserStorage } from "./userStorage";

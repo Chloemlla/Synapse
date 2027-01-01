@@ -4,13 +4,13 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../app";
 import { config } from "../config/config";
-import { createProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { createProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 import {
   exportRedisAdminSnapshot,
   getRedisAdminOverview,
   readRedisAdminKey,
   scanRedisAdminKeys,
-} from "../services/redisAdminService";
+} from "../services/infra/redisAdminService";
 import { UserStorage } from "../utils/userStorage";
 
 /**
@@ -24,13 +24,13 @@ jest.mock("../utils/userStorage", () => ({
   },
 }));
 
-jest.mock("../services/authSessionService", () => ({
-  ...jest.requireActual("../services/authSessionService"),
+jest.mock("../services/auth/authSessionService", () => ({
+  ...jest.requireActual("../services/auth/authSessionService"),
   assertActiveAuthSession: jest.fn().mockResolvedValue({ userAgent: "test-agent" }),
   touchAuthSession: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock("../services/redisAdminService", () => ({
+jest.mock("../services/infra/redisAdminService", () => ({
   getRedisAdminOverview: jest.fn(),
   scanRedisAdminKeys: jest.fn(),
   readRedisAdminKey: jest.fn(),

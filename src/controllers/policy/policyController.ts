@@ -8,13 +8,13 @@ import {
   describeFingerprintForLog,
   resolveFeatureConsentViews,
   writePolicyConsent,
-} from "../../services/policyConsentService";
+} from "../../services/policy/policyConsentService";
 import {
   assertConsentWriteOwnership,
   assertDeviceOwnership,
   clearConsentTokenCookie,
   setConsentTokenCookie,
-} from "../../services/policyDeviceCredential";
+} from "../../services/policy/policyDeviceCredential";
 import { parseFingerprint, parseVersionInput, readFingerprintFromRequest } from "../../utils/policyRequest";
 import { getClientIP } from "../../utils/ipUtils";
 import { policyArchiveFilename, renderPolicyDocumentMarkdown } from "../../utils/policyDocumentMarkdown";

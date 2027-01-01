@@ -1,4 +1,4 @@
-import { collectCdictLanguageCodes, normalizeCdictLanguageResponse } from "../services/cdictLanguageResponse";
+import { collectCdictLanguageCodes, normalizeCdictLanguageResponse } from "../services/cdict/cdictLanguageResponse";
 
 it("recognizes SDK data.langs and preserves gateway metadata while adding a legacy client alias", () => {
   const payload = { code: 0, retcode: 0, data: { langs: ["en", "zh-CHS"], expire: "86400" }, serviceRegion: "asia" };

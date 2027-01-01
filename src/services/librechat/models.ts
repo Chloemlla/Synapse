@@ -1,4 +1,4 @@
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 
 export interface ChatProviderDoc {
   baseUrl: string;

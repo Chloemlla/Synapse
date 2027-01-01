@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { DataProcessService } from "../services/dataProcessService";
+import { DataProcessService } from "../services/integrations/dataProcessService";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";
 import { sendToolFailure } from "./errorResponse";

@@ -2,16 +2,16 @@
  * RC-22 裁决三：应用层清理必须在物理删除前校验 legal_holds，且库不可用时 fail-closed。
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { mongoose } from "../services/mongoService";
-import { checkAnyLegalHold } from "../services/legalHoldService";
-import { runLegalHoldAwareCleanup } from "../services/legalHoldCleanupService";
+import { mongoose } from "../services/infra/mongoService";
+import { checkAnyLegalHold } from "../services/legal/legalHoldService";
+import { runLegalHoldAwareCleanup } from "../services/legal/legalHoldCleanupService";
 
 jest.mock("../utils/logger", () => ({
   __esModule: true,
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock("../services/legalHoldService", () => ({
+jest.mock("../services/legal/legalHoldService", () => ({
   __esModule: true,
   checkAnyLegalHold: jest.fn(),
 }));

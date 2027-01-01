@@ -226,7 +226,7 @@ const mockUserService = {
   }),
 };
 
-jest.mock("../../services/userService", () => ({
+jest.mock("../../services/account/userService", () => ({
   __esModule: true,
   ...mockUserService,
 }));
@@ -237,8 +237,8 @@ jest.mock("../../services/userService", () => ({
  * 这里统一按「无墓碑」处理，避免 createUser 被一条与用例无关的 DB 可用性检查阻断；
  * 要验墓碑语义的套件（authEmailFlows）自己接管该模块。
  */
-jest.mock("../../services/blockedIdentityService", () => {
-  const actual = jest.requireActual("../../services/blockedIdentityService");
+jest.mock("../../services/account/blockedIdentityService", () => {
+  const actual = jest.requireActual("../../services/account/blockedIdentityService");
   return {
     ...actual,
     isIdentityRetired: jest.fn(async () => false),

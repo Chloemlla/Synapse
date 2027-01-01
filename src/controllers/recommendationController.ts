@@ -6,7 +6,7 @@
  */
 
 import type { Request, Response } from "express";
-import { recommendationService } from "../services/recommendationService";
+import { recommendationService } from "../services/integrations/recommendationService";
 import logger from "../utils/logger";
 
 export class RecommendationController {

@@ -155,7 +155,7 @@ describe("RC-41 安全会话的环境绑定覆盖", () => {
 describe("RC-35 新增敏感动作的审计登记", () => {
   const registeredActions = [
     // 风险档动作（RC-07）：审计由 applyAccountRiskAction 统一写。
-    ["src/services/accountRiskService.ts", "security.account-risk."],
+    ["src/services/risk/accountRiskService.ts", "security.account-risk."],
     // 运行时配置变更（账户风险 / 安全会话 / 地区限制）。
     ["src/routes/admin/config.ts", "security.account-risk.set"],
     ["src/routes/admin/config.ts", "security.security-session.set"],

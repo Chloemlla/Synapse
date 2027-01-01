@@ -88,31 +88,31 @@ jest.mock("../config/config", () => ({
   },
 }));
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: { connection: { readyState: 1 } },
   isConnected: () => true,
 }));
 
-jest.mock("../services/userService", () => ({
+jest.mock("../services/account/userService", () => ({
   UserModel: { countDocuments: () => ({ exec: async () => 2 }) },
   getAccountRiskState: (...args: unknown[]) => mockGetAccountRiskState(...args),
   updateUser: (...args: unknown[]) => mockUpdateUser(...(args as [])),
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   getLatestAuthSessionIpLocation: jest.fn(async () => null),
   revokeAllAuthSessions: (...args: unknown[]) => mockRevokeAllAuthSessions(...args),
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: (...args: unknown[]) => mockAuditLog(...args) },
 }));
 
-jest.mock("../services/apiKeyService", () => ({
+jest.mock("../services/apiKey/apiKeyService", () => ({
   setApiKeyPenalty: (...args: unknown[]) => mockSetApiKeyPenalty(...args),
 }));
 
-jest.mock("../services/deviceFingerprintService", () => ({
+jest.mock("../services/risk/deviceFingerprintService", () => ({
   loadDeviceFingerprintFacts: (...args: unknown[]) => mockLoadDeviceFingerprintFacts(...args),
 }));
 
@@ -146,7 +146,7 @@ jest.mock("../models/authSessionModel", () => ({
   AuthSessionModel: { countDocuments: () => ({ exec: async () => 0 }) },
 }));
 
-jest.mock("../services/ipRiskService", () => ({
+jest.mock("../services/ip/ipRiskService", () => ({
   getCachedIpRisk: (...args: unknown[]) => mockGetCachedIpRisk(...(args as [string])),
   getIpRisk: jest.fn(async () => ({ source: "unavailable" })),
 }));
@@ -167,14 +167,14 @@ import {
   resolveIdcEscalationAction,
   type AccountRiskFacts,
 } from "../utils/accountRiskScoring";
-import { isDatacenterEgress, isGeoJump } from "../services/geoRisk";
+import { isDatacenterEgress, isGeoJump } from "../services/risk/geoRisk";
 import {
   evaluateAccountRisk,
   getAccountRiskChannelDecision,
   handleIdcEgressRisk,
   recordAccountAbuseSignal,
   recordAutomationTraceSignal,
-} from "../services/accountRiskService";
+} from "../services/risk/accountRiskService";
 
 const NOW = Date.UTC(2026, 9, 17, 8, 0, 0);
 const DAY_MS = 24 * 60 * 60 * 1000;

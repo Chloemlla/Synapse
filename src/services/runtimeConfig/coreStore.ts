@@ -5,7 +5,7 @@ import {
 } from "../../config/runtimeConfigDefaults";
 import { type RuntimeConfigKey, RuntimeConfigModel } from "../../models/runtimeConfigModel";
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import {
   FALLBACK_BASE_URL,
   FALLBACK_FRONTEND_URL,

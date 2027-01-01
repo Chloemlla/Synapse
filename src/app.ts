@@ -9,7 +9,7 @@ import {
   registerSecurityMiddleware,
   registerStaticRoutes,
 } from "./app/assembly";
-import { profilingService } from "./services/profilingService";
+import { profilingService } from "./services/telemetry/profilingService";
 import { startServer } from "./app/startup";
 import logger from "./utils/logger";
 

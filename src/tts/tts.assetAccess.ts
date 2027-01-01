@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Request, Response } from "express";
 import { config } from "../config/config";
 import { KL, deriveSecretHex } from "../config/keyDerivation";
-import { AuditLogService } from "../services/auditLogService";
+import { AuditLogService } from "../services/audit/auditLogService";
 import logger from "../utils/logger";
 import { ttsAudioAssetStore } from "./tts.asset";
 

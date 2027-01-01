@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { isAdminRole } from "./auth";
 import { optionalAuthenticateToken } from "./optionalAuthenticateToken";
-import { assertActiveAuthSession } from "../services/authSessionService";
+import { assertActiveAuthSession } from "../services/auth/authSessionService";
 import { asAuthenticatedRequest, type AuthenticatedRequest } from "../types/authRequest";
 import { getTokenFromRequest } from "../utils/authCookie";
 import type { User } from "../utils/userStorage";

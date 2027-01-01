@@ -15,7 +15,7 @@ jest.mock("../utils/logger", () => ({
 }));
 
 const mockMongo = { connection: { readyState: 1 } };
-jest.mock("../services/mongoService", () => ({ mongoose: mockMongo }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: mockMongo }));
 
 jest.mock("../config/config", () => ({ startupConfig: { redis: { url: "" } } }));
 
@@ -39,7 +39,7 @@ jest.mock("../middleware/routeLimiters", () => ({
   ],
 }));
 
-jest.mock("../services/libreChatQuotaService", () => ({
+jest.mock("../services/librechat/libreChatQuotaService", () => ({
   LIBRECHAT_QUOTA_DEFAULTS: { dailyLimit: 5, maxWarnings: 3, banHours: 24 },
 }));
 
@@ -68,7 +68,7 @@ jest.mock("../models/quotaEventModel", () => ({
 
 const mockUserCount = jest.fn();
 const mockUserFind = jest.fn();
-jest.mock("../services/userService", () => ({
+jest.mock("../services/account/userService", () => ({
   UserModel: {
     countDocuments: (...args: unknown[]) => mockUserCount(...args),
     find: (...args: unknown[]) => mockUserFind(...args),

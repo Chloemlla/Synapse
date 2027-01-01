@@ -1,8 +1,8 @@
 import cors from "cors";
 import type { NextFunction, Request, Response } from "express";
 import { escapeRegexLiteral } from "../utils/regexEscape";
-import { configuredExtensionOrigin } from "../services/bilibiliExtensionBundle";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { configuredExtensionOrigin } from "../services/bilibili/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 
 // 允许的域名（白名单，不使用通配符）
 const allowedOrigins = [

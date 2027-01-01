@@ -1,22 +1,22 @@
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { config } from "../../config/config";
-import { sendEmail } from "../../services/emailSender";
-import { TOTPService } from "../../services/totpService";
-import { verifyAndConsumeTotpCode } from "../../services/totpVerificationService";
+import { sendEmail } from "../../services/email/emailSender";
+import { TOTPService } from "../../services/auth/totpService";
+import { verifyAndConsumeTotpCode } from "../../services/auth/totpVerificationService";
 import {
   generateBackupCodeUsedEmailHtml,
   generateLoginIpChangedEmailHtml,
   generateTOTPDisabledEmailHtml,
   generateTOTPEnabledEmailHtml,
 } from "../../templates/emailTemplates";
-import { getAuthSessionMetadata, issueTrackedLoginToken } from "../../services/authSessionService";
-import { scheduleLoginRiskSignals } from "../../services/accountRiskService";
+import { getAuthSessionMetadata, issueTrackedLoginToken } from "../../services/auth/authSessionService";
+import { scheduleLoginRiskSignals } from "../../services/risk/accountRiskService";
 import {
   TWO_FACTOR_ATTEMPT_POLICY,
   checkVerificationAttempts,
   recordVerificationAttempt,
-} from "../../services/verificationAttemptGuard";
+} from "../../services/auth/verificationAttemptGuard";
 import { setAuthSessionCookie } from "../../utils/authCookie";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";

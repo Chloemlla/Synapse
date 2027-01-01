@@ -8,7 +8,7 @@ import {
   getPlainAdminScopeView,
   resetPlainAdminScopeConfig,
   updatePlainAdminScopeConfig,
-} from "../../services/adminScopeConfigService";
+} from "../../services/admin/adminScopeConfigService";
 
 /**
  * 普通管理员页面授权的读取与配置。

@@ -5,13 +5,13 @@ jest.mock("../models/ticketModel", () => ({
   },
 }));
 
-jest.mock("../services/libreChatService", () => ({
+jest.mock("../services/librechat/libreChatService", () => ({
   libreChatService: {
     sendMessage: jest.fn(),
   },
 }));
 
-jest.mock("../services/wsService", () => ({
+jest.mock("../services/ws/wsService", () => ({
   wsService: {
     notifyTicketProcess: jest.fn(),
     notifyTicketAiResponse: jest.fn(),
@@ -21,9 +21,9 @@ jest.mock("../services/wsService", () => ({
 
 import { generateAiTicketResponse } from "../controllers/ticket/ticketController";
 import { TicketModel } from "../models/ticketModel";
-import { libreChatService } from "../services/libreChatService";
+import { libreChatService } from "../services/librechat/libreChatService";
 import type { ChatFailureDiagnostics } from "../services/librechat/types";
-import { wsService } from "../services/wsService";
+import { wsService } from "../services/ws/wsService";
 
 describe("ticket AI failure persistence", () => {
   beforeEach(() => {

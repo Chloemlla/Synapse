@@ -16,16 +16,16 @@ jest.mock("../utils/logger", () => ({
 }));
 
 const mockMongo = { connection: { readyState: 1 } };
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: mockMongo,
 }));
 
-jest.mock("../services/accountRiskService", () => ({
+jest.mock("../services/risk/accountRiskService", () => ({
   ACCOUNT_ABUSE_EVENT_PREFIX: "ACCOUNT_ABUSE",
   AUTOMATION_TRACE_EVENT: "AUTOMATION_TRACE",
 }));
 
-jest.mock("../services/runtimeConfigService", () => ({
+jest.mock("../services/runtimeConfig/runtimeConfigService", () => ({
   RuntimeConfigService: {
     getCachedConfig: () => ({
       accountRisk: {
@@ -48,7 +48,7 @@ const countQuery = (value: number) => ({ exec: jest.fn().mockResolvedValue(value
 const mockUserFind = jest.fn();
 const mockUserIndexes = jest.fn();
 
-jest.mock("../services/userService", () => ({
+jest.mock("../services/account/userService", () => ({
   UserModel: {
     aggregate: (...args: unknown[]) => mockUserAggregate(...args),
     countDocuments: (...args: unknown[]) => mockUserCount(...args),

@@ -7,7 +7,7 @@ import {
   FEATURE_CONSENT_KEYS,
   FEATURE_CONSENT_REQUIREMENTS,
 } from "../../config/featureConsent";
-import { getFeatureConsentDenialSnapshot } from "../../services/featureConsentMetrics";
+import { getFeatureConsentDenialSnapshot } from "../../services/policy/featureConsentMetrics";
 
 /**
  * 隐私政策同意记录只读面板（超级管理员专用）。

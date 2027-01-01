@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
-import { addSuppression, verifyUnsubscribeToken } from "../../services/emailSuppressionService";
+import { addSuppression, verifyUnsubscribeToken } from "../../services/email/emailSuppressionService";
 import {
   EmailService,
   getAllSenderDomains,
   getEmailQuota,
-} from "../../services/emailService";
+} from "../../services/email/emailService";
 import { deliverEmailRequest } from "./emailDelivery";
 import { firstString } from "../../utils/httpParam";
 import logger from "../../utils/logger";

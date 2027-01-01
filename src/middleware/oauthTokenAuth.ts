@@ -4,10 +4,10 @@ import {
   OAuthError,
   recordOAuthTokenUsage,
   validateOAuthAccessToken,
-} from "../services/oauthService";
+} from "../services/auth/oauthService";
 import logger from "../utils/logger";
 import type { AuthenticatedRequest, OAuthRequestContext } from "../types/authRequest";
-import { assertActiveAuthSession, AuthSessionError, touchAuthSession } from "../services/authSessionService";
+import { assertActiveAuthSession, AuthSessionError, touchAuthSession } from "../services/auth/authSessionService";
 import { getClientIP } from "../utils/ipUtils";
 
 const oauthRateBuckets = new Map<string, { count: number; resetAt: number }>();

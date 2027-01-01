@@ -1,5 +1,5 @@
 // 共享的类型定义
-import { getUserById } from "../userService";
+import { getUserById } from "../account/userService";
 
 export interface GenerationRecord {
   userId: string;

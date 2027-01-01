@@ -1,7 +1,7 @@
 import { config } from "../../config/config";
 import { TempFingerprintModel } from "../../models/tempFingerprintModel";
 import logger from "../../utils/logger";
-import { isConnected, mongoose } from "../mongoService";
+import { isConnected, mongoose } from "../infra/mongoService";
 import { isIpBanned } from "./ipBan";
 import { validateFingerprint, validateIpAddress } from "./validators";
 

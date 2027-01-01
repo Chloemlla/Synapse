@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { normalizeTicketAttachmentGrantedUserIds } from "../services/runtimeConfigService";
+import { normalizeTicketAttachmentGrantedUserIds } from "../services/runtimeConfig/runtimeConfigService";
 import { resolveAttachmentUploadPermission } from "../controllers/ticket/ticketController";
 
 /**

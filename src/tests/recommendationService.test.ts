@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import RecommendationFeedbackModel from "../models/recommendationFeedbackModel";
 import RecommendationHistoryModel from "../models/recommendationHistoryModel";
 import UserPreferencesModel from "../models/userPreferencesModel";
-import { cacheService } from "../services/cacheService";
-import { RecommendationService } from "../services/recommendationService";
+import { cacheService } from "../services/infra/cacheService";
+import { RecommendationService } from "../services/integrations/recommendationService";
 import type { GenerationRecord, VoiceStyle } from "../types/recommendation";
 import logger from "../utils/logger";
 

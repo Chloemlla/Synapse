@@ -10,7 +10,7 @@
 const mockSchemaConstructor = jest.fn();
 const mockMongooseModels: Record<string, unknown> = {};
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     connection: { readyState: 1 },
     Schema: mockSchemaConstructor,

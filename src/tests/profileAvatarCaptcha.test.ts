@@ -15,7 +15,7 @@ jest.mock("../middleware/auth", () => ({
   isAdminRole: (role: unknown) => role === "admin" || role === "superadmin",
 }));
 
-jest.mock("../services/ipfsService", () => ({
+jest.mock("../services/ipfs/ipfsService", () => ({
   IPFSService: { uploadFile: (...args: unknown[]) => mockUploadFile(...args) },
 }));
 

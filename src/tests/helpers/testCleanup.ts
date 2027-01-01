@@ -88,7 +88,7 @@ export class TestCleanup {
     try {
       switch (serviceName) {
         case "libreChat": {
-          const { libreChatService } = require("../../services/libreChatService");
+          const { libreChatService } = require("../../services/librechat/libreChatService");
           if (libreChatService && typeof libreChatService.cleanup === "function") {
             libreChatService.cleanup();
           }
@@ -96,7 +96,7 @@ export class TestCleanup {
         }
 
         case "command": {
-          const { commandService } = require("../../services/commandService");
+          const { commandService } = require("../../services/commandStorage/commandService");
           if (commandService && typeof commandService.cleanup === "function") {
             commandService.cleanup();
           }
@@ -104,7 +104,7 @@ export class TestCleanup {
         }
 
         case "dataCollection": {
-          const { dataCollectionService } = require("../../services/dataCollectionService");
+          const { dataCollectionService } = require("../../services/dataCollection/dataCollectionService");
           if (dataCollectionService && typeof dataCollectionService.cleanup === "function") {
             dataCollectionService.cleanup();
           }

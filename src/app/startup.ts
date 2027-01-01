@@ -4,17 +4,17 @@ import path from "node:path";
 import type { Express } from "express";
 import { compileTimeConfig, config, startupConfig } from "../config/config";
 import { runStartupDiagnostics } from "../config/startupDiagnostics";
-import { startApiKeyBillingReconciliation } from "../services/apiKeyBillingService";
+import { startApiKeyBillingReconciliation } from "../services/apiKey/apiKeyBillingService";
 import { startGeoGebraJobRunner, stopGeoGebraJobRunner } from "../geogebra/jobService";
-import { startMobileTokenIpRetention } from "../services/mobileTokenIpRetentionService";
-import { connectMongo } from "../services/mongoService";
-import { runSchemaMigrations } from "../services/migrationRunner";
+import { startMobileTokenIpRetention } from "../services/auth/mobileTokenIpRetentionService";
+import { connectMongo } from "../services/infra/mongoService";
+import { runSchemaMigrations } from "../services/migrations/migrationRunner";
 import { SCHEMA_MIGRATIONS } from "../services/migrations/rc47UserDataPartialUniqueIndexes";
-import { schedulerService } from "../services/schedulerService";
-import { startLegalHoldAwareCleanup, stopLegalHoldAwareCleanup } from "../services/legalHoldCleanupService";
-import { serviceRegistry } from "../services/serviceRegistry";
-import { installShutdownHandlers, registerShutdownStep } from "../services/shutdown";
-import { wsService } from "../services/wsService";
+import { schedulerService } from "../services/infra/schedulerService";
+import { startLegalHoldAwareCleanup, stopLegalHoldAwareCleanup } from "../services/legal/legalHoldCleanupService";
+import { serviceRegistry } from "../services/infra/serviceRegistry";
+import { installShutdownHandlers, registerShutdownStep } from "../services/infra/shutdown";
+import { wsService } from "../services/ws/wsService";
 import logger from "../utils/logger";
 import { UserStorage } from "../utils/userStorage";
 import { assertMongoUserStorageMode } from "../utils/userStorageMode";
@@ -123,7 +123,7 @@ const configureEmailServices = () => {
 
   void (async () => {
     try {
-      require("../services/emailService");
+      require("../services/email/emailService");
       registry.register("emailStatus", { available: true } satisfies EmailServiceStatus);
       logger.info("[邮件服务] 配置检查完成：已启用");
     } catch (error) {

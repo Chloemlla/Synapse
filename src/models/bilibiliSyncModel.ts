@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export interface BilibiliSyncSettings {
   [key: string]: unknown;

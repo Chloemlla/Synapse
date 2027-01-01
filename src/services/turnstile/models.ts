@@ -1,5 +1,5 @@
 import logger from "../../utils/logger";
-import { isConnected, mongoose } from "../mongoService";
+import { isConnected, mongoose } from "../infra/mongoService";
 import { readCaptchaKey } from "./keyStorage";
 import { CAPTCHA_SCENARIOS } from "./types";
 import type {

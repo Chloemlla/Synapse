@@ -22,12 +22,12 @@ jest.mock("../utils/userStorage", () => ({
   },
 }));
 
-jest.mock("../services/accountMergeService", () => ({
+jest.mock("../services/account/accountMergeService", () => ({
   createMergePreviewSession: jest.fn(),
   getPendingMergeSessionForUser: jest.fn(),
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: {
     log: jest.fn(),
   },
@@ -37,7 +37,7 @@ const {
   backfillLegacyLinuxDoIdentityForUser,
   buildProviderUserUpdates,
   upsertIdentityForUser,
-} = require("../services/accountIdentityService");
+} = require("../services/account/accountIdentityService");
 
 function queryResult<T>(value: T) {
   return {

@@ -6,9 +6,9 @@ const mockGetUserById = jest.fn();
 const mockFindOne = jest.fn();
 const mockGetOutEmailCodeFallback = jest.fn(() => "");
 
-jest.mock("../services/emailQuotaService", () => ({}));
+jest.mock("../services/email/emailQuotaService", () => ({}));
 
-jest.mock("../services/apiKeyService", () => ({
+jest.mock("../services/apiKey/apiKeyService", () => ({
   validateApiKey: (...args: unknown[]) => mockValidateApiKey(...args),
   recordUsage: (...args: unknown[]) => mockRecordUsage(...args),
 }));
@@ -19,7 +19,7 @@ jest.mock("../utils/userStorage", () => ({
   },
 }));
 
-jest.mock("../services/emailService", () => ({
+jest.mock("../services/email/emailService", () => ({
   EmailService: {},
   getOutEmailCodeFallback: () => mockGetOutEmailCodeFallback(),
   getOutEmailQuotaTotal: () => 100,
@@ -27,12 +27,12 @@ jest.mock("../services/emailService", () => ({
   resolveOutEmailDomain: () => "example.com",
 }));
 
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   // 用真 mongoose，只把 model() 拦下来递测试自己的查询替身。
   // 原先手写了一个 function Schema(){ return {} } 的替身：outEmailService 在 import 期会调
   // OutEmailQuotaSchema.index({date:1},{unique:true})，空对象没这个方法，当场就报
   // "OutEmailQuotaSchema.index is not a function"（缺 .virtual/.statics 同理）。
-  const actual = jest.requireActual("../services/mongoService");
+  const actual = jest.requireActual("../services/infra/mongoService");
   const fakeModel = () => ({
     findOne: (...args: unknown[]) => mockFindOne(...args),
     create: jest.fn(),
@@ -50,7 +50,7 @@ jest.mock("../services/mongoService", () => {
 });
 
 // outEmailService imports `./logger` (src/services/logger); mock that module path.
-jest.mock("../services/logger", () => ({
+jest.mock("../services/infra/logger", () => ({
   logger: {
     error: jest.fn(),
     info: jest.fn(),
@@ -93,7 +93,7 @@ function leanSetting(doc: { domain?: string; code?: string; apiKey?: string } | 
 }
 
 describe("ensureOutEmailAuth platform API keys", () => {
-  let ensureOutEmailAuth: typeof import("../services/outEmailService").ensureOutEmailAuth;
+  let ensureOutEmailAuth: typeof import("../services/email/outEmailService").ensureOutEmailAuth;
 
   beforeEach(async () => {
     jest.resetModules();
@@ -107,7 +107,7 @@ describe("ensureOutEmailAuth platform API keys", () => {
     mockGetUserById.mockResolvedValue({ id: "user-1", username: "admin", disabled: false });
     mockRecordUsage.mockResolvedValue(undefined);
 
-    ({ ensureOutEmailAuth } = await import("../services/outEmailService"));
+    ({ ensureOutEmailAuth } = await import("../services/email/outEmailService"));
   });
 
   it("accepts platform API key with outemail permission", async () => {

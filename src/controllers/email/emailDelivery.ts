@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import validator from "validator";
 import { EmailService, consumeEmailQuota, refundEmailQuota, settleEmailQuota, getAllSenderDomains,
-  type EmailQuotaReservation, type EmailResponse } from "../../services/emailService";
+  type EmailQuotaReservation, type EmailResponse } from "../../services/email/emailService";
 import type { AuthenticatedRequest } from "../../types/authRequest";
 import logger from "../../utils/logger";
 

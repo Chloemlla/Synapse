@@ -8,8 +8,8 @@ import {
   normalizeAdminScopePath,
   resolveAdminPagesForPath,
 } from "../config/adminPages";
-import { getPagesForUser } from "../services/adminScopeConfigService";
-import { isAdminApiPathOffline } from "../services/pageAccessConfigService";
+import { getPagesForUser } from "../services/admin/adminScopeConfigService";
+import { isAdminApiPathOffline } from "../services/admin/pageAccessConfigService";
 
 /**
  * 普通管理员（role = "admin"）的管理端范围守卫。

@@ -1,4 +1,4 @@
-import type { LotteryRound, UserLotteryRecord } from "../lotteryService";
+import type { LotteryRound, UserLotteryRecord } from "./lotteryService";
 
 /**
  * 资金与库存对账（PRD §3）：

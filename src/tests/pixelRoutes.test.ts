@@ -11,7 +11,7 @@ import request from "supertest";
 import { createPixelRouter, type PixelRouterDeps } from "../routes/pixelRoutes";
 import { createPixelAuditGuard } from "../pixel/requestAudit";
 import { PixelDomainError } from "../pixel/types";
-import { AuditLogService } from "../services/auditLogService";
+import { AuditLogService } from "../services/audit/auditLogService";
 import type { PixelCardQuotaView, PixelExportFileView, PixelSettingsView, PixelTaskDetailView } from "../pixel/types";
 
 // 鉴权与同意门禁换成测试替身（它们各自的实现由 middleware 自己的用例覆盖）：
@@ -37,7 +37,7 @@ jest.mock("../pixel/taskService", () => ({ pixelTaskService: {} }));
 
 // 审计服务换成可断言的假实现：既避免真的起 1s 批量定时器（detectOpenHandles 会盯它），
 // 也让「审计条目里没有载荷」这条断言成为可能。
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: jest.fn(async () => undefined) },
 }));
 

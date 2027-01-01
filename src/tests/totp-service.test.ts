@@ -1,4 +1,4 @@
-import { TOTPService } from "../services/totpService";
+import { TOTPService } from "../services/auth/totpService";
 
 describe("TOTP服务测试", () => {
   test("生成密钥和otpauth URL的一致性", async () => {

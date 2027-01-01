@@ -6,13 +6,13 @@ const mockBatchSend = jest.fn();
 const mockInsertRecords = jest.fn();
 const reservation = { id: "a".repeat(32), ledgerId: "public:outemail", resetAt: "2026-10-08T00:00:00.000Z", count: 1 };
 
-jest.mock("../services/emailQuotaService", () => ({
+jest.mock("../services/email/emailQuotaService", () => ({
   reservePublicEmailQuota: (...args: unknown[]) => mockReserve(...args),
   settleEmailQuota: (...args: unknown[]) => mockSettle(...args),
   refundEmailQuota: (...args: unknown[]) => mockRefund(...args),
   getPublicEmailQuota: jest.fn(),
 }));
-jest.mock("../services/emailService", () => ({
+jest.mock("../services/email/emailService", () => ({
   EmailService: {
     isValidSenderDomain: () => true,
     buildSenderAddress: () => ({ email: "noreply@example.com", name: "noreply", domain: "example.com" }),
@@ -24,7 +24,7 @@ jest.mock("../services/emailService", () => ({
   resolveOutEmailDomain: () => "example.com",
   getOutEmailCodeFallback: () => "test-secret",
 }));
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   const mongoose = jest.requireActual("mongoose");
   return { mongoose: {
     Schema: mongoose.Schema, models: {},
@@ -35,13 +35,13 @@ jest.mock("../services/mongoService", () => {
       : { findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
   } };
 });
-jest.mock("../services/apiKeyService", () => ({ recordUsage: jest.fn(), validateApiKey: jest.fn() }));
+jest.mock("../services/apiKey/apiKeyService", () => ({ recordUsage: jest.fn(), validateApiKey: jest.fn() }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: { getUserById: jest.fn() } }));
 jest.mock("../utils/announcementHtml", () => ({ sanitizeEmailHtml: (html: string) => html }));
-jest.mock("../services/htmlToPlainText", () => ({ plainTextifyHtmlContent: (content: string) => ({ text: content, html: content }) }));
-jest.mock("../services/logger", () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
+jest.mock("../services/email/htmlToPlainText", () => ({ plainTextifyHtmlContent: (content: string) => ({ text: content, html: content }) }));
+jest.mock("../services/infra/logger", () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
 
-import { sendOutEmail, sendOutEmailBatch } from "../services/outEmailService";
+import { sendOutEmail, sendOutEmailBatch } from "../services/email/outEmailService";
 
 describe("outemail delivery and quota settlement", () => {
   const single = { to: "user@example.com", subject: "test", content: "hello", code: "test-secret", ip: "127.0.0.1" };

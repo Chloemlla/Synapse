@@ -1,4 +1,4 @@
-import { isServerStatusPasswordValid } from "../services/operationalStatusService";
+import { isServerStatusPasswordValid } from "../services/infra/operationalStatusService";
 
 /**
  * R3-06 之后 `isServerStatusPasswordValid` 是 **async**：环境变量默认值仍在本进程明文比对，

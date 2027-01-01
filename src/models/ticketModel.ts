@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import { CHAT_FAILURE_REASONS } from "../services/librechat/diagnostics";
 import type { ChatFailureReason } from "../services/librechat/types";
 

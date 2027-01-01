@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 
 const LOCK_ID = "enqueue";
 const LEASE_MS = 30_000;

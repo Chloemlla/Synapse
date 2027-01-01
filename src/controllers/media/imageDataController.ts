@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { imageDataService } from "../../services/imageDataService";
+import { imageDataService } from "../../services/media/imageDataService";
 import { firstString } from "../../utils/httpParam";
 
 export const imageDataController = {

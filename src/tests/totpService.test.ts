@@ -1,4 +1,4 @@
-import { TOTPService } from "../services/totpService";
+import { TOTPService } from "../services/auth/totpService";
 
 describe("TOTPService", () => {
   describe("generateSecret", () => {

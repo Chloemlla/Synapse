@@ -1,4 +1,4 @@
-import { NetworkService } from "../services/networkService";
+import { NetworkService } from "../services/infra/networkService";
 
 describe("NetworkService - Base64", () => {
   describe("base64Operation", () => {

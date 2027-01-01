@@ -1,4 +1,4 @@
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import logger from "../../utils/logger";
 import { ChatProviderModel, type ChatProviderDoc } from "./models";
 import { buildChatFailureDiagnostics } from "./diagnostics";

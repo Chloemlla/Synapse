@@ -22,12 +22,12 @@ const baselinePath = path.join(root, "docs", "governance", "slicing-and-softdele
 const SCAN_DIRS = ["src/routes", "src/controllers", "src/services"];
 /** 允许裸删除的文件/路径：软删除服务自身、用户级联清理、TTL/清理任务、迁移脚本。 */
 const SOFT_DELETE_ALLOWLIST = [
-  "src/services/softDeleteService.ts",
-  "src/services/userService.ts", // 级联“真删”白名单与 hardDeleteUser 本身
-  "src/services/migrationRunner.ts",
+  "src/services/infra/softDeleteService.ts",
+  "src/services/account/userService.ts", // 级联“真删”白名单与 hardDeleteUser 本身
+  "src/services/migrations/migrationRunner.ts",
   "src/services/migrations/",
-  "src/services/legalHoldService.ts",
-  "src/services/accountRiskService.ts", // step_up grant 主动作废（瞬时令牌，非用户数据）
+  "src/services/legal/legalHoldService.ts",
+  "src/services/risk/accountRiskService.ts", // step_up grant 主动作废（瞬时令牌，非用户数据）
 ];
 
 function walk(dir, files = []) {

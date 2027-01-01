@@ -37,7 +37,7 @@ jest.mock("../security/securityPolicy", () => ({
   }),
 }));
 
-jest.mock("../services/ipVerificationService", () => ({
+jest.mock("../services/ip/ipVerificationService", () => ({
   __esModule: true,
   default: {
     verifyRequestToken: mockVerifyRequestToken,

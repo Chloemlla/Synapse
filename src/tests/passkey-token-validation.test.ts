@@ -1,10 +1,10 @@
 import "./helpers/mockUserService";
 import jwt from "jsonwebtoken";
 import { config } from "../config/config";
-import { PasskeyService } from "../services/passkeyService";
+import { PasskeyService } from "../services/auth/passkeyService";
 import { type User, UserStorage } from "../utils/userStorage";
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   issueTrackedLoginToken: jest.fn(async (user: any) => {
     const jwt = require("jsonwebtoken");
     const { config } = require("../config/config");

@@ -1,21 +1,21 @@
 import type { Request, Response } from "express";
 import logger from "../../utils/logger";
 import { config } from "../../config/config";
-import { sanitizeCDictLanguageMessage } from "../../services/cdictLanguageDiagnostics";
-import { hasUsableCdictLanguages, resolveCdictLanguageList } from "../../services/cdictLanguageCatalogService";
+import { sanitizeCDictLanguageMessage } from "../../services/cdict/cdictLanguageDiagnostics";
+import { hasUsableCdictLanguages, resolveCdictLanguageList } from "../../services/cdict/cdictLanguageCatalogService";
 import { toBrowserCdictAudio } from "./cdictWebAudio";
-import { cdictSpeechFailureDiagnostic } from "../../services/cdictSpeechDiagnostics";
+import { cdictSpeechFailureDiagnostic } from "../../services/cdict/cdictSpeechDiagnostics";
 import {
   CDictMicrosoftSpeechError,
   normalizeMicrosoftSpeechLocale,
   synthesizeMicrosoftSpeech,
-} from "../../services/cdictMicrosoftSpeechService";
+} from "../../services/cdict/cdictMicrosoftSpeechService";
 import {
   type CDictAudio,
   fetchDictionaryVoice,
   synthesizeSpeech,
   translateText,
-} from "../../services/cdictUpstreamService";
+} from "../../services/cdict/cdictUpstreamService";
 
 /**
  * CDict Android 客户端专用代理控制器。

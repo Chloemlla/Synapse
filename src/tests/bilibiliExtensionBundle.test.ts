@@ -8,7 +8,7 @@ import {
   buildExtensionZip,
   extensionDownloadFilename,
   resolveExtensionConfig,
-} from "../services/bilibiliExtensionBundle";
+} from "../services/bilibili/bilibiliExtensionBundle";
 
 /**
  * 扩展打包的契约。

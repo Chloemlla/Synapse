@@ -1,11 +1,11 @@
 import type { IncrementResponse, Store } from "express-rate-limit";
-import { ApiKeyRateLimiter } from "../services/apiKeyRateLimitService";
+import { ApiKeyRateLimiter } from "../services/apiKey/apiKeyRateLimitService";
 import {
   BoundedMemoryRateLimitStore,
   MongoRateLimitStore,
   ResilientRateLimitStore,
   SharedRateLimitUnavailableError,
-} from "../services/sharedRateLimitStore";
+} from "../services/apiKey/sharedRateLimitStore";
 
 class AtomicTestStore implements Store {
   readonly localKeys = false;

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 
-jest.mock("../services/emailService", () => ({
+jest.mock("../services/email/emailService", () => ({
   EmailService: {
     sendEmail: jest.fn(), sendSimpleEmail: jest.fn(), sendMarkdownEmail: jest.fn(), sendBatchHtmlEmails: jest.fn(),
     isValidSenderDomain: jest.fn(() => true),
@@ -9,11 +9,11 @@ jest.mock("../services/emailService", () => ({
   getAllSenderDomains: jest.fn(() => ["chloemlla.com"]),
   getEmailQuota: jest.fn(), consumeEmailQuota: jest.fn(), refundEmailQuota: jest.fn(), settleEmailQuota: jest.fn(),
 }));
-jest.mock("../services/emailSuppressionService", () => ({ addSuppression: jest.fn(), verifyUnsubscribeToken: jest.fn() }));
+jest.mock("../services/email/emailSuppressionService", () => ({ addSuppression: jest.fn(), verifyUnsubscribeToken: jest.fn() }));
 jest.mock("../utils/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
 
 import { EmailController } from "../controllers/email/emailController";
-import { EmailService, consumeEmailQuota, refundEmailQuota, settleEmailQuota } from "../services/emailService";
+import { EmailService, consumeEmailQuota, refundEmailQuota, settleEmailQuota } from "../services/email/emailService";
 
 const reservation = { id: "reservation", ledgerId: "ledger", userId: "admin", count: 2, resetAt: "2026-10-08T00:00:00Z" };
 const bodies = {

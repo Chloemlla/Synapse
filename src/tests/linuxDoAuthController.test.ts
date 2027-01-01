@@ -5,10 +5,10 @@ import {
   completeLinuxDoAuthorization,
   getLinuxDoConfigSummary,
   getLinuxDoErrorRedirect,
-} from "../services/linuxDoAuthService";
+} from "../services/auth/linuxDoAuthService";
 import { getClientIP } from "../utils/ipUtils";
 
-jest.mock("../services/linuxDoAuthService", () => ({
+jest.mock("../services/auth/linuxDoAuthService", () => ({
   completeLinuxDoAuthorization: jest.fn(),
   consumeLinuxDoLoginTicket: jest.fn(),
   createLinuxDoAuthorizationUrl: jest.fn(),
@@ -29,7 +29,7 @@ jest.mock("../services/linuxDoAuthService", () => ({
   }),
 }));
 
-jest.mock("../services/providerBindSessionService", () => ({
+jest.mock("../services/auth/providerBindSessionService", () => ({
   buildProviderBindPageRedirect: jest.fn(
     (_frontendCallbackUrl: string, sessionToken: string) =>
       `https://frontend.example/auth/provider/bind?sessionToken=${encodeURIComponent(sessionToken)}`,
@@ -40,7 +40,7 @@ jest.mock("../utils/ipUtils", () => ({
   getClientIP: jest.fn(),
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   getAuthSessionMetadata: jest.fn((_req: Request, overrides: Record<string, unknown> = {}) => ({
     ...overrides,
     clientType: "web",

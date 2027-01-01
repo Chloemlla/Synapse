@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 const mockSendMessage = jest.fn();
 
-jest.mock("../services/libreChatService", () => ({
+jest.mock("../services/librechat/libreChatService", () => ({
   libreChatService: {
     sendMessage: (...args: unknown[]) => mockSendMessage(...args),
   },
 }));
 
 // moderationService 在模块作用域建 mongoose Schema；这里不需要真连接。
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     connection: { readyState: 0 },
     Schema: function MockSchema(this: Record<string, unknown>) {
@@ -20,7 +20,7 @@ jest.mock("../services/mongoService", () => ({
   },
 }));
 
-jest.mock("../services/userService", () => ({}));
+jest.mock("../services/account/userService", () => ({}));
 
 import {
   createInternalConversation,
@@ -29,7 +29,7 @@ import {
   lookupLegacyInternalConversation,
 } from "../services/librechat/conversations";
 import { deriveUserOwnerKey, isConversationOwnerKey } from "../services/librechat/history";
-import { ModerationService } from "../services/moderationService";
+import { ModerationService } from "../services/risk/moderationService";
 
 function internalMetaOf(call: unknown[]): { component: string; name: string } | undefined {
   const options = call[4] as { internal?: { component: string; name: string } } | undefined;

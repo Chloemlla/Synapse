@@ -18,11 +18,11 @@ import {
   addGenerationRecord as legacyAdd,
   findDuplicateGeneration as legacyFind,
   isAdminUser as legacyIsAdmin,
-} from "../services/userGenerationService";
-import { getUserById } from "../services/userService";
+} from "../services/userGenerationStorage/userGenerationService";
+import { getUserById } from "../services/account/userService";
 
 // mongo 实现与旧的 userGenerationService 共用同一个 Model 替身（两者都 model("UserGeneration", ...)）
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   const model = { findOne: jest.fn(), create: jest.fn() };
   class FakeSchema {
     index() {
@@ -35,7 +35,7 @@ jest.mock("../services/mongoService", () => {
   };
 });
 
-jest.mock("../services/userService", () => ({ getUserById: jest.fn() }));
+jest.mock("../services/account/userService", () => ({ getUserById: jest.fn() }));
 
 jest.mock("node:fs", () => ({
   __esModule: true,
@@ -57,7 +57,7 @@ jest.mock("mysql2/promise", () => ({
   },
 }));
 
-const generationModel = (jest.requireMock("../services/mongoService") as any).mongoose.__mockModel as {
+const generationModel = (jest.requireMock("../services/infra/mongoService") as any).mongoose.__mockModel as {
   findOne: jest.Mock;
   create: jest.Mock;
 };

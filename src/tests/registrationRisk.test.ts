@@ -24,14 +24,14 @@ jest.mock("../models/registrationAttemptModel", () => ({
   },
 }));
 
-jest.mock("../services/ipRiskService", () => ({
+jest.mock("../services/ip/ipRiskService", () => ({
   getCachedIpRisk: (...args: unknown[]) => mockGetCachedIpRisk(...(args as [string])),
 }));
 
 // 用**真实的 mongoose**（而不是手写替身）：blockedIdentityModel 在 import 阶段就要
 // `mongoose.Schema`/`mongoose.model`，手写替身会在 require 阶段抛 “Schema is not a constructor”，
 // 把“闸门逻辑有问题”伪装成“套件跑不起来”。readyState 在 beforeEach 里强行置 1（connection 上是 getter）。
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   const actualMongoose = jest.requireActual("mongoose");
   return { mongoose: actualMongoose, isConnected: () => true };
 });
@@ -41,8 +41,8 @@ jest.mock("../utils/logger", () => ({
   default: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 
-import { evaluateRegistrationRisk, recordRegistrationAttempt } from "../services/registrationRiskService";
-import { mongoose } from "../services/mongoService";
+import { evaluateRegistrationRisk, recordRegistrationAttempt } from "../services/auth/registrationRiskService";
+import { mongoose } from "../services/infra/mongoService";
 
 const baseInput = {
   ipAddress: "203.0.113.10",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { applyPacing, isPrizeWithinPacingQuota, pacingWindowIndex } from "../services/lottery/pacing";
-import type { LotteryPrize } from "../services/lotteryService";
+import type { LotteryPrize } from "../services/lottery/lotteryService";
 
 function prize(overrides: Partial<LotteryPrize> & { id: string }): LotteryPrize {
   return {

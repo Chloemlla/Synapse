@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { isAdminRole, isSuperAdmin } from "../../middleware/auth";
-import { sendEmail } from "../../services/emailSender";
+import { sendEmail } from "../../services/email/emailSender";
 import logger from "../../utils/logger";
 import { type User, UserStorage } from "../../utils/userStorage";
 import {
@@ -207,7 +207,7 @@ export const adminUserHandlers = {
       const updated = await UserStorage.updateUser(user.id, updates);
       // G2-02: 管理员改密后撤销该用户全部会话，旧 JWT 立即失效。
       if (updates.password) {
-        const { revokeAllAuthSessions } = require("../../services/authSessionService");
+        const { revokeAllAuthSessions } = require("../../services/auth/authSessionService");
         await revokeAllAuthSessions(user.id);
       }
       const updatedUser = stripSensitiveUserFields(updated || {});
@@ -571,7 +571,7 @@ export const adminUserHandlers = {
       // Send WebSocket notifications after all DB writes
       for (const { id, require: requireFingerprint } of wsNotifyTargets) {
         try {
-          const { wsService } = require("../../services/wsService");
+          const { wsService } = require("../../services/ws/wsService");
           wsService.notifyFingerprintRequired(id, requireFingerprint);
         } catch (notifyError) {
           logger.warn("[管理员批量用户操作] 指纹 WebSocket 通知失败:", notifyError);

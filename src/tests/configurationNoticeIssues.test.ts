@@ -62,11 +62,11 @@ jest.mock("../config/config", () => ({
   config: mockConfig,
 }));
 
-jest.mock("../services/configurationCapabilityProbeService", () => ({
+jest.mock("../services/config/configurationCapabilityProbeService", () => ({
   probeOptionalCapabilities: (...args: unknown[]) => mockProbeOptionalCapabilities(...args),
 }));
 
-const { getMissingConfigurationIssues } = require("../services/configurationNoticeIssues");
+const { getMissingConfigurationIssues } = require("../services/config/configurationNoticeIssues");
 
 const managedEnvironmentNames = [
   "SMART_HUMAN_CHECK_SECRET",

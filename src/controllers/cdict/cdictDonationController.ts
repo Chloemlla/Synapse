@@ -9,7 +9,7 @@ import {
   resolveDonationImage,
   setDonationSetting,
   submitDonationClaim,
-} from "../../services/cdictDonationService";
+} from "../../services/cdict/cdictDonationService";
 
 /**
  * CDict 赞赏码控制器。

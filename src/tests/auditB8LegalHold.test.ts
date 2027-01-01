@@ -7,7 +7,7 @@
  *  c) 游标编解码可往返，用于管理端列表分页（RC-58）。
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import {
   LegalHoldValidationError,
   checkLegalHold,
@@ -17,7 +17,7 @@ import {
   parseLegalHoldCursor,
   releaseLegalHoldById,
   resetLegalHoldCacheForTests,
-} from "../services/legalHoldService";
+} from "../services/legal/legalHoldService";
 import { LegalHoldModel } from "../models/legalHoldModel";
 
 jest.mock("../utils/logger", () => ({
@@ -25,7 +25,7 @@ jest.mock("../utils/logger", () => ({
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   __esModule: true,
   AuditLogService: { log: jest.fn().mockResolvedValue(undefined) },
 }));

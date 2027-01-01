@@ -2,7 +2,7 @@ import { fbiWantedController } from "../controllers/integrations/fbiWantedContro
 import FBIWantedModel from "../models/fbiWantedModel";
 
 jest.mock("../models/fbiWantedModel", () => ({ __esModule: true, default: { deleteMany: jest.fn() } }));
-jest.mock("../services/ipfsService", () => ({ IPFSService: {} }));
+jest.mock("../services/ipfs/ipfsService", () => ({ IPFSService: {} }));
 jest.mock("../middleware/auth", () => ({ isAdminRole: jest.fn() }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), error: jest.fn() } }));
 

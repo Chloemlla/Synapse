@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { lifeService } from "../services/lifeService";
+import { lifeService } from "../services/integrations/lifeService";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";
 import { sendToolFailure } from "./errorResponse";

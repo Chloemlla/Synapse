@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { cacheService } from "../services/cacheService";
+import { cacheService } from "../services/infra/cacheService";
 
 /**
  * 缓存层的进程内存档契约（RD-2 / RD-4）。
@@ -8,7 +8,7 @@ import { cacheService } from "../services/cacheService";
  * 否则线上未配 REDIS_URL 的部署会静默退化成「每次都 miss 且不报错」，很难从现象倒推。
  * Redis 档的行为由 CI 的 MongoDB/Redis 集成 job 覆盖。
  */
-jest.mock("../services/redisService", () => ({
+jest.mock("../services/infra/redisService", () => ({
   __esModule: true,
   redisService: {
     isAvailable: () => false,

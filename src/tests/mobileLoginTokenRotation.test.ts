@@ -32,8 +32,8 @@ type Filter = Record<string, unknown>;
 /** P5-② 的告警出口：真判定（isLineageOverGenerationCap）保留，只把记录动作换成探针。 */
 const mockReportCap = jest.fn();
 
-jest.mock("../services/mobileTokenLineageAlertService", () => {
-  const actual = jest.requireActual<typeof import("../services/mobileTokenLineageAlertService")>(
+jest.mock("../services/auth/mobileTokenLineageAlertService", () => {
+  const actual = jest.requireActual<typeof import("../services/auth/mobileTokenLineageAlertService")>(
     "../services/mobileTokenLineageAlertService",
   );
   return {
@@ -129,7 +129,7 @@ jest.mock("../models/mobileClientTokenModel", () => {
   return { MobileClientTokenModel: model };
 });
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   assertActiveAuthSession: jest.fn(),
   createAuthSession: jest.fn(),
   issueTrackedLoginToken: jest.fn(),
@@ -149,7 +149,7 @@ jest.mock("../utils/userStorage", () => ({
 
 // 设备证明（P2）本层逻辑另有 mobileIntegrityService.test.ts 覆盖；
 // 这里只关心"判定结果如何改变轮换节奏"，所以整层换成可编程的替身。
-jest.mock("../services/mobileIntegrityService", () => ({
+jest.mock("../services/auth/mobileIntegrityService", () => ({
   verifyClientIntegrity: jest.fn(),
   shouldDowngradeForVerdict: jest.fn(),
   downgradedTtlMs: jest.fn(),
@@ -159,7 +159,7 @@ jest.mock("../services/mobileIntegrityService", () => ({
 
 // 风险分级（P3）的判定逻辑另有 mobileTokenRiskService.test.ts 覆盖；
 // 这里同样只关心"命中信号以后轮换响应变成什么样"。
-jest.mock("../services/mobileTokenRiskService", () => ({
+jest.mock("../services/auth/mobileTokenRiskService", () => ({
   isRotationRiskEnabled: jest.fn(() => false),
   deviceFingerprintOf: jest.fn(
     (deviceId?: string, deviceName?: string) => (deviceId ? `fp-${deviceId}-${deviceName ?? ""}` : undefined),
@@ -171,12 +171,12 @@ jest.mock("../services/mobileTokenRiskService", () => ({
 }));
 
 import crypto from "node:crypto";
-import { MobileTokenError, issueClientLoginToken, rotateClientLoginToken } from "../services/mobileLoginService";
+import { MobileTokenError, issueClientLoginToken, rotateClientLoginToken } from "../services/auth/mobileLoginService";
 import { MobileClientTokenModel } from "../models/mobileClientTokenModel";
-import * as authSession from "../services/authSessionService";
-import * as integrity from "../services/mobileIntegrityService";
-import * as rotationRisk from "../services/mobileTokenRiskService";
-import { LINEAGE_MAX_GENERATIONS } from "../services/mobileTokenLineageAlertService";
+import * as authSession from "../services/auth/authSessionService";
+import * as integrity from "../services/auth/mobileIntegrityService";
+import * as rotationRisk from "../services/auth/mobileTokenRiskService";
+import { LINEAGE_MAX_GENERATIONS } from "../services/auth/mobileTokenLineageAlertService";
 import { UserStorage } from "../utils/userStorage";
 
 const model = MobileClientTokenModel as unknown as { __docs: Map<string, FakeDoc> };

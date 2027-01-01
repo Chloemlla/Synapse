@@ -4,8 +4,8 @@ import { ACTIVE_USER_PARTIAL_FILTER } from "../utils/softDeleteState";
 import { rc47UserDataPartialUniqueIndexes as migration, rc47ActiveIndexFilterRepair as repair, RC47_USER_DATA_MIGRATIONS, SCHEMA_MIGRATIONS, ACTIVE_USER_PARTIAL_FILTER as migrationFilter } from "../services/migrations/rc47UserDataPartialUniqueIndexes";
 
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
-jest.mock("../services/mongoService", () => ({ mongoose: { connection: {} } }));
-jest.mock("../services/blockedIdentityService", () => ({ normalizeEmailCanonical: (email: string) => email.trim().toLowerCase() }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: { connection: {} } }));
+jest.mock("../services/account/blockedIdentityService", () => ({ normalizeEmailCanonical: (email: string) => email.trim().toLowerCase() }));
 
 type Index = {
   name: string;

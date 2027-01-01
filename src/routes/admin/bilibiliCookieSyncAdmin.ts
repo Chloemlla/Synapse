@@ -1,7 +1,7 @@
 import express from "express";
 import { authenticateAdmin } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
-import { getDeviceStatistics } from "../../services/bilibiliCookieSyncService";
+import { getDeviceStatistics } from "../../services/bilibili/bilibiliCookieSyncService";
 import logger from "../../utils/logger";
 
 /**

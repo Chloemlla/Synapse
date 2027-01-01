@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { config } from "../config/config";
 import { replayProtection } from "../middleware/replayProtection";
-import { destroyNonceStore } from "../services/nonceStore";
+import { destroyNonceStore } from "../services/infra/nonceStore";
 
 const SECRET = "test-replay-signing-secret";
 

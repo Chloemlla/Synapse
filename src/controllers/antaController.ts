@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { AntaService } from "../services/antaService";
-import { QueryStatsService } from "../services/queryStatsService";
+import { AntaService } from "../services/integrations/antaService";
+import { QueryStatsService } from "../services/telemetry/queryStatsService";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";
 

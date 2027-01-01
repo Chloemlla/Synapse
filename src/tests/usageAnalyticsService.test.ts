@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import RecommendationHistoryModel from "../models/recommendationHistoryModel";
-import { UsageAnalyticsService } from "../services/usageAnalyticsService";
+import { UsageAnalyticsService } from "../services/telemetry/usageAnalyticsService";
 import type { GenerationRecord, VoiceStyle } from "../types/recommendation";
 import logger from "../utils/logger";
 

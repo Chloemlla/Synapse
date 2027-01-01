@@ -2,7 +2,7 @@
  * NexAI 用户数据模型
  * 与原系统完全隔离，使用独立集合 nexai_users
  */
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 const nexaiUserSchema = new mongoose.Schema(
   {

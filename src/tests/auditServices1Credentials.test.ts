@@ -11,8 +11,8 @@ jest.mock("../models/bilibiliSyncModel", () => ({
 }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
-const { validateApiKey } = require("../services/apiKeyService") as typeof import("../services/apiKeyService");
-const { encryptCredential, getBilibiliSettings, verifyBilibiliCookie } = require("../services/bilibiliSyncService") as typeof import("../services/bilibiliSyncService");
+const { validateApiKey } = require("../services/apiKey/apiKeyService") as typeof import("../services/apiKey/apiKeyService");
+const { encryptCredential, getBilibiliSettings, verifyBilibiliCookie } = require("../services/bilibili/bilibiliSyncService") as typeof import("../services/bilibili/bilibiliSyncService");
 
 describe("audit services 1: authoritative credential state", () => {
   beforeEach(() => jest.clearAllMocks());

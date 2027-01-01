@@ -1,4 +1,4 @@
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import logger from "../../utils/logger";
 import { ChatHistoryModel } from "./models";
 import {

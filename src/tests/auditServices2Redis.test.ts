@@ -18,9 +18,9 @@ it("retries a rejected initial connect after backoff and stops retrying after sh
     destroy: jest.fn(),
   };
   mockCreateClient.mockReturnValueOnce(first).mockReturnValueOnce(second);
-  let service!: typeof import("../services/redisService")["redisService"];
+  let service!: typeof import("../services/infra/redisService")["redisService"];
   try {
-    jest.isolateModules(() => { service = require("../services/redisService").redisService; });
+    jest.isolateModules(() => { service = require("../services/infra/redisService").redisService; });
     await Promise.resolve();
     await Promise.resolve();
     expect(service.isAvailable()).toBe(false);

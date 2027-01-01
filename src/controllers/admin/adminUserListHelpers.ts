@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { buildAccountSecuritySummary } from "../../services/accountSecuritySummaryService";
+import { buildAccountSecuritySummary } from "../../services/account/accountSecuritySummaryService";
 import type { User } from "../../utils/userStorage";
 
 export type AdminUserRecord = User & {

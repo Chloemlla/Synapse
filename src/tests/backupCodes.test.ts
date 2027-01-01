@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { config } from "../config/config";
 import totpRoutes from "../routes/totpRoutes";
-import { createProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { createProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 import { UserStorage } from "../utils/userStorage";
 
 // 创建测试应用
@@ -43,8 +43,8 @@ jest.mock("../utils/userStorage", () => ({
 // 认证链上的会话服务也得替掉：authenticateToken 会走 assertActiveAuthSession/touchAuthSession，
 // 真实现要查库（本套件并没有起 Mongo），报错后被中间件的外层 catch 成 401，
 // 于是所有 “应该成功获取…” 的用例都只能看到 401。其他路由类套件早已这么做。
-jest.mock("../services/authSessionService", () => ({
-  ...jest.requireActual("../services/authSessionService"),
+jest.mock("../services/auth/authSessionService", () => ({
+  ...jest.requireActual("../services/auth/authSessionService"),
   assertActiveAuthSession: jest.fn().mockResolvedValue({ userAgent: "test-agent" }),
   touchAuthSession: jest.fn().mockResolvedValue(undefined),
 }));

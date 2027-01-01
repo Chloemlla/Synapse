@@ -1,4 +1,4 @@
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import { normalizeCommandId, normalizeCommandText } from "./commandText";
 import { assertQueueCapacity } from "./queuePolicy";
 import { QUEUE_DB_TIMEOUT_MS, withCommandQueueLock } from "./mongoQueueLock";

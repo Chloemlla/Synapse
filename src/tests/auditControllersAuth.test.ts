@@ -1,18 +1,18 @@
 import { NexaiAuthController } from "../controllers/nexai/nexaiAuthController";
 import { NexaiUserModel } from "../models/nexaiUserModel";
-import { NexaiAuthService } from "../services/nexaiAuthService";
+import { NexaiAuthService } from "../services/nexai/nexaiAuthService";
 import { getPublicBaseUrl } from "../controllers/auth/oauthController";
 import { generateAdminUserUpdatedEmailHtml } from "../templates/emailTemplates";
 import { updateCDK } from "../controllers/store/cdkController";
-import { CDKService } from "../services/cdkService";
+import { CDKService } from "../services/store/cdkService";
 
 jest.mock("../config/config", () => ({ config: {} }));
 jest.mock("../models/nexaiUserModel", () => ({ NexaiUserModel: { findOne: jest.fn() } }));
-jest.mock("../services/nexaiAuthService", () => ({ NexaiAuthService: { verifyPasskeyAuthentication: jest.fn() } }));
-jest.mock("../services/oauthService", () => ({}));
-jest.mock("../services/oidcService", () => ({}));
-jest.mock("../services/authSessionService", () => ({}));
-jest.mock("../services/cdkService", () => {
+jest.mock("../services/nexai/nexaiAuthService", () => ({ NexaiAuthService: { verifyPasskeyAuthentication: jest.fn() } }));
+jest.mock("../services/auth/oauthService", () => ({}));
+jest.mock("../services/auth/oidcService", () => ({}));
+jest.mock("../services/auth/authSessionService", () => ({}));
+jest.mock("../services/store/cdkService", () => {
   const instance = { updateCDK: jest.fn() };
   return { CDKService: { getInstance: () => instance } };
 });

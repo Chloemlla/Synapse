@@ -1,4 +1,4 @@
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import type { TtsSettingsStore } from "./tts.ports";
 
 export class RuntimeConfigTtsSettingsStore implements TtsSettingsStore {

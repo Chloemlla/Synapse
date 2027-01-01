@@ -2,8 +2,8 @@ import type { Router } from "express";
 import { requireAdminScope } from "../middleware/adminScope";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { auditLog } from "../middleware/auditLog";
-import { libreChatService } from "../services/libreChatService";
-import { mongoose } from "../services/mongoService";
+import { libreChatService } from "../services/librechat/libreChatService";
+import { mongoose } from "../services/infra/mongoService";
 import { normalizeWire } from "../services/librechat/wire";
 import { normalizePagination } from "./libreChatRoutes.shared";
 

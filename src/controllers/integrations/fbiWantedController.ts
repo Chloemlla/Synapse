@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import crypto from "node:crypto";
 import { isValidObjectId, Types } from "mongoose";
 import FBIWantedModel from "../../models/fbiWantedModel";
-import { IPFSService } from "../../services/ipfsService";
+import { IPFSService } from "../../services/ipfs/ipfsService";
 import { isAdminRole } from "../../middleware/auth";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";

@@ -6,8 +6,8 @@ import {
   finalizeApiKeyBilling,
   preauthorizeApiKeyBilling,
   setApiKeyBillingFaultInjectorForTests,
-} from "../services/apiKeyBillingService";
-import { mongoose } from "../services/mongoService";
+} from "../services/apiKey/apiKeyBillingService";
+import { mongoose } from "../services/infra/mongoService";
 
 function query<T>(value: T) {
   const result = {

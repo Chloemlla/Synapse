@@ -154,7 +154,7 @@ jest.mock("../utils/userStorage", () => {
 import app from "../app";
 import { config } from "../config/config";
 import { POLICY_DOCUMENT_HASH } from "../config/policyDocument";
-import { CURRENT_POLICY_VERSION, POLICY_AGREEMENT_KEYS } from "../services/policyConsentService";
+import { CURRENT_POLICY_VERSION, POLICY_AGREEMENT_KEYS } from "../services/policy/policyConsentService";
 
 const consentStore = jest.requireMock("../models/policyConsentModel") as ConsentStore;
 const { __ownerId: OWNER_ID } = jest.requireMock("../utils/userStorage") as { __ownerId: string };

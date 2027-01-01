@@ -6,8 +6,8 @@ import {
   OMITTED_DATASETS,
   listAccountExportTargets,
   sanitizeForExport,
-} from "../services/accountDataExportService";
-import { USER_CASCADE_COLLECTIONS } from "../services/userService";
+} from "../services/account/accountDataExportService";
+import { USER_CASCADE_COLLECTIONS } from "../services/account/userService";
 
 /**
  * 账户数据导出（管理端）的两条硬约束：

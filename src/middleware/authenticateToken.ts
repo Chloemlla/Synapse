@@ -5,7 +5,7 @@ import logger from "../utils/logger";
 import type { AuthenticatedRequest } from "../types/authRequest";
 import { getTokenFromRequest } from "../utils/authCookie";
 import { UserStorage } from "../utils/userStorage";
-import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/authSessionService";
+import { assertActiveAuthSession, hashAuthCredential, touchAuthSession } from "../services/auth/authSessionService";
 import { USER_DELETED_FIELD, isSoftDeleted } from "../utils/softDeleteState";
 import { getClientIP } from "../utils/ipUtils";
 import { enforceAccountStepUp } from "./accountStepUpGuard";

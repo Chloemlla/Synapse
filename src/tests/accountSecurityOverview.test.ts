@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { buildAccountSecurityOverview, countBackupCodes } from "../services/accountSecurityOverviewService";
+import { buildAccountSecurityOverview, countBackupCodes } from "../services/account/accountSecurityOverviewService";
 import type { User } from "../utils/userStorageTypes";
 
 /**

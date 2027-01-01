@@ -1,9 +1,9 @@
 import { EventEmitter } from "node:events";
 import { EDGE_DEFAULT_BASE_URL, type TtsProviderRuntimeConfig } from "../config/ttsProviderConfig";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import {
   CDictMicrosoftSpeechError, normalizeMicrosoftSpeechLocale, synthesizeMicrosoftSpeech,
-} from "../services/cdictMicrosoftSpeechService";
+} from "../services/cdict/cdictMicrosoftSpeechService";
 import { EdgeHandshakeError, EdgeTtsClient, type EdgeSynthesisInput } from "../tts/edge/edge.client";
 
 const mp3 = Buffer.from("ID3test-audio");

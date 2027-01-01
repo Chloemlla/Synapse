@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export interface ApiKeyDoc {
   keyId: string; // 公开标识，如 ak_xxxx（前缀 + 8位随机）

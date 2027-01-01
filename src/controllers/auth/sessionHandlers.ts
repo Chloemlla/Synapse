@@ -4,14 +4,14 @@ import {
   listAuthDevices,
   revokeAuthCredential,
   revokeAuthDevice,
-} from "../../services/authSessionService";
-import { listLinkedAccounts } from "../../services/accountIdentityService";
-import { buildAccountSecurityOverview } from "../../services/accountSecurityOverviewService";
+} from "../../services/auth/authSessionService";
+import { listLinkedAccounts } from "../../services/account/accountIdentityService";
+import { buildAccountSecurityOverview } from "../../services/account/accountSecurityOverviewService";
 import type { AuthenticatedRequest } from "../../types/authRequest";
 import { clearAuthSessionCookie, getTokenFromRequest, setAuthSessionCookie } from "../../utils/authCookie";
 import logger from "../../utils/logger";
 import { UserStorage } from "../../utils/userStorage";
-import type { AccountSecurityFacts } from "../../services/userService";
+import type { AccountSecurityFacts } from "../../services/account/userService";
 
 export async function getCurrentUser(req: Request, res: Response) {
   try {

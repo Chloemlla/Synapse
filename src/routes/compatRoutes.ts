@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { lcCompatLimiter } from "../middleware/routeLimiters";
-import { libreChatService } from "../services/libreChatService";
+import { libreChatService } from "../services/librechat/libreChatService";
 
 const router = Router();
 

@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
-import { getAuthSessionMetadata, getLatestAuthSessionIpLocation, issueTrackedLoginToken } from "../../services/authSessionService";
-import { scheduleLoginRiskSignals, recordAccountAbuseSignal } from "../../services/accountRiskService";
-import { isGeoJump } from "../../services/geoRisk";
+import { getAuthSessionMetadata, getLatestAuthSessionIpLocation, issueTrackedLoginToken } from "../../services/auth/authSessionService";
+import { scheduleLoginRiskSignals, recordAccountAbuseSignal } from "../../services/risk/accountRiskService";
+import { isGeoJump } from "../../services/risk/geoRisk";
 import { config } from "../../config/config";
-import { sendEmail } from "../../services/emailSender";
-import { sendThrottledAuthNotification } from "../../services/authEmailNotificationService";
+import { sendEmail } from "../../services/email/emailSender";
+import { sendThrottledAuthNotification } from "../../services/auth/authEmailNotificationService";
 import {
   POLICY_AGREEMENT_KEYS,
   POLICY_CONSENT_REQUIRED_MESSAGE,
@@ -12,7 +12,7 @@ import {
   resolveRequestFingerprint,
   shouldRequireAuthPolicyConsent,
   writePolicyConsent,
-} from "../../services/policyConsentService";
+} from "../../services/policy/policyConsentService";
 import { readCaptchaChallenge } from "../../services/turnstile/challenge";
 import {
   generateAccountLockedEmailHtml,
@@ -36,7 +36,7 @@ import {
   readLoginBackoffState,
   recordLoginFailure,
   LOGIN_BACKOFF_THRESHOLD,
-} from "../../services/loginBackoffService";
+} from "../../services/auth/loginBackoffService";
 
 function summarizeAuthBody(body: any) {
   const challenge = readCaptchaChallenge(body);

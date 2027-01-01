@@ -1,8 +1,8 @@
 import axios from "axios";
 import type { Request, Response } from "express";
 import { isAdminRole } from "../../middleware/auth";
-import { IPFSService } from "../../services/ipfsService";
-import { TransactionService } from "../../services/transactionService";
+import { IPFSService } from "../../services/ipfs/ipfsService";
+import { TransactionService } from "../../services/store/transactionService";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 import { errorStatus, safeFailureDetails } from "../errorResponse";

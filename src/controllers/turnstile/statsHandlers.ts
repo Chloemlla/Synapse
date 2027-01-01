@@ -1,6 +1,6 @@
 import logger from "../../utils/logger";
 import type { Request, Response } from "express";
-import { TurnstileService } from "../../services/turnstileService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import { requireAdmin, isValidIpOrCidr, requireSuperAdmin } from "./_helpers";
 
 export async function cleanupExpiredFingerprints(req: Request, res: Response) {

@@ -11,7 +11,7 @@ jest.mock("../models/authEmailCooldownModel", () => ({
   },
 }));
 jest.mock("../utils/logger", () => ({ warn: jest.fn() }));
-import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail } from "../services/authEmailCooldownService";
+import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail } from "../services/auth/authEmailCooldownService";
 
 beforeEach(() => {
   jest.resetAllMocks();

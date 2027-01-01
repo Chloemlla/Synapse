@@ -10,17 +10,17 @@ jest.mock("../models/cdkModel", () => ({ __esModule: true, default: {
   findById: mockCdkFindById, findByIdAndUpdate: mockCdkUpdate, countDocuments: mockCdkCount, find: mockCdkFind,
 } }));
 jest.mock("../models/resourceModel", () => ({ __esModule: true, default: {} }));
-jest.mock("../services/resourceService", () => ({ ResourceService: class {} }));
-jest.mock("../services/transactionService", () => ({ TransactionService: {} }));
+jest.mock("../services/store/resourceService", () => ({ ResourceService: class {} }));
+jest.mock("../services/store/transactionService", () => ({ TransactionService: {} }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: {} }));
-jest.mock("../services/emailSender", () => ({ sendEmail: jest.fn() }));
+jest.mock("../services/email/emailSender", () => ({ sendEmail: jest.fn() }));
 jest.mock("../templates/emailTemplates", () => ({ generateCDKActivatedEmailHtml: jest.fn() }));
 jest.mock("../middleware/auth", () => ({ isAdminRole: jest.fn() }));
-jest.mock("../services/turnstileService", () => ({ TurnstileService: {} }));
+jest.mock("../services/turnstile/turnstileService", () => ({ TurnstileService: {} }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), error: jest.fn() } }));
 
-const { CDKService } = require("../services/cdkService") as typeof import("../services/cdkService");
-const { imageDataService } = require("../services/imageDataService") as typeof import("../services/imageDataService");
+const { CDKService } = require("../services/store/cdkService") as typeof import("../services/store/cdkService");
+const { imageDataService } = require("../services/media/imageDataService") as typeof import("../services/media/imageDataService");
 const mockWriteStream = require("node:fs").createWriteStream as jest.Mock;
 
 describe("audit services 1: persistence operations", () => {
@@ -28,7 +28,7 @@ describe("audit services 1: persistence operations", () => {
   afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
   it("clears an explicitly null expiry and leaves an omitted expiry unchanged", async () => {
-    const service = Object.create(CDKService.prototype) as import("../services/cdkService").CDKService;
+    const service = Object.create(CDKService.prototype) as import("../services/store/cdkService").CDKService;
     const id = "1234567890abcdef12345678";
     mockCdkFindById.mockResolvedValue({ isUsed: false });
     mockCdkUpdate.mockResolvedValue({ id });
@@ -43,7 +43,7 @@ describe("audit services 1: persistence operations", () => {
 
   it("allocates distinct files for concurrent exports within the same second", async () => {
     jest.useFakeTimers({ now: new Date("2026-10-07T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
-    const service = Object.create(CDKService.prototype) as import("../services/cdkService").CDKService;
+    const service = Object.create(CDKService.prototype) as import("../services/store/cdkService").CDKService;
     Object.defineProperty(service, "EXPORT_DIR", { value: process.cwd() });
     mockCdkCount.mockResolvedValue(6);
     mockCdkFind.mockImplementation(() => ({

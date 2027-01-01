@@ -1,5 +1,5 @@
 import { type Document, type Model, Schema } from "mongoose";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 // 隐私政策同意记录接口
 export interface IPolicyConsent extends Document {

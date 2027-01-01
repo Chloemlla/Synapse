@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { config } from "../config/config";
 import { shouldBypassSecurityComponent } from "../security/securityPolicy";
 import { getClientIP } from "../utils/ipUtils";
-import IpVerificationService from "../services/ipVerificationService";
+import IpVerificationService from "../services/ip/ipVerificationService";
 
 function shouldSkipVerificationEnforcement(req: Request): boolean {
   if (config.enableFirstVisitVerification === false) return true;

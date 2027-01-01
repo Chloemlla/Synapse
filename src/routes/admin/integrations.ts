@@ -1,19 +1,19 @@
 import express from "express";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { auditLog } from "../../middleware/auditLog";
-import { cacheService } from "../../services/cacheService";
+import { cacheService } from "../../services/infra/cacheService";
 import {
   addSuppression,
   getSuppressionStats,
   isEmailSuppressed,
   listSuppressions,
   removeSuppression,
-} from "../../services/emailSuppressionService";
-import { mongoose } from "../../services/mongoService";
-import { recommendationService } from "../../services/recommendationService";
-import { redisService } from "../../services/redisService";
-import { getRegistrationInviteStats } from "../../services/registrationInviteService";
-import { WebhookEventService } from "../../services/webhookEventService";
+} from "../../services/email/emailSuppressionService";
+import { mongoose } from "../../services/infra/mongoService";
+import { recommendationService } from "../../services/integrations/recommendationService";
+import { redisService } from "../../services/infra/redisService";
+import { getRegistrationInviteStats } from "../../services/auth/registrationInviteService";
+import { WebhookEventService } from "../../services/integrations/webhookEventService";
 import logger from "../../utils/logger";
 import { firstString } from "../../utils/httpParam";
 

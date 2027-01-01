@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { MediaService } from "../../services/mediaService";
+import { MediaService } from "../../services/media/mediaService";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 import { sendToolFailure } from "../errorResponse";

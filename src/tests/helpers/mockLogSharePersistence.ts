@@ -67,7 +67,7 @@ const mockLogShareModel = {
   }),
 };
 
-jest.mock("../../services/mongoService", () => {
+jest.mock("../../services/infra/mongoService", () => {
   const actualModule = jest.requireActual<typeof import("mongoose")>("mongoose");
   const actualMongoose: any = actualModule.default || actualModule;
   const models = new Proxy(actualMongoose.models, {

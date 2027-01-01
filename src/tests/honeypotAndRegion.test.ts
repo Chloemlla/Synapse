@@ -24,7 +24,7 @@ jest.mock("../services/turnstile/ipBan", () => ({ manualBanIp: jest.fn(async () 
 jest.mock("../services/turnstile/honeypotBan", () => ({
   evaluateHoneypotRepeatBan: jest.fn(async () => ({ banned: false, hitsInWindow: 0, threshold: 2 })),
 }));
-jest.mock("../services/ipRiskService", () => ({ getCachedIpRisk: jest.fn(async () => null) }));
+jest.mock("../services/ip/ipRiskService", () => ({ getCachedIpRisk: jest.fn(async () => null) }));
 jest.mock("../config/config", () => ({ config: { regionPolicy: { mode: "off", allowedCountries: [], blockedCountries: [], failOpen: true } } }));
 
 import { buildHoneypotResponseBody, isHoneypotPath, getActiveTarpitConnections, TARPIT_LIMITS } from "../security/honeypot";

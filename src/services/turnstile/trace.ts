@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import logger from "../../utils/logger";
-import { connectMongo, mongoose } from "../mongoService";
+import { connectMongo, mongoose } from "../infra/mongoService";
 import { getTraceModel } from "./models";
 
 export function generateUniqueTraceId(): string {

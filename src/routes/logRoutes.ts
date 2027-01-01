@@ -8,7 +8,7 @@ import { isAdminRole, isSuperAdmin, authenticateSuperAdmin } from "../middleware
 import { auditLog } from "../middleware/auditLog";
 import { authenticateToken } from "../middleware/authenticateToken";
 import ArchiveModel from "../models/archiveModel";
-import { connectMongo } from "../services/mongoService";
+import { connectMongo } from "../services/infra/mongoService";
 import { firstString } from "../utils/httpParam";
 import { getTokenFromRequest } from "../utils/authCookie";
 import logger from "../utils/logger";

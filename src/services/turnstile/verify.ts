@@ -2,7 +2,7 @@ import axios from "axios";
 import { config } from "../../config/config";
 import { TempFingerprintModel } from "../../models/tempFingerprintModel";
 import logger from "../../utils/logger";
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 import { generateAccessToken } from "./accessToken";
 import { verifyCapToken } from "./cap";
 import { sanitizeCapEndpoint } from "./capEndpoint";

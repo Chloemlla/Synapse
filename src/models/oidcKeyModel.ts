@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /** OIDC id_token 签名公钥的 JWK 表示（RFC 7517，RS256）。 */
 export interface OidcPublicJwk {

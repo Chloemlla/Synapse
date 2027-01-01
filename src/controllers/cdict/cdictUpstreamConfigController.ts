@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { CdictUpstreamValidationError } from "../../config/cdictUpstreamConfig";
 import { isAdminRole, isSuperAdmin } from "../../middleware/auth";
-import { mongoose } from "../../services/mongoService";
-import { RuntimeConfigService } from "../../services/runtimeConfigService";
+import { mongoose } from "../../services/infra/mongoService";
+import { RuntimeConfigService } from "../../services/runtimeConfig/runtimeConfigService";
 
 function checkAccess(req: Request, res: Response, write: boolean): boolean {
   res.setHeader("Cache-Control", "private, no-store");

@@ -20,7 +20,7 @@ import {
   isRiskExemptionEnabled,
   resetRiskExemptionWarningForTests,
   shouldExemptFromRiskControl,
-} from "../services/riskExemption";
+} from "../services/risk/riskExemption";
 
 afterEach(() => {
   delete process.env.RISK_EXEMPTION_DISABLED;

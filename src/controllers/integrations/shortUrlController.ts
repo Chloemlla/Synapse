@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { ShortUrlService } from "../../services/shortUrlService";
-import { shortUrlHotQueryService } from "../../services/shortUrlHotQueryService";
+import { ShortUrlService } from "../../services/shortUrlStorage/shortUrlService";
+import { shortUrlHotQueryService } from "../../services/shortUrlStorage/shortUrlHotQueryService";
 import logger from "../../utils/logger";
 
 // 允许的 URL 协议白名单

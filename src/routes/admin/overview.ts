@@ -1,7 +1,7 @@
 import express from "express";
 import { authenticateAdmin } from "../../middleware/auth";
 import { requireAdminScope } from "../../middleware/adminScope";
-import { adminOverviewService } from "../../services/adminOverviewService";
+import { adminOverviewService } from "../../services/admin/adminOverviewService";
 import logger from "../../utils/logger";
 
 /**

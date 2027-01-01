@@ -11,9 +11,9 @@ import { adminAuthMiddleware, authenticateSuperAdmin, authMiddlewareV2 as authMi
 import { optionalAdminAuth, requireAdminOrAnonymous, sessionAdmin } from "../middleware/optionalAdminAuth";
 import { createLimiter } from "../middleware/routeLimiters";
 import { replayProtection } from "../middleware/replayProtection";
-import { mongoose } from "../services/mongoService";
-import { ShortUrlService } from "../services/shortUrlService";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { mongoose } from "../services/infra/mongoService";
+import { ShortUrlService } from "../services/shortUrlStorage/shortUrlService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { config } from "../config/config";
 import { requireSecuritySession } from "../utils/securitySession";
 import logger from "../utils/logger";

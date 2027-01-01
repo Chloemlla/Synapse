@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { isSuperAdmin } from "../../middleware/auth";
 import { adminMongoExportLimiter, adminMongoLimiter } from "../../middleware/routeLimiters";
-import { AuditLogService } from "../../services/auditLogService";
+import { AuditLogService } from "../../services/audit/auditLogService";
 import {
   exportMongoAdminDocuments,
   getMongoAdminCollectionDetail,
@@ -9,7 +9,7 @@ import {
   listMongoAdminCollections,
   listMongoAdminDocuments,
   parseBooleanFlag,
-} from "../../services/mongoAdminService";
+} from "../../services/infra/mongoAdminService";
 import logger from "../../utils/logger";
 import { firstString } from "../../utils/httpParam";
 import { assertSecuritySessionBinding, hasValidSecuritySession } from "../../utils/securitySession";

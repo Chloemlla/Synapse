@@ -13,7 +13,7 @@ import PixelEvidenceApprovalModel from "../models/pixelEvidenceApprovalModel";
 import PixelEvidenceHoldModel from "../models/pixelEvidenceHoldModel";
 import PixelTaskAccessModel from "../models/pixelTaskAccessModel";
 import PixelUsageLogModel from "../models/pixelUsageLogModel";
-import { createLegalHold, releaseLegalHold, checkAnyLegalHold } from "../services/legalHoldService";
+import { createLegalHold, releaseLegalHold, checkAnyLegalHold } from "../services/legal/legalHoldService";
 import { decryptPixelEvidence, encryptPixelEvidence } from "../pixel/evidenceCrypto";
 import {
   capturePixelEvidence,
@@ -54,7 +54,7 @@ jest.mock("../models/pixelUsageLogModel", () => ({
   __esModule: true,
   default: { find: jest.fn(), findOne: jest.fn() },
 }));
-jest.mock("../services/legalHoldService", () => ({
+jest.mock("../services/legal/legalHoldService", () => ({
   __esModule: true,
   createLegalHold: jest.fn(),
   releaseLegalHold: jest.fn(),

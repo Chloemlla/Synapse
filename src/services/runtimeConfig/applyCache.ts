@@ -3,7 +3,7 @@ import { refreshLumenConfig } from "../../config/lumen";
 import type { RuntimeConfigDefaults } from "../../config/runtimeConfigDefaults";
 import type { RuntimeConfigKey } from "../../models/runtimeConfigModel";
 import logger from "../../utils/logger";
-import { normalizeStoredExtensionConfig } from "../bilibiliExtensionBundle";
+import { normalizeStoredExtensionConfig } from "../bilibili/bilibiliExtensionBundle";
 import { getDefaults } from "./coreStore";
 import {
   normalizeStoredGoogleAuthConfig,

@@ -1,4 +1,4 @@
-jest.mock("../services/mongoService", () => ({ mongoose: require("mongoose"), isConnected: () => true }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: require("mongoose"), isConnected: () => true }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock("../models/mediaToolModels", () => ({ MediaToolCookiesModel: { findOne: jest.fn(), updateOne: jest.fn() } }));
 

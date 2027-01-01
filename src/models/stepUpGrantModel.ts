@@ -1,5 +1,5 @@
 import type { Document } from "mongoose";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /**
  * step-up grant（RC-46 / D22）。

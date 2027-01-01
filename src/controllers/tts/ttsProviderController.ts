@@ -6,7 +6,7 @@ import {
   validateFishAudioProxyUrl,
   type FishAudioCatalogRequest,
 } from "../../config/fishAudioCatalog";
-import { RuntimeConfigService } from "../../services/runtimeConfigService";
+import { RuntimeConfigService } from "../../services/runtimeConfig/runtimeConfigService";
 import { EdgeTtsClient } from "../../tts/edge/edge.client";
 import { normalizeEdgeVoiceCatalog } from "../../tts/edge/edge.voices";
 import logger from "../../utils/logger";

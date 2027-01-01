@@ -1,4 +1,4 @@
-import { EMPTY_BILIBILI_EXTENSION_CONFIG, type ExtensionBundleConfig } from "../services/bilibiliExtensionBundle";
+import { EMPTY_BILIBILI_EXTENSION_CONFIG, type ExtensionBundleConfig } from "../services/bilibili/bilibiliExtensionBundle";
 import { CDICT_UPSTREAM_DEFAULTS, type CdictUpstreamRuntimeConfig } from "./cdictUpstreamConfig";
 import {
   EDGE_DEFAULT_BASE_URL,

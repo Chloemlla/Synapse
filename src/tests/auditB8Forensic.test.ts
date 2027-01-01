@@ -9,7 +9,7 @@
  *  e) 未完成双人确认 / 非当事人不能下载。
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import {
   ForensicAuditLogModel,
   ForensicExportRequestModel,
@@ -22,15 +22,15 @@ import {
   assertWithinExportCap,
   buildForensicExportSources,
   recordForensicEvent,
-} from "../services/forensicAuditService";
-import { AuditLogService } from "../services/auditLogService";
+} from "../services/audit/forensicAuditService";
+import { AuditLogService } from "../services/audit/auditLogService";
 
 jest.mock("../utils/logger", () => ({
   __esModule: true,
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   __esModule: true,
   AuditLogService: { log: jest.fn().mockResolvedValue(undefined) },
 }));

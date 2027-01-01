@@ -7,7 +7,7 @@ const mockMongoose = {
   },
 };
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: mockMongoose,
 }));
 
@@ -32,7 +32,7 @@ import {
   FISH_AUDIO_DEFAULT_BASE_URL,
   FISH_AUDIO_DEFAULT_MODEL,
 } from "../config/ttsProviderConfig";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { EDGE_BUILTIN_VOICE_OPTIONS } from "../tts/edge/edge.voices.snapshot";
 
 function mockReadResult(value: unknown) {

@@ -9,7 +9,7 @@ interface AuthRequest extends Request {
 }
 
 import { basename, join } from "node:path";
-import { CDKService } from "../../services/cdkService";
+import { CDKService } from "../../services/store/cdkService";
 
 const cdkService = CDKService.getInstance();
 

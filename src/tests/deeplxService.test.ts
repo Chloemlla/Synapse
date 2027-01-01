@@ -6,7 +6,7 @@ import {
   getDeepLXConfigSummary,
   isDeepLXConfigured,
   translateWithDeepLX,
-} from "../services/deeplxService";
+} from "../services/integrations/deeplxService";
 
 jest.mock("axios");
 

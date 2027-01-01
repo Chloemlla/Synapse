@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { LRUCache } from "lru-cache";
 import { config } from "../config/config";
 import { IpBanModel } from "../models/ipBanModel";
-import { redisService } from "../services/redisService.js";
+import { redisService } from "../services/infra/redisService.js";
 import { MAX_VIOLATIONS } from "../services/turnstile/constants";
 import { sendIpBlockResponse } from "../security/ipBlockPage";
 import { securityBypassPolicy } from "../security/securityPolicy";

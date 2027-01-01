@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { resolveSitePageForApiPath, isSiteGateExempt } from "../config/sitePages";
-import { checkApiPageAccess } from "../services/pageAccessConfigService";
+import { checkApiPageAccess } from "../services/admin/pageAccessConfigService";
 
 /**
  * 站点页面权限的**请求侧**执行点。

@@ -3,7 +3,7 @@ import {
   buildTtsProviderExecutionSnapshot,
   type TtsProviderExecutionSnapshot,
 } from "../config/ttsProviderConfig";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { TtsGenerationError } from "./tts.errors";
 import { EdgeTtsProvider } from "./tts.edge-provider";
 import { FishAudioTtsProvider } from "./tts.fish-provider";

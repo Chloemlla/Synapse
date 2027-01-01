@@ -5,7 +5,7 @@ import {
   buildBulkTicketUpdate,
   buildTicketEvent,
   normalizeCsatInput,
-} from "../services/ticketWorkflowService";
+} from "../services/ticket/ticketWorkflowService";
 
 /**
  * 工单 v2 的纯函数单测：事件构造、CSAT 校验、批量更新构造、视图脱敏。

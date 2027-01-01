@@ -14,9 +14,9 @@ import {
   CACHE_LOOKUP_STATUS,
   type IpRiskCaller,
   type IpRiskDecision,
-} from "../../services/ipRiskService";
-import { mongoose } from "../../services/mongoService";
-import { currentDayKey, docToParsed, toRiskResult } from "../../services/proxycheckParsing";
+} from "../../services/ip/ipRiskService";
+import { mongoose } from "../../services/infra/mongoService";
+import { currentDayKey, docToParsed, toRiskResult } from "../../services/proxycheck/proxycheckParsing";
 import {
   DEFAULT_QUOTA_DAYS,
   buildIpMatcher,
@@ -25,9 +25,9 @@ import {
   parseProbeReportQuery,
   parseQuotaQuery,
   parseRiskCacheQuery,
-} from "../../services/proxycheckLogQuery";
-import { computePayloadSignature, fingerprintSecret, verifyPayloadSignature } from "../../services/proxycheckSignature";
-import { RuntimeConfigService } from "../../services/runtimeConfigService";
+} from "../../services/proxycheck/proxycheckLogQuery";
+import { computePayloadSignature, fingerprintSecret, verifyPayloadSignature } from "../../services/proxycheck/proxycheckSignature";
+import { RuntimeConfigService } from "../../services/runtimeConfig/runtimeConfigService";
 
 /**
  * proxycheck.io 集成只读面板的数据源（超级管理员专用，全部 GET）。

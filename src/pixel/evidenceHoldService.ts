@@ -1,7 +1,7 @@
 import PixelEvidenceHoldModel from "../models/pixelEvidenceHoldModel";
 import PixelTaskAccessModel from "../models/pixelTaskAccessModel";
 import PixelUsageLogModel from "../models/pixelUsageLogModel";
-import { createLegalHold, releaseLegalHold, checkAnyLegalHold } from "../services/legalHoldService";
+import { createLegalHold, releaseLegalHold, checkAnyLegalHold } from "../services/legal/legalHoldService";
 import logger from "../utils/logger";
 import { newPixelId } from "./runtime";
 import { pixelUsageLogService } from "./usageLogService";

@@ -1,4 +1,4 @@
-import { describeCDictLanguageResponse, sanitizeCDictLanguageMessage } from "../services/cdictLanguageDiagnostics";
+import { describeCDictLanguageResponse, sanitizeCDictLanguageMessage } from "../services/cdict/cdictLanguageDiagnostics";
 
 it("shows an empty upstream error message honestly and retains the known response shape", () => {
   expect(describeCDictLanguageResponse({ code: 10000, data: null, msg: "", requestId: null, serviceRegion: "cn" }))

@@ -60,7 +60,7 @@ import {
   EcoEnchantsService,
   type LicenseVerifyRequest,
   verifyEcoEnchantsRuntimeActivationToken,
-} from "../services/ecoEnchantsService";
+} from "../services/ecoEnchants/ecoEnchantsService";
 
 const mockedLicenseModel = EcoEnchantsLicenseModel as jest.Mocked<typeof EcoEnchantsLicenseModel>;
 const mockedActivationModel = EcoEnchantsActivationModel as jest.Mocked<typeof EcoEnchantsActivationModel>;

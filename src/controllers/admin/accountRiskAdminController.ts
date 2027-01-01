@@ -1,13 +1,13 @@
 import type { NextFunction, Request, Response } from "express";
 import { AccountIpSignal } from "../../models/accountIpSignalModel";
 import { SecurityEvent } from "../../models/securityEventModel";
-import { mongoose } from "../../services/mongoService";
-import { RuntimeConfigService } from "../../services/runtimeConfigService";
-import { UserModel } from "../../services/userService";
+import { mongoose } from "../../services/infra/mongoService";
+import { RuntimeConfigService } from "../../services/runtimeConfig/runtimeConfigService";
+import { UserModel } from "../../services/account/userService";
 import {
   ACCOUNT_ABUSE_EVENT_PREFIX,
   AUTOMATION_TRACE_EVENT,
-} from "../../services/accountRiskService";
+} from "../../services/risk/accountRiskService";
 import {
   ACCOUNT_RESTRICTED_CODE,
   ACCOUNT_RISK_SUPPORT_EMAIL,

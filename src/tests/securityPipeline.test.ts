@@ -6,8 +6,8 @@ import {
   preTamperRouteModules,
   validateRouteGovernance,
 } from "../routes";
-import { AUDIT_LOG_OPENAPI_EXTENSION } from "../services/auditLogMetadata";
-import { addAuditLogMetadataToOpenapiDocument } from "../services/openapiDocumentService";
+import { AUDIT_LOG_OPENAPI_EXTENSION } from "../services/audit/auditLogMetadata";
+import { addAuditLogMetadataToOpenapiDocument } from "../services/infra/openapiDocumentService";
 import { getSecurityPipelineSteps } from "../security/securityPipeline";
 import { shouldBypassSecurityComponent } from "../security/securityPolicy";
 

@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { apiDocsAuthGate } from "../middleware/apiDocsAuth";
 import { openapiLimiter } from "../middleware/routeLimiters";
-import { readOpenapiJson } from "../services/openapiDocumentService";
+import { readOpenapiJson } from "../services/infra/openapiDocumentService";
 
 async function sendApiDocsJson(_req: Request, res: Response): Promise<void> {
   try {

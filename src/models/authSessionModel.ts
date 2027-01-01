@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export type AuthSessionKind = "jwt" | "client-token" | "oauth";
 export type AuthClientType =

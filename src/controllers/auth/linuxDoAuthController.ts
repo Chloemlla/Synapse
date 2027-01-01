@@ -10,16 +10,16 @@ import {
   parseLinuxDoAuthClient,
   resolveLinuxDoFrontendCallbackUrl,
   type LinuxDoAuthIntent,
-} from "../../services/linuxDoAuthService";
-import { buildProviderBindPageRedirect } from "../../services/providerBindSessionService";
+} from "../../services/auth/linuxDoAuthService";
+import { buildProviderBindPageRedirect } from "../../services/auth/providerBindSessionService";
 import { getClientIP } from "../../utils/ipUtils";
-import { getAuthSessionMetadata, touchAuthSession } from "../../services/authSessionService";
+import { getAuthSessionMetadata, touchAuthSession } from "../../services/auth/authSessionService";
 import logger from "../../utils/logger";
 import {
   ACCOUNT_SUSPENDED_CODE,
   buildAccountSuspendedBody,
   isAccountSuspendedFailure,
-} from "../../services/providerAuthErrors";
+} from "../../services/auth/providerAuthErrors";
 
 function parseIntent(value: unknown): LinuxDoAuthIntent {
   return value === "register" ? "register" : "login";

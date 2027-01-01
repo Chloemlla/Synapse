@@ -1,6 +1,6 @@
 import { allowedOrigins, isOriginAllowed } from "../middleware/corsMiddleware";
-import { extensionOriginFromPublicKey } from "../services/bilibiliExtensionBundle";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { extensionOriginFromPublicKey } from "../services/bilibili/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 
 describe("corsMiddleware origin allowlist", () => {
   it("allows the apex and the frontends served from its subdomains", () => {

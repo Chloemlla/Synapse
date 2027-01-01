@@ -12,7 +12,7 @@ jest.mock("../middleware/authenticateToken", () => ({ authenticateToken: (req: a
 jest.mock("../middleware/auth", () => ({ isAdminRole: (role: string) => role === "admin", isSuperAdmin: () => false }));
 jest.mock("../middleware/auditLog", () => ({ auditLog: () => (_req: any, _res: any, next: () => void) => next() }));
 jest.mock("../middleware/replayProtection", () => ({ replayProtection: () => (_req: any, _res: any, next: () => void) => next() }));
-jest.mock("../services/shortUrlMigrationService", () => ({ shortUrlMigrationService: {} }));
+jest.mock("../services/shortUrlStorage/shortUrlMigrationService", () => ({ shortUrlMigrationService: {} }));
 jest.mock("../utils/authCookie", () => ({ getTokenFromRequest: () => "test-token" }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { debug: jest.fn(), error: jest.fn() } }));
 

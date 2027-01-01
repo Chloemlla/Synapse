@@ -2,8 +2,8 @@ import { Router, type Response } from "express";
 import { auditLog } from "../../middleware/auditLog";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { requireAllowedOriginForWrites } from "../../middleware/corsMiddleware";
-import { BilibiliExtensionBundleError } from "../../services/bilibiliExtensionBundle";
-import { RuntimeConfigService } from "../../services/runtimeConfigService";
+import { BilibiliExtensionBundleError } from "../../services/bilibili/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../../services/runtimeConfig/runtimeConfigService";
 import logger from "../../utils/logger";
 
 const router = Router();

@@ -29,7 +29,7 @@ import {
 import { assertSecuritySessionBinding, hasValidSecuritySession } from "../../utils/securitySession";
 import { suppressAuditPayloadCapture } from "../../pixel/requestAudit";
 import { PixelDomainError, type PixelAdminDashboardView } from "../../pixel/types";
-import { AuditLogService, type AuditEntry } from "../../services/auditLogService";
+import { AuditLogService, type AuditEntry } from "../../services/audit/auditLogService";
 import logger from "../../utils/logger";
 
 /**

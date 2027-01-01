@@ -11,14 +11,14 @@ import {
   resolveMobileLoginUser,
   revokeClientLoginToken,
   rotateClientLoginToken,
-} from "../../services/mobileLoginService";
-import { isIntegrityActive, issueIntegrityNonce } from "../../services/mobileIntegrityService";
+} from "../../services/auth/mobileLoginService";
+import { isIntegrityActive, issueIntegrityNonce } from "../../services/auth/mobileIntegrityService";
 import { getClientIP } from "../../utils/ipUtils";
-import { getAuthSessionMetadata } from "../../services/authSessionService";
+import { getAuthSessionMetadata } from "../../services/auth/authSessionService";
 import {
   buildAccountSuspendedBody,
   AccountSuspendedError,
-} from "../../services/providerAuthErrors";
+} from "../../services/auth/providerAuthErrors";
 import logger from "../../utils/logger";
 import type { User } from "../../utils/userStorage";
 

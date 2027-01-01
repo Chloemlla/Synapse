@@ -1,19 +1,19 @@
 import type { Request, Response } from "express";
 import { config } from "../config/config";
 import { getOrCreateRequestRiskContext } from "../utils/requestRiskContext";
-import { shouldExemptFromRiskControl } from "../services/riskExemption";
-import { getCachedIpRisk } from "../services/ipRiskService";
-import { handleIdcEgressRisk, recordAccountAbuseSignal } from "../services/accountRiskService";
-import { isDatacenterEgress } from "../services/geoRisk";
+import { shouldExemptFromRiskControl } from "../services/risk/riskExemption";
+import { getCachedIpRisk } from "../services/ip/ipRiskService";
+import { handleIdcEgressRisk, recordAccountAbuseSignal } from "../services/risk/accountRiskService";
+import { isDatacenterEgress } from "../services/risk/geoRisk";
 import { manualBanIp } from "../services/turnstile/ipBan";
 import {
   computePayloadHash,
   issueStepUpChallenge,
   redeemStepUpGrant,
   type StepUpChallengeResult,
-} from "../services/stepUpService";
+} from "../services/auth/stepUpService";
 import { collectCaptchaProviders } from "../services/turnstile/providers";
-import { getAccountRiskState } from "../services/userService";
+import { getAccountRiskState } from "../services/account/userService";
 import type { AuthenticatedRequest } from "../types/authRequest";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";

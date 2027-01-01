@@ -1,4 +1,4 @@
-import { IPFSService } from "../services/ipfsService";
+import { IPFSService } from "../services/ipfs/ipfsService";
 
 describe("IPFSService", () => {
   describe("uploadFile", () => {

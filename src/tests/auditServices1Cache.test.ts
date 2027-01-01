@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-jest.mock("../services/mongoService", () => ({ mongoose: jest.requireActual("mongoose") }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: jest.requireActual("mongoose") }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), debug: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
-const { ClarityService } = require("../services/clarityService") as typeof import("../services/clarityService");
-const { GitHubBillingService } = require("../services/githubBillingService") as typeof import("../services/githubBillingService");
+const { ClarityService } = require("../services/telemetry/clarityService") as typeof import("../services/telemetry/clarityService");
+const { GitHubBillingService } = require("../services/githubBilling/githubBillingService") as typeof import("../services/githubBilling/githubBillingService");
 
 describe("audit services 1: cache semantics", () => {
   let readyState: PropertyDescriptor | undefined;

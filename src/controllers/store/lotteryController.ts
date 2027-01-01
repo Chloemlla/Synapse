@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { isAdminRole, isSuperAdmin } from "../../middleware/auth";
-import { type LotteryPrize, type LotteryRound, lotteryService } from "../../services/lotteryService";
-import { lotteryFulfillmentService } from "../../services/lotteryFulfillmentService";
+import { type LotteryPrize, type LotteryRound, lotteryService } from "../../services/lottery/lotteryService";
+import { lotteryFulfillmentService } from "../../services/lottery/lotteryFulfillmentService";
 import { normalizePresentation } from "../../services/lottery/presentation";
 import { type LotteryAbTest, assignVariant } from "../../services/lottery/abTest";
 import { getRiskMetrics } from "../../services/lottery/risk";

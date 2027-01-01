@@ -6,7 +6,7 @@ import {
   handleLinuxDoCreditNotify,
   listLinuxDoCreditOrders,
   queryLinuxDoCreditOrder,
-} from "../../services/linuxDoCreditService";
+} from "../../services/integrations/linuxDoCreditService";
 import logger from "../../utils/logger";
 
 function getUser(req: Request): { id: string; role?: string } | null {

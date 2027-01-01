@@ -1,5 +1,5 @@
-import { mongoose } from "../services/mongoService";
-import type { SealedIdentity } from "../services/telemetryIdentity";
+import { mongoose } from "../services/infra/mongoService";
+import type { SealedIdentity } from "../services/telemetry/telemetryIdentity";
 
 /**
  * 客户端遥测事件（前端控制台报错 / 未捕获异常 / 首访验证结果）。

@@ -4,8 +4,8 @@ import {
   authenticateGoogleUser,
   getGoogleAuthConfigSummary,
   verifyGoogleIdToken,
-} from "../services/googleAuthService";
-import { sendProviderGeneratedPasswordEmail } from "../services/providerCredentialEmailService";
+} from "../services/auth/googleAuthService";
+import { sendProviderGeneratedPasswordEmail } from "../services/auth/providerCredentialEmailService";
 import { UserStorage } from "../utils/userStorage";
 
 const verifyIdToken = jest.fn();
@@ -27,16 +27,16 @@ jest.mock("../utils/userStorage", () => ({
   },
 }));
 
-jest.mock("../services/providerCredentialEmailService", () => ({
+jest.mock("../services/auth/providerCredentialEmailService", () => ({
   sendProviderGeneratedPasswordEmail: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock("../services/accountIdentityService", () => ({
+jest.mock("../services/account/accountIdentityService", () => ({
   findUserByProviderIdentity: jest.fn().mockResolvedValue(null),
   upsertIdentityForUser: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   issueTrackedLoginToken: jest.fn().mockResolvedValue("tracked-google-token"),
 }));
 

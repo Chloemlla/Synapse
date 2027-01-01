@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { sendIpBlockResponse } from "../security/ipBlockPage";
-import { tamperService } from "../services/tamperService";
+import { tamperService } from "../services/risk/tamperService";
 import logger from "../utils/logger";
 
 export async function tamperProtectionMiddleware(req: Request, res: Response, next: NextFunction) {

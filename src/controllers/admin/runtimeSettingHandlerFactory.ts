@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { isAdminRole, isSuperAdmin } from "../../middleware/auth";
-import { mongoose } from "../../services/mongoService";
+import { mongoose } from "../../services/infra/mongoService";
 import logger from "../../utils/logger";
 
 export interface RuntimeSettingHandlerOptions<TGetResult extends object, TSetResult> {

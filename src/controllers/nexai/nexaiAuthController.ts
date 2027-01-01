@@ -5,7 +5,7 @@
 import type { Request, Response } from "express";
 import { config } from "../../config/config";
 import { NexaiUserModel } from "../../models/nexaiUserModel";
-import { NexaiAuthService } from "../../services/nexaiAuthService";
+import { NexaiAuthService } from "../../services/nexai/nexaiAuthService";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 import { errorStatus } from "../errorResponse";

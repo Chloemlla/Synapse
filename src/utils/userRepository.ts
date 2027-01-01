@@ -10,11 +10,11 @@ import {
   type AdminUserListPageResult,
   type AdminUserListQueryParams,
   type AdminUserListStats,
-} from "../services/userService";
-import { sendEmail } from "../services/emailSender";
+} from "../services/account/userService";
+import { sendEmail } from "../services/email/emailSender";
 import { generateUsageAlertEmailHtml } from "../templates/emailTemplates";
 import { getUserStorageProvider } from "./userStorageProvider";
-import { isIdentityRetired, normalizeEmailCanonical } from "../services/blockedIdentityService";
+import { isIdentityRetired, normalizeEmailCanonical } from "../services/account/blockedIdentityService";
 import type { User } from "./userStorageTypes";
 import { userValidationService } from "./userValidationService";
 

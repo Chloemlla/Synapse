@@ -21,11 +21,11 @@ import {
   rotateOAuthClientSecret,
   updateOAuthClient,
   validateAuthorizeRequest,
-} from "../../services/oauthService";
+} from "../../services/auth/oauthService";
 import logger from "../../utils/logger";
 import { stripTrailingSlashes } from "../../utils/urlString";
-import { getOidcJwks } from "../../services/oidcService";
-import { getAuthSessionMetadata } from "../../services/authSessionService";
+import { getOidcJwks } from "../../services/auth/oidcService";
+import { getAuthSessionMetadata } from "../../services/auth/authSessionService";
 import { getClientIP } from "../../utils/ipUtils";
 import { asAuthenticatedRequest } from "../../types/authRequest";
 

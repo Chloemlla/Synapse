@@ -5,7 +5,7 @@ import {
   isInstalledOnlyGoogleOAuthClientJson,
   isValidGoogleWebClientId,
   looksLikeGoogleOAuthClientJson,
-} from "../services/runtimeConfigService";
+} from "../services/runtimeConfig/runtimeConfigService";
 
 describe("Google GSI client ID helpers", () => {
   const webClientId = "17055657909-ejokcidnqhg4vspj7diq255o0roomea3.apps.googleusercontent.com";

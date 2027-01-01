@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import { getAuthSessionMetadata, issueTrackedLoginToken } from "../../services/authSessionService";
-import { scheduleLoginRiskSignals } from "../../services/accountRiskService";
-import { sendEmail } from "../../services/emailSender";
+import { getAuthSessionMetadata, issueTrackedLoginToken } from "../../services/auth/authSessionService";
+import { scheduleLoginRiskSignals } from "../../services/risk/accountRiskService";
+import { sendEmail } from "../../services/email/emailSender";
 import { generateLoginIpChangedEmailHtml } from "../../templates/emailTemplates";
 import { setAuthSessionCookie } from "../../utils/authCookie";
 import { getClientIP } from "../../utils/ipUtils";
@@ -54,7 +54,7 @@ export async function passkeyVerify(req: Request, res: Response) {
 
     // Passkey 验证：调用 PasskeyService 进行真实的密码学验证
     try {
-      const { PasskeyService } = require("../../services/passkeyService");
+      const { PasskeyService } = require("../../services/auth/passkeyService");
       let passkeyResponse = passkeyCredentialId;
       if (typeof passkeyCredentialId === "string") {
         try {

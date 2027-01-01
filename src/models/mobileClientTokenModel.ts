@@ -3,7 +3,7 @@
  * G2-18: 从 data/mobile_login_client_tokens.json 迁到独立集合，
  * tokenHash 唯一索引 + expiresAt TTL 索引，读写改为单文档原子操作。
  */
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export interface MobileClientTokenDoc {
   tokenHash: string;

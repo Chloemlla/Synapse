@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 // 临时指纹文档接口
 export interface TempFingerprintDoc {

@@ -6,8 +6,8 @@ import {
   lookupIpLocation,
   normalizeIpAddress,
   recordClientReportedIp,
-} from "../../services/ipTelemetryService";
-import { getIPInfo } from "../../services/ip";
+} from "../../services/ip/ipTelemetryService";
+import { getIPInfo } from "../../services/ip/ip";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 

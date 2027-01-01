@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import { NetworkController } from "../controllers/networkController";
-import { NetworkService } from "../services/networkService";
+import { NetworkService } from "../services/infra/networkService";
 
 // Mock NetworkService
-jest.mock("../services/networkService");
+jest.mock("../services/infra/networkService");
 const mockedNetworkService = NetworkService as jest.Mocked<typeof NetworkService>;
 
 describe("NetworkController", () => {

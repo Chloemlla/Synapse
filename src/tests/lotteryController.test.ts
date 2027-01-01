@@ -16,7 +16,7 @@ jest.mock("../utils/logger", () => ({
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock("../services/lotteryService", () => ({
+jest.mock("../services/lottery/lotteryService", () => ({
   lotteryService: {
     createLotteryRound: (...a: unknown[]) => mockCreateRound(...a),
     getLotteryRounds: (...a: unknown[]) => mockGetRounds(...a),

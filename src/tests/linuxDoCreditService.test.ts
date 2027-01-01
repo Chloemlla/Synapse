@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { signEpayParams, verifyEpayNotify } from "../services/linuxDoCreditService";
+import { signEpayParams, verifyEpayNotify } from "../services/integrations/linuxDoCreditService";
 
 describe("linuxDoCreditService signing", () => {
   const secret = "test_secret_key";

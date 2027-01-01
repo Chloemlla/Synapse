@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import { escapeRegexLiteral } from "../utils/regexEscape";
 import type {
   GenerationHistoryStore,

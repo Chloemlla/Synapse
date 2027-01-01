@@ -3,9 +3,9 @@ import crypto from "node:crypto";
 import { lookup } from "node:dns";
 import { config } from "../config/config";
 import { CDICT_UPSTREAM_DEFAULTS, type CdictUpstreamRuntimeConfig } from "../config/cdictUpstreamConfig";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
-import { CDictLanguageRequestError } from "../services/cdictLanguageDiagnostics";
-import { fetchDictionaryVoice, fetchLanguageList, synthesizeSpeech, translateText } from "../services/cdictUpstreamService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
+import { CDictLanguageRequestError } from "../services/cdict/cdictLanguageDiagnostics";
+import { fetchDictionaryVoice, fetchLanguageList, synthesizeSpeech, translateText } from "../services/cdict/cdictUpstreamService";
 
 jest.mock("axios");
 jest.mock("node:dns", () => ({ ...jest.requireActual("node:dns"), lookup: jest.fn() }));

@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config/config";
-import { getIPInfo, isIPAllowed } from "../services/ip";
+import { getIPInfo, isIPAllowed } from "../services/ip/ip";
 import { extractRealIP } from "../utils/ipUtils";
-import { logger } from "../services/logger";
+import { logger } from "../services/infra/logger";
 
 /**
  * IP地址验证函数

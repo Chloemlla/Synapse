@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { VerificationTokenType, verificationTokenStorage } from "../../models/verificationTokenModel";
-import { sendEmail } from "../../services/emailSender";
-import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail, type AuthEmailReservation } from "../../services/authEmailCooldownService";
+import { sendEmail } from "../../services/email/emailSender";
+import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail, type AuthEmailReservation } from "../../services/auth/authEmailCooldownService";
 import {
   consumeRegistrationInvite,
   validateRegistrationInviteForRegistration,
-} from "../../services/registrationInviteService";
-import * as VerificationService from "../../services/verificationService";
+} from "../../services/auth/registrationInviteService";
+import * as VerificationService from "../../services/auth/verificationService";
 import {
   POLICY_AGREEMENT_KEYS,
   POLICY_CONSENT_REQUIRED_MESSAGE,
@@ -15,19 +15,19 @@ import {
   resolveRequestFingerprint,
   shouldRequireAuthPolicyConsent,
   writePolicyConsent,
-} from "../../services/policyConsentService";
+} from "../../services/policy/policyConsentService";
 import {
   generateVerificationCodeEmailHtml,
   generateVerificationLinkEmailHtml,
   generateWelcomeEmailHtml,
 } from "../../templates/emailTemplates";
 import { getClientIP } from "../../utils/ipUtils";
-import { isIdentityRetired, normalizeEmailCanonical } from "../../services/blockedIdentityService";
+import { isIdentityRetired, normalizeEmailCanonical } from "../../services/account/blockedIdentityService";
 import {
   evaluateRegistrationRisk,
   recordRegistrationAttempt,
-} from "../../services/registrationRiskService";
-import { evaluateAccountRisk } from "../../services/accountRiskService";
+} from "../../services/auth/registrationRiskService";
+import { evaluateAccountRisk } from "../../services/risk/accountRiskService";
 import logger from "../../utils/logger";
 import { UserStorage } from "../../utils/userStorage";
 import {

@@ -4,7 +4,7 @@ import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { adminLimiter } from "../middleware/routeLimiters";
-import { MarkdownArticleService, createArticleSlug } from "../services/markdownArticleService";
+import { MarkdownArticleService, createArticleSlug } from "../services/content/markdownArticleService";
 import logger from "../utils/logger";
 
 const router = express.Router();

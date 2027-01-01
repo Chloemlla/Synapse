@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config/config";
-import { getCachedIpRisk } from "../services/ipRiskService";
+import { getCachedIpRisk } from "../services/ip/ipRiskService";
 import { manualBanIp } from "../services/turnstile/ipBan";
 import { getClientIP, isLocalIP } from "../utils/ipUtils";
 import logger from "../utils/logger";

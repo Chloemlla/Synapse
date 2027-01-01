@@ -9,9 +9,9 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import express, { type NextFunction, type Request, type Response } from "express";
 import request from "supertest";
 import { POLICY_CONSENT_REQUIRED_CODE, requireFeatureConsent } from "../middleware/featureConsent";
-import { resolveFeatureConsentViews } from "../services/policyConsentService";
+import { resolveFeatureConsentViews } from "../services/policy/policyConsentService";
 
-jest.mock("../services/policyConsentService", () => ({
+jest.mock("../services/policy/policyConsentService", () => ({
   resolveFeatureConsentViews: jest.fn(),
 }));
 

@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import type { IncomingHttpHeaders } from "node:http";
 import { config } from "../config/config";
-import { getServerStatusSnapshot, isServerStatusPasswordValid } from "../services/operationalStatusService";
+import { getServerStatusSnapshot, isServerStatusPasswordValid } from "../services/infra/operationalStatusService";
 import { sessionAdmin } from "../middleware/optionalAdminAuth";
 import { canOverrideBrandForRole, listSelectableBrands, resolveBrandForRole } from "../config/brandAssets";
 import { asAuthenticatedRequest } from "../types/authRequest";

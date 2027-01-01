@@ -12,7 +12,7 @@ jest.mock("../models/pageAccessConfigModel", () => ({
   getPageAccessConfigModel: jest.fn(),
 }));
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: { connection: { readyState: 1 } },
 }));
 
@@ -20,7 +20,7 @@ jest.mock("../services/mongoService", () => ({
  * 共享缓存（Redis）替身：本套用例只钉「判定语义」，不引入真实 Redis 连接。
  * 状态放在工厂内部并经 `__store` / `__calls` 暴露，避免 jest.mock 提升后访问外层变量（TDZ）。
  */
-jest.mock("../services/accessConfigCache", () => {
+jest.mock("../services/admin/accessConfigCache", () => {
   const store = new Map<string, unknown>();
   const calls = { read: 0, write: 0, invalidate: 0 };
   return {
@@ -48,7 +48,7 @@ interface SharedCacheProbe {
   __store: Map<string, unknown>;
   __calls: { read: number; write: number; invalidate: number };
 }
-const sharedCache = jest.requireMock("../services/accessConfigCache") as unknown as SharedCacheProbe;
+const sharedCache = jest.requireMock("../services/admin/accessConfigCache") as unknown as SharedCacheProbe;
 
 import { getPageAccessConfigModel } from "../models/pageAccessConfigModel";
 import {
@@ -58,7 +58,7 @@ import {
   resolveSitePagesForAccount,
   getPageAccessConfig,
   updatePageAccessConfig,
-} from "../services/pageAccessConfigService";
+} from "../services/admin/pageAccessConfigService";
 
 const mockModel = getPageAccessConfigModel as jest.MockedFunction<typeof getPageAccessConfigModel>;
 

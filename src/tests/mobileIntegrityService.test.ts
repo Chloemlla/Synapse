@@ -39,10 +39,10 @@ import {
   type DecodedIntegrityPayload,
   type IntegrityPolicy,
   type IntegrityVerdict,
-} from "../services/mobileIntegrityService";
+} from "../services/auth/mobileIntegrityService";
 
 
-jest.mock("../services/sharedStateStore", () => {
+jest.mock("../services/infra/sharedStateStore", () => {
   const entries = new Map<string, { value: unknown; expiresAt: number }>();
   const locks = new Set<string>();
   const get = async (key: string) => {

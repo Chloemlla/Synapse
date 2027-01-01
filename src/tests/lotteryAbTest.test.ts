@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { applyVariantWeights, assignVariant, buildAbStats, hashToUnit } from "../services/lottery/abTest";
-import type { LotteryRound } from "../services/lotteryService";
+import type { LotteryRound } from "../services/lottery/lotteryService";
 
 describe("lottery/abTest", () => {
   it("hashToUnit 稳定且落在 [0,1)", () => {

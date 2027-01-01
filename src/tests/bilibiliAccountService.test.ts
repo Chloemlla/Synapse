@@ -43,7 +43,7 @@ const {
   pruneBilibiliAccounts,
   removeBilibiliAccount,
   upsertBilibiliAccount,
-} = require("../services/bilibiliAccountService") as typeof import("../services/bilibiliAccountService");
+} = require("../services/bilibili/bilibiliAccountService") as typeof import("../services/bilibili/bilibiliAccountService");
 
 function queryResult<T>(value: T) {
   return {

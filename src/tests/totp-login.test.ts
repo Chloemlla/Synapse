@@ -3,7 +3,7 @@ import "./helpers/mockAuthSessionPersistence";
 import "./helpers/mockUserService";
 import request from "supertest";
 import app from "../app";
-import { createProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { createProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 
 /**
  * 人机验证策略在无库单测里会走 RuntimeConfigService/供应商台账的 Mongo 读取

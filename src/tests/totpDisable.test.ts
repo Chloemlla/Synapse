@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { config } from "../config/config";
 import totpRoutes from "../routes/totpRoutes";
-import { createProfileVerificationSession } from "../services/profileUpdateVerificationService";
+import { createProfileVerificationSession } from "../services/auth/profileUpdateVerificationService";
 import { UserStorage } from "../utils/userStorage";
 
 // 与 backupCodes.test.ts 同一套最小应用：只挂 totpRoutes，避免拉起整个 app。
@@ -35,8 +35,8 @@ jest.mock("../utils/userStorage", () => ({
 }));
 
 // 认证链上的会话服务要替掉，真实现要查库（本套件没起 Mongo），报错会被中间件兜成 401。
-jest.mock("../services/authSessionService", () => ({
-  ...jest.requireActual("../services/authSessionService"),
+jest.mock("../services/auth/authSessionService", () => ({
+  ...jest.requireActual("../services/auth/authSessionService"),
   assertActiveAuthSession: jest.fn().mockResolvedValue({ userAgent: "test-agent" }),
   touchAuthSession: jest.fn().mockResolvedValue(undefined),
 }));

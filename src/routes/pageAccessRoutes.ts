@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Request, Response } from "express";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { pageAccessLimiter } from "../middleware/routeLimiters";
-import { getPageAccessConfig, resolveSitePagesForAccount } from "../services/pageAccessConfigService";
+import { getPageAccessConfig, resolveSitePagesForAccount } from "../services/admin/pageAccessConfigService";
 import { SITE_PAGES } from "../config/sitePages";
 
 /**

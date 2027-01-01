@@ -22,7 +22,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildExtensionZip, extensionDownloadFilename, resolveExtensionSourceDir } from "../src/services/bilibiliExtensionBundle.ts";
+import { buildExtensionZip, extensionDownloadFilename, resolveExtensionSourceDir } from "../src/services/bilibili/bilibiliExtensionBundle.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");

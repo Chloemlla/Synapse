@@ -1,5 +1,5 @@
 import speakeasy from "speakeasy";
-import { TOTPService } from "../services/totpService";
+import { TOTPService } from "../services/auth/totpService";
 import { TOTPDebugger } from "../utils/totpDebugger";
 
 // 简单的base32解码函数

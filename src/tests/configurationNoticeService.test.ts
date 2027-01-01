@@ -6,7 +6,7 @@ const mockBroadcastCreate = jest.fn();
 const mockGetConnectionStats = jest.fn();
 const mockNotifyAdmins = jest.fn();
 
-jest.mock("../services/configurationNoticeIssues", () => ({
+jest.mock("../services/config/configurationNoticeIssues", () => ({
   getMissingConfigurationIssues: (...args: unknown[]) => mockGetMissingConfigurationIssues(...args),
 }));
 
@@ -22,14 +22,14 @@ jest.mock("../models/broadcastLogModel", () => ({
   getBroadcastLogModel: () => ({ create: (...args: unknown[]) => mockBroadcastCreate(...args) }),
 }));
 
-jest.mock("../services/wsService", () => ({
+jest.mock("../services/ws/wsService", () => ({
   wsService: {
     getConnectionStats: (...args: unknown[]) => mockGetConnectionStats(...args),
     notifyAdmins: (...args: unknown[]) => mockNotifyAdmins(...args),
   },
 }));
 
-const { notifyAdminsForFrontendVisit } = require("../services/configurationNoticeService");
+const { notifyAdminsForFrontendVisit } = require("../services/config/configurationNoticeService");
 
 function execResult(value: unknown = {}) {
   return { exec: jest.fn().mockResolvedValue(value) };

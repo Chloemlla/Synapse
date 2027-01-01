@@ -12,13 +12,13 @@ let mockConfig = {
 };
 
 jest.mock("resend", () => ({ Resend: jest.fn().mockImplementation(() => ({ emails: { send: mockSend }, batch: { send: mockBatchSend } })) }));
-jest.mock("../services/emailQuotaService", () => ({}));
-jest.mock("../services/runtimeConfigService", () => ({ RuntimeConfigService: { getCachedConfig: () => ({ email: mockConfig }) } }));
-jest.mock("../services/emailSuppressionService", () => ({
+jest.mock("../services/email/emailQuotaService", () => ({}));
+jest.mock("../services/runtimeConfig/runtimeConfigService", () => ({ RuntimeConfigService: { getCachedConfig: () => ({ email: mockConfig }) } }));
+jest.mock("../services/email/emailSuppressionService", () => ({
   normalizeEmail: (email: string) => (typeof email === "string" && email.includes("@") ? email.trim().toLowerCase() : ""),
   filterSuppressedEmails: (...args: unknown[]) => mockFilterSuppressed(...args),
 }));
-jest.mock("../services/logger", () => ({ logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
+jest.mock("../services/infra/logger", () => ({ logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
 
 /** 溯源列表查询的链式替身：sort→skip→limit→lean→exec。 */
 function queryChain(result: unknown[]) {
@@ -31,7 +31,7 @@ function queryChain(result: unknown[]) {
   return chain;
 }
 
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   const actual = jest.requireActual("mongoose");
   const model = {
     insertMany: (...args: unknown[]) => mockInsertMany(...args),
@@ -48,8 +48,8 @@ jest.mock("../services/mongoService", () => {
   };
 });
 
-import { EmailService } from "../services/emailService";
-import { getEmailTraceRecords, recordEmailTraces } from "../services/emailTraceService";
+import { EmailService } from "../services/email/emailService";
+import { getEmailTraceRecords, recordEmailTraces } from "../services/email/emailTraceService";
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 

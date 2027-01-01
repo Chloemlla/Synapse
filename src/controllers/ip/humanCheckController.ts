@@ -3,10 +3,10 @@ import { isIP } from "node:net";
 import type { Request, Response } from "express";
 import { isAdminRole, isSuperAdmin } from "../../middleware/auth";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
-import { connectMongo } from "../../services/mongoService";
+import { connectMongo } from "../../services/infra/mongoService";
 import { getTraceModel as getTurnstileTraceModel } from "../../services/turnstile/models";
 import { getClientIP } from "../../utils/ipUtils";
-import SmartHumanCheckService from "../../services/smartHumanCheckService";
+import SmartHumanCheckService from "../../services/turnstile/smartHumanCheckService";
 import logger from "../../utils/logger";
 
 const service = new SmartHumanCheckService();

@@ -5,7 +5,7 @@ import {
   parseBooleanFlag,
   parseMongoAdminFilter,
   presentMongoDocument,
-} from "../services/mongoAdminService";
+} from "../services/infra/mongoAdminService";
 
 /**
  * MongoDB 在库数据浏览的两个安全边界：

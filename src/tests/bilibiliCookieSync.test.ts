@@ -9,7 +9,7 @@ import {
   parseCookiePayload,
   signFetchPayload,
   type BilibiliCookieEntry,
-} from "../services/bilibiliCookieSyncService";
+} from "../services/bilibili/bilibiliCookieSyncService";
 
 /**
  * 跨设备 B 站登录态同步的纯函数契约。

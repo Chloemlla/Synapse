@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { config } from "../../config/config";
-import { evaluateAccountRisk, recordAutomationTraceSignal } from "../../services/accountRiskService";
-import { analyzeFingerprintSignals, recordDeviceFingerprint } from "../../services/deviceFingerprintService";
-import { TurnstileService } from "../../services/turnstileService";
+import { evaluateAccountRisk, recordAutomationTraceSignal } from "../../services/risk/accountRiskService";
+import { analyzeFingerprintSignals, recordDeviceFingerprint } from "../../services/risk/deviceFingerprintService";
+import { TurnstileService } from "../../services/turnstile/turnstileService";
 import { sanitizeString, validateFingerprint } from "../../services/turnstile/validators";
 import { detectAutomationTrace, type AutomationTraceFacts } from "../../utils/accountRiskScoring";
 import logger from "../../utils/logger";
@@ -105,7 +105,7 @@ export async function reportFingerprint(req: Request, res: Response) {
     }
 
     try {
-      const { updateUser, getUserById } = require("../../services/userService");
+      const { updateUser, getUserById } = require("../../services/account/userService");
       const current = await getUserById(userId);
       const existing = (current && (current as any).fingerprints) || [];
 
@@ -132,7 +132,7 @@ export async function reportFingerprint(req: Request, res: Response) {
       });
 
       try {
-        const { wsService } = require("../../services/wsService");
+        const { wsService } = require("../../services/ws/wsService");
         wsService.notifyFingerprintAck(userId);
       } catch (_wsErr) {
         // WS 推送失败不影响主流程

@@ -7,7 +7,7 @@ import {
   getClientTelemetryStats,
   getClientTraceReplay,
   queryClientTelemetry,
-} from "../../services/clientTelemetryService";
+} from "../../services/telemetry/clientTelemetryService";
 import logger from "../../utils/logger";
 
 /**

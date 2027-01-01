@@ -8,13 +8,13 @@
  * 一个只中了 hosting/compromised 的高风险地址会被首访闸门直接放行。
  */
 import type { ProxycheckRiskCacheDoc } from "../models/proxycheckRiskCacheModel";
-import { buildIpRiskDecision } from "../services/ipRiskService";
+import { buildIpRiskDecision } from "../services/ip/ipRiskService";
 import {
   docToParsed,
   parseV3Result,
   resolveRiskScore,
   toRiskResult,
-} from "../services/proxycheckParsing";
+} from "../services/proxycheck/proxycheckParsing";
 
 const IP = "203.10.99.12";
 const QUERIED_AT = new Date("2026-09-25T13:58:35.396Z");

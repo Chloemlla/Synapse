@@ -9,7 +9,7 @@ let mockService: {
   cleanupExpiredNonces: jest.Mock;
 };
 
-jest.mock("../services/smartHumanCheckService", () => ({
+jest.mock("../services/turnstile/smartHumanCheckService", () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => {
     mockService = {

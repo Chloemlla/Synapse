@@ -10,7 +10,7 @@ import {
   getRegistrationInviteStats,
   listRegistrationInvites,
   updateRegistrationInvite,
-} from "../../services/registrationInviteService";
+} from "../../services/auth/registrationInviteService";
 
 const readIds = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];

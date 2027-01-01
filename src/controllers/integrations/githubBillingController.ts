@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { GitHubBillingService } from "../../services/githubBillingService";
+import { GitHubBillingService } from "../../services/githubBilling/githubBillingService";
 import { firstString } from "../../utils/httpParam";
 import logger from "../../utils/logger";
 import { safeFailureDetails } from "../errorResponse";

@@ -38,7 +38,7 @@ jest.mock("../models/bilibiliCookieReportModel", () => ({
 
 const mockAxiosGet = (jest.requireMock("axios") as { default: { get: jest.Mock } }).default.get;
 
-const service = require("../services/bilibiliCookieReportService") as typeof import("../services/bilibiliCookieReportService");
+const service = require("../services/bilibili/bilibiliCookieReportService") as typeof import("../services/bilibili/bilibiliCookieReportService");
 const controller = require("../controllers/bilibili/bilibiliCookieReportController") as typeof import("../controllers/bilibili/bilibiliCookieReportController");
 
 const DEVICE_ID = "Zm9vYmFyYmF6cXV1eGNvcmcd";

@@ -1,7 +1,7 @@
 const mockPolicy = jest.fn();
 const mockVerify = jest.fn();
 
-jest.mock("../services/turnstileService", () => ({
+jest.mock("../services/turnstile/turnstileService", () => ({
   TurnstileService: {
     getCaptchaRequestPolicy: (...args: unknown[]) => mockPolicy(...args),
     verifyCaptchaChallenge: (...args: unknown[]) => mockVerify(...args),

@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export interface IAuditLog {
   /** 请求 ID (用于链路追踪) */

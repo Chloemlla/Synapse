@@ -1,4 +1,4 @@
-import { commandService } from "../services/commandService";
+import { commandService } from "../services/commandStorage/commandService";
 
 // 命令的二次验证已统一上移到路由层的「安全会话」校验（commandRoutes.ts）；
 // commandService.addCommand 不再校验口令，只负责命令安全性（validateCommand）。

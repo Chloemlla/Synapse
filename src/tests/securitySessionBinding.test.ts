@@ -24,7 +24,7 @@ jest.mock("../config/config", () => ({
   },
 }));
 
-jest.mock("../services/sharedStateStore", () => ({
+jest.mock("../services/infra/sharedStateStore", () => ({
   SharedStateLockedError: class SharedStateLockedError extends Error {},
   sharedStateStore: {
     get: jest.fn(async () => null),
@@ -42,7 +42,7 @@ import {
   createProfileVerificationSession,
   resetSecuritySessionCacheForTests,
   validateProfileVerificationSession,
-} from "../services/profileUpdateVerificationService";
+} from "../services/auth/profileUpdateVerificationService";
 
 const USER_ID = "u-binding-1";
 

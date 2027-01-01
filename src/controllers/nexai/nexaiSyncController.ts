@@ -4,7 +4,7 @@
  */
 import type { Request, Response } from "express";
 import type { SyncCategory } from "../../models/nexaiSyncModel";
-import { NexaiSyncService, NexaiSyncTooLargeError, NexaiSyncVersionConflictError } from "../../services/nexaiSyncService";
+import { NexaiSyncService, NexaiSyncTooLargeError, NexaiSyncVersionConflictError } from "../../services/nexai/nexaiSyncService";
 import logger from "../../utils/logger";
 
 const VALID_CATEGORIES: SyncCategory[] = [

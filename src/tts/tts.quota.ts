@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 import type { User } from "../utils/userStorage";
 import { UserStorage } from "../utils/userStorage";

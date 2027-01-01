@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { IAuditLog } from "../models/auditLogModel";
-import { type AuditEntry, AuditLogService } from "../services/auditLogService";
+import { type AuditEntry, AuditLogService } from "../services/audit/auditLogService";
 import { isSensitiveAuditField } from "../utils/auditRedaction";
 import { firstString } from "../utils/httpParam";
 

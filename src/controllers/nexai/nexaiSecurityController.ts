@@ -12,9 +12,9 @@ import {
   incrementBlockedCount,
   recordSecurityEvent,
   trackDevice,
-} from "../../services/nexaiSecurityService";
+} from "../../services/nexai/nexaiSecurityService";
 import { getClientIP } from "../../utils/ipUtils";
-import { CLIENT_REPORTED_EVENT_TYPES, getSecurityCatalog } from "../../services/nexaiSecurityCatalog";
+import { CLIENT_REPORTED_EVENT_TYPES, getSecurityCatalog } from "../../services/nexai/nexaiSecurityCatalog";
 import logger from "../../utils/logger";
 
 /**

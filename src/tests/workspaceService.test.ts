@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import InvitationModel from "../models/invitationModel";
 import WorkspaceModel from "../models/workspaceModel";
-import { WorkspaceError, WorkspaceErrorCodes, WorkspaceService } from "../services/workspaceService";
+import { WorkspaceError, WorkspaceErrorCodes, WorkspaceService } from "../services/integrations/workspaceService";
 import logger from "../utils/logger";
 import { userRepository } from "../utils/userRepository";
 

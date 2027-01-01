@@ -4,7 +4,7 @@
  */
 
 import FBIWantedModel from "../models/fbiWantedModel";
-import { connectMongo } from "../services/mongoService";
+import { connectMongo } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 
 /**

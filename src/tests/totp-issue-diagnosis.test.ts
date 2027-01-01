@@ -1,5 +1,5 @@
 import speakeasy from "speakeasy";
-import { TOTPService } from "../services/totpService";
+import { TOTPService } from "../services/auth/totpService";
 
 describe("TOTP密钥问题诊断", () => {
   const testUsername = "testuser";

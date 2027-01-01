@@ -1,13 +1,13 @@
 import express, { type Express, type Request, type Response } from "express";
 import { EventEmitter } from "node:events";
 import { CDictController } from "../controllers/cdict/cdictController";
-import { CDictSpeechError } from "../services/cdictSpeechDiagnostics";
-import * as microsoft from "../services/cdictMicrosoftSpeechService";
+import { CDictSpeechError } from "../services/cdict/cdictSpeechDiagnostics";
+import * as microsoft from "../services/cdict/cdictMicrosoftSpeechService";
 import logger from "../utils/logger";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
-import { destroyNonceStore } from "../services/nonceStore";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
+import { destroyNonceStore } from "../services/infra/nonceStore";
 import request from "supertest";
 import { config } from "../config/config";
 import { FEATURE_CONSENT_REQUIREMENTS, type FeatureConsentView } from "../config/featureConsent";
@@ -18,11 +18,11 @@ import { translationAccessMiddleware } from "../middleware/translationAccessMidd
 import { requireAllowedOriginForWrites } from "../middleware/corsMiddleware";
 import { nexaiRequestSignature } from "../middleware/nexaiRequestSignature";
 import { createBurstConcurrencyGuard, getBurstConcurrencySnapshot, resetBurstConcurrencyForTests } from "../middleware/routeLimiters";
-import { BoundedMemoryRateLimitStore } from "../services/sharedRateLimitStore";
-import { assertActiveAuthSession, touchAuthSession } from "../services/authSessionService";
-import { resolveFeatureConsentViews } from "../services/policyConsentService";
-import * as upstream from "../services/cdictUpstreamService";
-import * as donations from "../services/cdictDonationService";
+import { BoundedMemoryRateLimitStore } from "../services/apiKey/sharedRateLimitStore";
+import { assertActiveAuthSession, touchAuthSession } from "../services/auth/authSessionService";
+import { resolveFeatureConsentViews } from "../services/policy/policyConsentService";
+import * as upstream from "../services/cdict/cdictUpstreamService";
+import * as donations from "../services/cdict/cdictDonationService";
 import { UserStorage, type User } from "../utils/userStorage";
 import { AUTH_COOKIE_NAME } from "../utils/authCookie";
 
@@ -30,23 +30,23 @@ jest.mock("../utils/logger", () => ({
   __esModule: true, default: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 jest.mock("../utils/userStorage", () => ({ UserStorage: { getUserById: jest.fn() } }));
-jest.mock("../services/authSessionService", () => ({
-  ...jest.requireActual("../services/authSessionService"),
+jest.mock("../services/auth/authSessionService", () => ({
+  ...jest.requireActual("../services/auth/authSessionService"),
   assertActiveAuthSession: jest.fn(), touchAuthSession: jest.fn(),
 }));
-jest.mock("../services/policyConsentService", () => ({ resolveFeatureConsentViews: jest.fn() }));
-jest.mock("../services/cdictUpstreamService", () => ({
+jest.mock("../services/policy/policyConsentService", () => ({ resolveFeatureConsentViews: jest.fn() }));
+jest.mock("../services/cdict/cdictUpstreamService", () => ({
   translateText: jest.fn(), fetchLanguageList: jest.fn(), synthesizeSpeech: jest.fn(), fetchDictionaryVoice: jest.fn(),
 }));
-jest.mock("../services/cdictMicrosoftSpeechService", () => ({
-  ...jest.requireActual("../services/cdictMicrosoftSpeechService"), synthesizeMicrosoftSpeech: jest.fn(),
+jest.mock("../services/cdict/cdictMicrosoftSpeechService", () => ({
+  ...jest.requireActual("../services/cdict/cdictMicrosoftSpeechService"), synthesizeMicrosoftSpeech: jest.fn(),
 }));
-jest.mock("../services/cdictDonationService", () => ({
+jest.mock("../services/cdict/cdictDonationService", () => ({
   getPublicDonationConfig: jest.fn(), resolveDonationImage: jest.fn(), submitDonationClaim: jest.fn(),
 }));
 // Real rate middleware and real bounded memory counters, independent of CI Redis/Mongo containers.
-jest.mock("../services/sharedRateLimitStore", () => {
-  const actual = jest.requireActual("../services/sharedRateLimitStore");
+jest.mock("../services/apiKey/sharedRateLimitStore", () => {
+  const actual = jest.requireActual("../services/apiKey/sharedRateLimitStore");
   return { ...actual, createSharedRateLimitStore: (prefix: string, windowMs: number) =>
     new actual.BoundedMemoryRateLimitStore(prefix, windowMs) };
 });

@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
-import { bindProviderIdentityToUser } from "../../services/accountIdentityService";
-import { getAuthSessionMetadata } from "../../services/authSessionService";
+import { bindProviderIdentityToUser } from "../../services/account/accountIdentityService";
+import { getAuthSessionMetadata } from "../../services/auth/authSessionService";
 import {
   getGoogleAuthConfigSummary,
   isGoogleAuthEnabled,
   startGoogleBindSession,
   verifyGoogleIdToken,
-} from "../../services/googleAuthService";
-import { getLinuxDoConfigSummary } from "../../services/linuxDoAuthService";
+} from "../../services/auth/googleAuthService";
+import { getLinuxDoConfigSummary } from "../../services/auth/linuxDoAuthService";
 import {
   SECURITY_SESSION_BINDING_CHANGED_CODE,
   SECURITY_SESSION_REQUIRED_CODE,
@@ -17,14 +17,14 @@ import {
 import {
   confirmProviderBindSession,
   getProviderBindSessionView,
-} from "../../services/providerBindSessionService";
+} from "../../services/auth/providerBindSessionService";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 import type { User } from "../../utils/userStorage";
 import {
   buildAccountSuspendedBody,
   isAccountSuspendedFailure,
-} from "../../services/providerAuthErrors";
+} from "../../services/auth/providerAuthErrors";
 
 /**
  * 第三方登录/绑定的统一失败响应。

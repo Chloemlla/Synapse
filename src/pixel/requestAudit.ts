@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type { IAuditLog } from "../models/auditLogModel";
-import { AuditLogService, type AuditEntry } from "../services/auditLogService";
+import { AuditLogService, type AuditEntry } from "../services/audit/auditLogService";
 
 /**
  * Pixel 子树的审计策略：**审计留痕，但审计载荷零内容**。

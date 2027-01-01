@@ -17,7 +17,7 @@ import {
   refreshAccessToken,
   updateOAuthClient,
   validateOAuthAccessToken,
-} from "../services/oauthService";
+} from "../services/auth/oauthService";
 import { OAuthClientModel, OAuthGrantModel, OAuthTokenModel } from "../models/oauthModel";
 import { UserStorage } from "../utils/userStorage";
 

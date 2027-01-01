@@ -1,4 +1,4 @@
-import { mongoose } from "../mongoService";
+import { mongoose } from "../infra/mongoService";
 
 // FilterQuery type definition for compatibility
 export type FilterQuery<T> = {

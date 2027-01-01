@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { TranslationLogModel } from "../models/translationLogModel";
-import { TranslationLogService } from "../services/translationLogService";
+import { TranslationLogService } from "../services/cdict/translationLogService";
 
 jest.mock("../models/translationLogModel", () => ({
   TranslationLogModel: {

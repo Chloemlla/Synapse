@@ -15,7 +15,7 @@ import {
   UNKNOWN_SECURITY_EVENT_LABEL,
   getSecurityCatalog,
   securityEventLabel,
-} from "../services/nexaiSecurityCatalog";
+} from "../services/nexai/nexaiSecurityCatalog";
 
 /**
  * NexAI 安全面板「代号不许裸奔」的漂移闸门。

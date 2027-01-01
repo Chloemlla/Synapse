@@ -4,7 +4,7 @@ import { EmailController } from "../controllers/email/emailController";
 import { auditLog } from "../middleware/auditLog";
 import { authenticateSuperAdmin, authMiddlewareV2 as authMiddleware, isAdminRole } from "../middleware/auth";
 import { createLimiter } from "../middleware/rateLimiter";
-import { domainExemptionService } from "../services/domainExemptionService";
+import { domainExemptionService } from "../services/risk/domainExemptionService";
 import logger from "../utils/logger";
 
 const router = express.Router();

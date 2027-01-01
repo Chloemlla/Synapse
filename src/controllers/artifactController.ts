@@ -3,7 +3,7 @@
  * 处理 artifacts 分享功能的 HTTP 请求
  */
 import type { Request, Response } from "express";
-import { ArtifactService } from "../services/artifactService";
+import { ArtifactService } from "../services/content/artifactService";
 import { firstString, firstStringOr } from "../utils/httpParam";
 import { getClientIP } from "../utils/ipUtils";
 import logger from "../utils/logger";

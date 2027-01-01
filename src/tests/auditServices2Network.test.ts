@@ -1,9 +1,9 @@
-import { NetworkService, describeNetworkError } from "../services/networkService";
-import { sendProviderGeneratedPasswordEmail } from "../services/providerCredentialEmailService";
-import { sendEmail } from "../services/emailSender";
+import { NetworkService, describeNetworkError } from "../services/infra/networkService";
+import { sendProviderGeneratedPasswordEmail } from "../services/auth/providerCredentialEmailService";
+import { sendEmail } from "../services/email/emailSender";
 
 jest.mock("../config/config", () => ({ config: {} }));
-jest.mock("../services/emailSender", () => ({ sendEmail: jest.fn() }));
+jest.mock("../services/email/emailSender", () => ({ sendEmail: jest.fn() }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
 it("does not report an MD5 digest as MD4", () => {

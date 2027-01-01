@@ -7,14 +7,14 @@ jest.mock("../utils/logger", () => ({
   __esModule: true,
   default: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
-jest.mock("../services/wsService", () => ({ wsService: {} }));
+jest.mock("../services/ws/wsService", () => ({ wsService: {} }));
 jest.mock("../tts/tts.history", () => ({
   generationHistoryStore: {},
   redactTtsTextForStorage: (text: string) => text,
 }));
 jest.mock("../tts/tts.quota", () => ({ quotaLedger: {}, startExpiredReservationSweeper: jest.fn() }));
 jest.mock("../tts/tts.service", () => ({ TtsService: class {} }));
-jest.mock("../services/adminAlertService", () => ({ sendAdminAlert: jest.fn() }));
+jest.mock("../services/admin/adminAlertService", () => ({ sendAdminAlert: jest.fn() }));
 
 const mockCreateJob = jest.fn(async (_job: unknown) => _job);
 const mockCountActiveJobsForUser = jest.fn(async (_userId: string) => 0);
@@ -45,7 +45,7 @@ import {
   isUpstreamQuotaExhausted,
   resolveAccountBudgetPolicy,
   resolveQuotaPeriodKey,
-} from "../services/quotaEventService";
+} from "../services/apiKey/quotaEventService";
 import { parseProcStatusRssBytes, startProcessWatchdog } from "../utils/processWatchdog";
 import { TtsQueue } from "../tts/tts.queue";
 

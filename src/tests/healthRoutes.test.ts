@@ -11,11 +11,11 @@ jest.mock("../config/startupDiagnostics", () => ({
   })),
 }));
 
-jest.mock("../services/mongoService", () => {
+jest.mock("../services/infra/mongoService", () => {
   // 只替掉 isConnected，mongoose 本体必须用真的：config.ts → runtimeConfigModel 在模块加载时
   // 就要 new mongoose.Schema(...)，原先把整个模块替成 { isConnected } 后 Schema 是 undefined，
   // 套件在 import 阶段就死（"Cannot read properties of undefined (reading 'Schema')"）。
-  const actual = jest.requireActual("../services/mongoService");
+  const actual = jest.requireActual("../services/infra/mongoService");
   return { ...actual, isConnected: jest.fn(() => true) };
 });
 
@@ -24,13 +24,13 @@ jest.mock("../middleware/routeLimiters", () => ({
   adminLimiter: (_req, _res, next) => next(),
 }));
 
-jest.mock("../services/wsService", () => ({
+jest.mock("../services/ws/wsService", () => ({
   wsService: {
     getConnectionCount: jest.fn(() => 7),
   },
 }));
 
-jest.mock("../services/configurationNoticeService", () => ({
+jest.mock("../services/config/configurationNoticeService", () => ({
   notifyAdminsForFrontendVisit: jest.fn().mockResolvedValue({ notified: true, issueCount: 1 }),
 }));
 
@@ -74,7 +74,7 @@ jest.mock("../middleware/authenticateToken", () => ({
 
 const healthRoutesModule = require("../routes/healthRoutes");
 const healthRoutes = healthRoutesModule.default || healthRoutesModule;
-const { notifyAdminsForFrontendVisit } = require("../services/configurationNoticeService");
+const { notifyAdminsForFrontendVisit } = require("../services/config/configurationNoticeService");
 
 describe("healthRoutes disclosure boundary", () => {
   const app = express();

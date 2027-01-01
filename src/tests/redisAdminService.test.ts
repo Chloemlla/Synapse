@@ -1,7 +1,7 @@
 export {};
 
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { redisService } from "../services/redisService";
+import { redisService } from "../services/infra/redisService";
 import {
   exportRedisAdminSnapshot,
   getRedisAdminOverview,
@@ -10,9 +10,9 @@ import {
   readRedisAdminKey,
   scanRedisAdminKeys,
   type RedisSnapshotRecord,
-} from "../services/redisAdminService";
+} from "../services/infra/redisAdminService";
 
-jest.mock("../services/redisService", () => ({
+jest.mock("../services/infra/redisService", () => ({
   redisService: {
     isAvailable: jest.fn(() => true),
     getStatus: jest.fn(() => ({ configured: true, enabled: true, ready: true, available: true })),

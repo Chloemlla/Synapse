@@ -4,8 +4,8 @@ import {
   ECO_ENCHANTS_PRODUCT_ID,
   EcoEnchantsService,
   type EcoEnchantsRequestContext,
-} from "../../services/ecoEnchantsService";
-import { EcoEnchantsOpsService } from "../../services/ecoEnchantsOpsService";
+} from "../../services/ecoEnchants/ecoEnchantsService";
+import { EcoEnchantsOpsService } from "../../services/ecoEnchants/ecoEnchantsOpsService";
 import { firstString, firstStringOr } from "../../utils/httpParam";
 
 function getRequestId(req: Request): string {

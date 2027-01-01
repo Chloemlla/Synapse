@@ -17,7 +17,7 @@ const mockTokenQuery = {
 
 const mockSessionFind = jest.fn();
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     get connection() {
       return mockMongoState;
@@ -34,7 +34,7 @@ jest.mock("../models/authSessionModel", () => ({
 }));
 
 import { MobileTokenAdminController } from "../controllers/admin/mobileTokenAdminController";
-import { LINEAGE_MAX_GENERATIONS } from "../services/mobileTokenLineageAlertService";
+import { LINEAGE_MAX_GENERATIONS } from "../services/auth/mobileTokenLineageAlertService";
 
 type Chain = Record<string, jest.Mock>;
 

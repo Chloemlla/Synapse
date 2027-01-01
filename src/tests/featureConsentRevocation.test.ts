@@ -11,7 +11,7 @@ import type { NextFunction, Request, Response } from "express";
 
 const mockResolveViews = jest.fn();
 
-jest.mock("../services/policyConsentService", () => ({
+jest.mock("../services/policy/policyConsentService", () => ({
   resolveFeatureConsentViews: (...args: unknown[]) => mockResolveViews(...(args as [string, string])),
 }));
 jest.mock("../config/policyMeta", () => ({ CURRENT_POLICY_VERSION: "2026-10-10" }));

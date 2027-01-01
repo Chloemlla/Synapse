@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
  *  2. 非对象内容（标量 / 数组 / 坏 JSON）一律按未命中处理，绝不当成配置返回；
  *  3. Redis 抛错时读返回 null、写与删都吞掉 —— 缓存是可重建数据，不能成为可用性单点。
  */
-jest.mock("../services/redisService", () => ({
+jest.mock("../services/infra/redisService", () => ({
   redisService: {
     getKey: jest.fn(),
     setKey: jest.fn(),
@@ -21,14 +21,14 @@ jest.mock("../utils/logger", () => ({
   default: { warn: jest.fn(), info: jest.fn(), error: jest.fn() },
 }));
 
-import { redisService } from "../services/redisService";
+import { redisService } from "../services/infra/redisService";
 import {
   ACCESS_CONFIG_REDIS_TTL_MS,
   PAGE_ACCESS_CONFIG_CACHE_KEY,
   invalidateSharedConfig,
   readSharedConfig,
   writeSharedConfig,
-} from "../services/accessConfigCache";
+} from "../services/admin/accessConfigCache";
 
 const mockRedis = redisService as unknown as {
   getKey: jest.Mock<Promise<string | null>, [string]>;

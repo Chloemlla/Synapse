@@ -1,7 +1,7 @@
 import type { Router } from "express";
 import multer from "multer";
 import { authMiddlewareV2 as authMiddleware, isAdminRole } from "../../middleware/auth";
-import { IPFSService } from "../../services/ipfsService";
+import { IPFSService } from "../../services/ipfs/ipfsService";
 import { readCaptchaChallenge } from "../../services/turnstile/challenge";
 import { getClientIP } from "../../utils/ipUtils";
 import { UserStorage } from "../../utils/userStorage";

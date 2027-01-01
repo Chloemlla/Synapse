@@ -2,7 +2,7 @@ const mockRead = jest.fn();
 const mockWrite = jest.fn();
 const mockDelete = jest.fn();
 const mockFind = jest.fn();
-jest.mock("../services/mongoService", () => ({ mongoose: { connection: { readyState: 1 } } }));
+jest.mock("../services/infra/mongoService", () => ({ mongoose: { connection: { readyState: 1 } } }));
 jest.mock("../models/runtimeConfigModel", () => ({ RuntimeConfigModel: {
   findOne: (...args: unknown[]) => mockRead(...args),
   findOneAndUpdate: (...args: unknown[]) => mockWrite(...args),
@@ -12,7 +12,7 @@ jest.mock("../models/runtimeConfigModel", () => ({ RuntimeConfigModel: {
 jest.mock("../utils/ssrfGuard", () => ({ ...jest.requireActual("../utils/ssrfGuard"), validatePublicUrl: jest.fn(async () => ({ ok: true })) }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { buildCdictUpstreamDefaultsFromEnv, CDICT_UPSTREAM_DEFAULTS, normalizeStoredCdictUpstreamConfig } from "../config/cdictUpstreamConfig";
 import { cloneRuntimeConfigDefaults } from "../config/runtimeConfigDefaults";
 import { validatePublicUrl } from "../utils/ssrfGuard";

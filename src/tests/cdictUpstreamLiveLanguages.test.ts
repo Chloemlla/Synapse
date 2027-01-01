@@ -1,5 +1,5 @@
-import { resolveCdictLanguageList } from "../services/cdictLanguageCatalogService";
-import { collectCdictLanguageCodes } from "../services/cdictLanguageResponse";
+import { resolveCdictLanguageList } from "../services/cdict/cdictLanguageCatalogService";
+import { collectCdictLanguageCodes } from "../services/cdict/cdictLanguageResponse";
 
 // Opt-in CI probe only. No axios/service mock, Mongo connection, TTS invocation or credentials.
 const live = process.env.CDICT_LIVE_LANGUAGE_CHECK === "1" ? describe : describe.skip;

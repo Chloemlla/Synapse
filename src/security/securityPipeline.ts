@@ -2,7 +2,7 @@ import type { Express, RequestHandler } from "express";
 import { ipBanCheckWithRateLimit } from "../middleware/ipBanCheck";
 import { tamperProtectionMiddleware } from "../middleware/tamperProtection";
 import { wafMiddleware } from "../middleware/wafMiddleware";
-import { AuditLogService } from "../services/auditLogService";
+import { AuditLogService } from "../services/audit/auditLogService";
 import type { SecurityComponent } from "./securityPolicy";
 
 export type SecurityPipelinePhase = "preBodyParser" | "postBodyParser" | "prePostTamperRoutes";

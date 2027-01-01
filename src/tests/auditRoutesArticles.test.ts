@@ -1,16 +1,16 @@
 import express from "express";
 import request from "supertest";
 import articles from "../routes/markdownArticleRoutes";
-import { MarkdownArticleService } from "../services/markdownArticleService";
-import { getPagesForUser } from "../services/adminScopeConfigService";
+import { MarkdownArticleService } from "../services/content/markdownArticleService";
+import { getPagesForUser } from "../services/admin/adminScopeConfigService";
 
-jest.mock("../services/markdownArticleService", () => ({
+jest.mock("../services/content/markdownArticleService", () => ({
   MarkdownArticleService: {
     listPublished: jest.fn(), listAdmin: jest.fn(), getAdminById: jest.fn(), delete: jest.fn(),
   },
   createArticleSlug: jest.fn(),
 }));
-jest.mock("../services/adminScopeConfigService", () => ({ getPagesForUser: jest.fn() }));
+jest.mock("../services/admin/adminScopeConfigService", () => ({ getPagesForUser: jest.fn() }));
 jest.mock("../middleware/routeLimiters", () => ({ adminLimiter: (_req: any, _res: any, next: () => void) => next() }));
 jest.mock("../middleware/authenticateToken", () => ({ authenticateToken: (req: any, _res: any, next: () => void) => {
   req.user = { id: "article-admin", role: req.headers["x-role"] || "admin" }; next();

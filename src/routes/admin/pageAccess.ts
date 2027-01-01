@@ -6,7 +6,7 @@ import {
   getPageAccessView,
   resetPageAccessConfig,
   updatePageAccessConfig,
-} from "../../services/pageAccessConfigService";
+} from "../../services/admin/pageAccessConfigService";
 
 /**
  * 页面可见性配置（仅超管）。挂在 `/api/admin/page-access`：

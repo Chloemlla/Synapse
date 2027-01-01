@@ -1,6 +1,6 @@
 import logger from "../../utils/logger";
 import { startupConfig } from "../../config/config";
-import { connectMongo, mongoose } from "../mongoService";
+import { connectMongo, mongoose } from "../infra/mongoService";
 import { IPFS_SETTING_KEYS, type IPFSSettingDoc, type IPFSSettingKey } from "./types";
 
 const IPFSSettingSchema = new mongoose.Schema<IPFSSettingDoc>(

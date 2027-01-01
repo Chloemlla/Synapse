@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 import app from "../app";
 import { config } from "../config/config";
 import { NexaiUserModel } from "../models/nexaiUserModel";
-import { NEXAI_PASSKEY_UNKNOWN_CREDENTIAL_CODE, NexaiAuthService } from "../services/nexaiAuthService";
+import { NEXAI_PASSKEY_UNKNOWN_CREDENTIAL_CODE, NexaiAuthService } from "../services/nexai/nexaiAuthService";
 import { getNexaiAssetLinksStatements, getNexaiWebAuthnConfig } from "../utils/nexaiWebAuthn";
 
 const ENV_KEYS = [

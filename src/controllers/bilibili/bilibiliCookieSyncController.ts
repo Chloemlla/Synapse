@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { asAuthenticatedRequest } from "../../types/authRequest";
 import { config } from "../../config/config";
 import { getClientIP } from "../../utils/ipUtils";
-import { AuditLogService } from "../../services/auditLogService";
+import { AuditLogService } from "../../services/audit/auditLogService";
 import logger from "../../utils/logger";
 import {
   BilibiliCookieSyncError,
@@ -14,14 +14,14 @@ import {
   normalizeDeviceId,
   revokeDevice,
   upsertVault,
-} from "../../services/bilibiliCookieSyncService";
+} from "../../services/bilibili/bilibiliCookieSyncService";
 import {
   BilibiliExtensionBundleError,
   buildExtensionZip,
   extensionDownloadFilename,
   resolveExtensionConfig,
-} from "../../services/bilibiliExtensionBundle";
-import { RuntimeConfigService } from "../../services/runtimeConfigService";
+} from "../../services/bilibili/bilibiliExtensionBundle";
+import { RuntimeConfigService } from "../../services/runtimeConfig/runtimeConfigService";
 
 /**
  * 跨设备 B 站登录态同步的 HTTP 层。

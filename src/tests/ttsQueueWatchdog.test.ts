@@ -13,7 +13,7 @@ const mockNotifyComplete = jest.fn();
 const mockNotifyError = jest.fn();
 const mockSendAdminAlert = jest.fn();
 
-jest.mock("../services/wsService", () => ({
+jest.mock("../services/ws/wsService", () => ({
   wsService: {
     notifyTtsProgress: jest.fn(),
     notifyTtsComplete: (...a: unknown[]) => mockNotifyComplete(...a),
@@ -26,7 +26,7 @@ jest.mock("../utils/logger", () => ({
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock("../services/adminAlertService", () => ({
+jest.mock("../services/admin/adminAlertService", () => ({
   sendAdminAlert: (...a: unknown[]) => mockSendAdminAlert(...a),
 }));
 

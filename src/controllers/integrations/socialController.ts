@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { SocialService } from "../../services/socialService";
+import { SocialService } from "../../services/integrations/socialService";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
 import { sendToolFailure } from "../errorResponse";

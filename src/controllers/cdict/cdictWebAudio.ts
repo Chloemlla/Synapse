@@ -1,4 +1,4 @@
-import type { CDictAudio } from "../../services/cdictUpstreamService";
+import type { CDictAudio } from "../../services/cdict/cdictUpstreamService";
 
 /** The engine labels little-endian PCM as L16; browsers need a container, unlike Android. */
 export function toBrowserCdictAudio(audio: CDictAudio): CDictAudio {

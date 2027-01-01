@@ -6,7 +6,7 @@ import {
   presentTelemetryItem,
   redactTelemetryText,
   sanitizeTelemetryPath,
-} from "../services/clientTelemetryService";
+} from "../services/telemetry/clientTelemetryService";
 
 // 遥测服务对客户端数据一律不信任：这两条纯函数是「不把凭据与查询串带入库」的最后一道闸。
 describe("redactTelemetryText", () => {

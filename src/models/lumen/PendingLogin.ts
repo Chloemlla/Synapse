@@ -1,4 +1,4 @@
-import { mongoose } from "../../services/mongoService.js";
+import { mongoose } from "../../services/infra/mongoService.js";
 
 export interface IPendingLogin {
   _id: string;

@@ -1,5 +1,5 @@
 import type { Document } from "mongoose";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /**
  * step-up 单次挑战（RC-03 / RC-45 / RC-46）。

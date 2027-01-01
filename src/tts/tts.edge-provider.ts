@@ -4,7 +4,7 @@ import {
   EDGE_SUPPORTED_FORMATS,
   type TtsProviderRuntimeConfig,
 } from "../config/ttsProviderConfig";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { EdgeTtsClient } from "./edge/edge.client";
 import { EDGE_AUDIO_CONTENT_TYPE, EDGE_MAX_CHUNK_CHARS, splitEdgeText } from "./edge/edge.protocol";
 import { TtsGenerationError } from "./tts.errors";

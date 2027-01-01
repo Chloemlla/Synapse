@@ -2,7 +2,7 @@ import {
   extractSecurityHeaders,
   getPublicReportAction,
   getRiskStrategy,
-} from "../services/nexaiSecurityService";
+} from "../services/nexai/nexaiSecurityService";
 
 function makeReq(headers: Record<string, string>) {
   return { headers } as any;

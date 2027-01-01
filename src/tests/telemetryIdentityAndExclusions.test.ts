@@ -5,7 +5,7 @@ import {
   parsePathExclusions,
   pathPrefixRegex,
 } from "../utils/pathExclusions";
-import { hashIdentityValue, normalizeDeviceIdForStorage, normalizeIpForStorage, openIdentity, sealIdentity } from "../services/telemetryIdentity";
+import { hashIdentityValue, normalizeDeviceIdForStorage, normalizeIpForStorage, openIdentity, sealIdentity } from "../services/telemetry/telemetryIdentity";
 
 /**
  * 「不要看哪些请求」的解析，以及遥测身份字段的密封/还原。

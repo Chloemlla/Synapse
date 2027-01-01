@@ -1,12 +1,12 @@
 import type { Request, Response } from "express";
 import { asAuthenticatedRequest } from "../../types/authRequest";
-import { BilibiliSyncError } from "../../services/bilibiliSyncService";
+import { BilibiliSyncError } from "../../services/bilibili/bilibiliSyncService";
 import {
   listBilibiliAccounts,
   pruneBilibiliAccounts,
   removeBilibiliAccount,
   upsertBilibiliAccount,
-} from "../../services/bilibiliAccountService";
+} from "../../services/bilibili/bilibiliAccountService";
 import logger from "../../utils/logger";
 
 function getUserId(req: Request): string {

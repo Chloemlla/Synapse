@@ -7,8 +7,8 @@ import {
   describeFingerprintForLog,
   isCompleteAgreementSet,
   missingAgreementKeys,
-} from "../../services/policyConsentService";
-import { assertDeviceOwnership } from "../../services/policyDeviceCredential";
+} from "../../services/policy/policyConsentService";
+import { assertDeviceOwnership } from "../../services/policy/policyDeviceCredential";
 import { parseFingerprint, parseVersionInput, readFingerprintFromRequest } from "../../utils/policyRequest";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";

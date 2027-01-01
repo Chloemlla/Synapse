@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { AuthSessionModel } from "../../models/authSessionModel";
 import { MobileClientTokenModel } from "../../models/mobileClientTokenModel";
-import { LINEAGE_MAX_GENERATIONS } from "../../services/mobileTokenLineageAlertService";
-import { mongoose } from "../../services/mongoService";
+import { LINEAGE_MAX_GENERATIONS } from "../../services/auth/mobileTokenLineageAlertService";
+import { mongoose } from "../../services/infra/mongoService";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
 
 /**

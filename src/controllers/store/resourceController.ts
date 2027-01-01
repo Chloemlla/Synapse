@@ -7,7 +7,7 @@ interface AuthRequest extends Request {
   user?: any;
 }
 
-import { ResourceService } from "../../services/resourceService";
+import { ResourceService } from "../../services/store/resourceService";
 
 const resourceService = new ResourceService();
 

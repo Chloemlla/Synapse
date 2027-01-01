@@ -4,7 +4,7 @@
  */
 import type { NextFunction, Request, Response } from "express";
 import { NexaiUserModel } from "../models/nexaiUserModel";
-import { NexaiAuthService } from "../services/nexaiAuthService";
+import { NexaiAuthService } from "../services/nexai/nexaiAuthService";
 import { sendNexaiError } from "./nexaiRequestSignature";
 import logger from "../utils/logger";
 

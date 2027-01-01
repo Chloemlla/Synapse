@@ -4,8 +4,8 @@ import {
   InternalServiceClient,
   InternalServiceClientError,
   isInternalServiceClientError,
-} from "../services/internalServiceClient";
-import type { InternalServiceClientOptions } from "../services/internalServiceClient";
+} from "../services/infra/internalServiceClient";
+import type { InternalServiceClientOptions } from "../services/infra/internalServiceClient";
 
 jest.mock("axios", () => ({
   __esModule: true,

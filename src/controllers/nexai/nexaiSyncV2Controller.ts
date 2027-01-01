@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { NexaiEncryptedSyncService } from "../../services/nexaiEncryptedSyncService";
+import { NexaiEncryptedSyncService } from "../../services/nexai/nexaiEncryptedSyncService";
 import logger from "../../utils/logger";
 import { errorStatus } from "../errorResponse";
 

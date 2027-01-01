@@ -21,7 +21,7 @@ jest.mock("../models/geogebraAssetModel", () => ({
   __esModule: true,
   default: { findOne: jest.fn() },
 }));
-jest.mock("../services/workspaceService", () => ({
+jest.mock("../services/integrations/workspaceService", () => ({
   workspaceService: { getMemberRole: jest.fn(), getUserWorkspaces: jest.fn() },
 }));
 jest.mock("../geogebra/shareAssetStorage", () => ({
@@ -37,7 +37,7 @@ import GeoGebraProjectVersionModel from "../models/geogebraProjectVersionModel";
 import GeoGebraReviewCommentModel from "../models/geogebraReviewCommentModel";
 import GeoGebraShareModel from "../models/geogebraShareModel";
 import GeoGebraAssetModel from "../models/geogebraAssetModel";
-import { workspaceService } from "../services/workspaceService";
+import { workspaceService } from "../services/integrations/workspaceService";
 import { getAccessibleGeoGebraProject, listGeoGebraVersions } from "../geogebra/projectService";
 import { createGeoGebraComment, listGeoGebraComments, resolveGeoGebraComment } from "../geogebra/reviewCommentService";
 import { readGeoGebraAsset } from "../geogebra/assetService";

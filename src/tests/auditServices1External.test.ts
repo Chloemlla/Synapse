@@ -1,12 +1,12 @@
-import { withOperationTimeout } from "../services/withOperationTimeout";
+import { withOperationTimeout } from "../services/infra/withOperationTimeout";
 
 const mockGet = jest.fn();
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("axios", () => ({ __esModule: true, default: { get: mockGet, isAxiosError: () => false } }));
 jest.mock("../utils/logger", () => ({ __esModule: true, default: mockLogger }));
-const { AntaService } = require("../services/antaService") as typeof import("../services/antaService");
-const { DataProcessService } = require("../services/dataProcessService") as typeof import("../services/dataProcessService");
-const { lookupIpLocation } = require("../services/ipTelemetryService") as typeof import("../services/ipTelemetryService");
+const { AntaService } = require("../services/integrations/antaService") as typeof import("../services/integrations/antaService");
+const { DataProcessService } = require("../services/integrations/dataProcessService") as typeof import("../services/integrations/dataProcessService");
+const { lookupIpLocation } = require("../services/ip/ipTelemetryService") as typeof import("../services/ip/ipTelemetryService");
 
 describe("audit services 1: external failure boundaries", () => {
   beforeEach(() => jest.clearAllMocks());

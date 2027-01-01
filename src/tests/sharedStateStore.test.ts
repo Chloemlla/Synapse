@@ -77,7 +77,7 @@ const mockModel = {
 
 const mockMongo = { connection: { readyState: 0 } };
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     connection: mockMongo.connection,
     Schema: class MockSchema {
@@ -91,7 +91,7 @@ jest.mock("../services/mongoService", () => ({
   },
 }));
 
-import { sharedStateStore } from "../services/sharedStateStore";
+import { sharedStateStore } from "../services/infra/sharedStateStore";
 
 describe("sharedStateStore", () => {
   beforeEach(() => {

@@ -16,7 +16,7 @@
  * 用法：`ts-node src/scripts/applyAuditLogTtl.ts`（本机不要跑，交给部署侧执行）
  */
 import { AuditLogModel, AUDIT_LOG_RETENTION_DAYS } from "../models/auditLogModel";
-import { connectMongo, mongoose } from "../services/mongoService";
+import { connectMongo, mongoose } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 
 const TARGET_SECONDS = AUDIT_LOG_RETENTION_DAYS * 24 * 60 * 60;

@@ -3,7 +3,7 @@ import {
   FISH_AUDIO_SUPPORTED_FORMATS,
   type TtsProviderRuntimeConfig,
 } from "../config/ttsProviderConfig";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { TtsGenerationError } from "./tts.errors";
 import { assertAudioResponse } from "./tts.provider";
 import type { TtsProvider, TtsProviderRequest, TtsProviderResponse } from "./tts.ports";

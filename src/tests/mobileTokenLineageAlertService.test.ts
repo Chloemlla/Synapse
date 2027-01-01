@@ -15,7 +15,7 @@ import {
   generationCountOf,
   isLineageOverGenerationCap,
   reportLineageOverGenerationCap,
-} from "../services/mobileTokenLineageAlertService";
+} from "../services/auth/mobileTokenLineageAlertService";
 import logger from "../utils/logger";
 
 describe("代次数换算", () => {

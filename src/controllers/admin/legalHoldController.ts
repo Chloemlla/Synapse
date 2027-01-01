@@ -9,7 +9,7 @@ import {
   createLegalHold,
   listLegalHoldsPage,
   releaseLegalHoldById,
-} from "../../services/legalHoldService";
+} from "../../services/legal/legalHoldService";
 import {
   EXPORT_LIMIT_EXCEEDED,
   ForensicExportLimitError,
@@ -26,8 +26,8 @@ import {
   recordForensicEvent,
   requestMeta,
   streamForensicExport,
-} from "../../services/forensicAuditService";
-import { runLegalHoldAwareCleanup } from "../../services/legalHoldCleanupService";
+} from "../../services/audit/forensicAuditService";
+import { runLegalHoldAwareCleanup } from "../../services/legal/legalHoldCleanupService";
 
 /**
  * 法律保留与取证管理端（RC-22 / RC-35 / RC-58）。

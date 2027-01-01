@@ -4,10 +4,10 @@ import {
   isAccountIdentityProvider,
   listLinkedAccounts,
   unlinkProviderIdentity,
-} from "../../services/accountIdentityService";
-import { confirmAccountMerge, getMergePreviewByToken } from "../../services/accountMergeService";
-import { getGoogleAuthConfigSummary } from "../../services/googleAuthService";
-import { createLinuxDoAuthorizationUrl, isLinuxDoAuthEnabled } from "../../services/linuxDoAuthService";
+} from "../../services/account/accountIdentityService";
+import { confirmAccountMerge, getMergePreviewByToken } from "../../services/account/accountMergeService";
+import { getGoogleAuthConfigSummary } from "../../services/auth/googleAuthService";
+import { createLinuxDoAuthorizationUrl, isLinuxDoAuthEnabled } from "../../services/auth/linuxDoAuthService";
 import {
   SECURITY_SESSION_BINDING_CHANGED_CODE,
   SECURITY_SESSION_REQUIRED_CODE,

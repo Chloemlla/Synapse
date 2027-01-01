@@ -1,4 +1,4 @@
-import * as userService from "../../services/userService";
+import * as userService from "../../services/account/userService";
 import logger from "../logger";
 import type { User } from "../userStorageTypes";
 import type { UserStorageProvider } from "../userStorageProvider";

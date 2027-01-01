@@ -2,13 +2,13 @@ import request from "supertest";
 import app from "../app";
 import { POLICY_DOCUMENT_HASH, type PolicyDocument } from "../config/policyDocument";
 import { PolicyConsent } from "../models/policyConsentModel";
-import { connectMongo, mongoose } from "../services/mongoService";
+import { connectMongo, mongoose } from "../services/infra/mongoService";
 import {
   CONSENT_VALIDITY_DAYS,
   CURRENT_POLICY_VERSION,
   POLICY_AGREEMENT_KEYS,
   policyAgreementAnchor,
-} from "../services/policyConsentService";
+} from "../services/policy/policyConsentService";
 
 describe("Policy API MongoDB contract", () => {
   beforeAll(async () => {

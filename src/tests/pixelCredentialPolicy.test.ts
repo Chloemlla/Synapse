@@ -25,7 +25,7 @@ import { createPixelAdminRouter } from "../routes/admin/pixelRoutes";
 import { PixelDomainError } from "../pixel/types";
 import type { PixelRuntimeLimits } from "../pixel/runtime";
 import type { PixelCdkMappingCreatedView } from "../pixel/types";
-import type { AuditEntry } from "../services/auditLogService";
+import type { AuditEntry } from "../services/audit/auditLogService";
 import logger from "../utils/logger";
 
 jest.mock("../utils/logger", () => ({

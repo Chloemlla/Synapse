@@ -2,22 +2,22 @@ const mockAudit = jest.fn();
 const mockAuditRegistrations: unknown[] = [];
 const mockAuditWrite = jest.fn().mockResolvedValue(undefined);
 const mockPages = jest.fn();
-jest.mock("../services/auditLogService", () => ({ AuditLogService: { log: (...args: unknown[]) => mockAuditWrite(...args) } }));
+jest.mock("../services/audit/auditLogService", () => ({ AuditLogService: { log: (...args: unknown[]) => mockAuditWrite(...args) } }));
 jest.mock("../middleware/auditLog", () => {
   const actual = jest.requireActual("../middleware/auditLog");
   return { auditLog: (options: unknown) => { mockAudit(options); mockAuditRegistrations.push(options); return actual.auditLog(options); } };
 });
-jest.mock("../services/adminScopeConfigService", () => ({ getPagesForUser: (...args: unknown[]) => mockPages(...args) }));
+jest.mock("../services/admin/adminScopeConfigService", () => ({ getPagesForUser: (...args: unknown[]) => mockPages(...args) }));
 jest.mock("../controllers/adminController", () => ({ adminController: new Proxy({}, { get: () => jest.fn() }) }));
 jest.mock("../controllers/cdict/cdictDonationController", () => ({ CDictDonationController: new Proxy({}, { get: () => jest.fn() }) }));
 jest.mock("../controllers/tts/ttsProviderController", () => ({ ttsProviderController: new Proxy({}, { get: () => jest.fn() }) }));
-jest.mock("../services/profileUpdateVerificationService", () => ({
+jest.mock("../services/auth/profileUpdateVerificationService", () => ({
   clearProfileVerificationSessions: jest.fn(),
   validateProfileVerificationSession: (userId: string, token: string) => token === "valid-test-session"
     ? { userId, method: "password", issuedIp: "" } : null,
 }));
-jest.mock("../services/mongoService", () => {
-  const actual = jest.requireActual("../services/mongoService");
+jest.mock("../services/infra/mongoService", () => {
+  const actual = jest.requireActual("../services/infra/mongoService");
   return { ...actual, mongoose: { ...actual.mongoose,
     // Controllers see ready storage; actual Mongoose models remain disconnected and no IO occurs.
     connection: { readyState: 1 }, model: actual.mongoose.model.bind(actual.mongoose),
@@ -30,7 +30,7 @@ import request from "supertest";
 import configRouter from "../routes/admin/config";
 import { requireAdminScope } from "../middleware/adminScope";
 import { auditLog } from "../middleware/auditLog";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { isSensitiveAuditField } from "../utils/auditRedaction";
 import { CdictUpstreamValidationError } from "../config/cdictUpstreamConfig";
 

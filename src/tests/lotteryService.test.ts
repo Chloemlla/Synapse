@@ -22,7 +22,7 @@ jest.mock("../middleware/auth", () => ({
   isAdminRole: (role: unknown) => role === "admin" || role === "superadmin",
 }));
 
-jest.mock("../services/logger", () => ({
+jest.mock("../services/infra/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
@@ -37,18 +37,18 @@ jest.mock("../services/lotteryStorage", () => ({
   deleteAllUserRecords: (...a: unknown[]) => mockDeleteAllUserRecords(...a),
 }));
 
-jest.mock("../services/turnstileService", () => ({
+jest.mock("../services/turnstile/turnstileService", () => ({
   TurnstileService: {
     getCaptchaRequestPolicy: (...a: unknown[]) => mockGetCaptchaRequestPolicy(...a),
     verifyCaptchaChallenge: (...a: unknown[]) => mockVerifyCaptchaChallenge(...a),
   },
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: (...a: unknown[]) => mockAuditLog(...a) },
 }));
 
-jest.mock("../services/sharedStateStore", () => ({
+jest.mock("../services/infra/sharedStateStore", () => ({
   sharedStateStore: {
     withLock: (_key: string, _ttlMs: number, criticalSection: () => unknown) => criticalSection(),
     claim: (...a: unknown[]) => mockStateClaim(...a),
@@ -58,7 +58,7 @@ jest.mock("../services/sharedStateStore", () => ({
   },
 }));
 
-import { type LotteryPrize, type LotteryRound, lotteryService, pickPrize, applyPityBoost, softGuaranteeChance } from "../services/lotteryService";
+import { type LotteryPrize, type LotteryRound, lotteryService, pickPrize, applyPityBoost, softGuaranteeChance } from "../services/lottery/lotteryService";
 import { resetSoldOutCache } from "../services/lottery/stock";
 import { resetRiskWindows } from "../services/lottery/risk";
 

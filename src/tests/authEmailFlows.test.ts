@@ -3,8 +3,8 @@ jest.mock("../models/verificationTokenModel", () => ({
   VerificationTokenType: { EMAIL_REGISTRATION: "email_registration", PASSWORD_RESET: "password_reset" },
   verificationTokenStorage: { createToken: jest.fn(), deleteToken: jest.fn(), validateToken: jest.fn() },
 }));
-jest.mock("../services/blockedIdentityService", () => {
-  const actual = jest.requireActual("../services/blockedIdentityService");
+jest.mock("../services/account/blockedIdentityService", () => {
+  const actual = jest.requireActual("../services/account/blockedIdentityService");
   return {
     // 只替掉**要打库**的那个（注册侧查墓碑是 fail-closed：库不可用会抛，
     // 而本套件不连库 → 不替的话 register() 直接 500，看起来像“注册坏了”）。
@@ -14,17 +14,17 @@ jest.mock("../services/blockedIdentityService", () => {
     retireIdentity: jest.fn(async () => undefined),
   };
 });
-jest.mock("../services/emailSender", () => ({ sendEmail: jest.fn() }));
-jest.mock("../services/authEmailCooldownService", () => ({ reserveAuthEmail: jest.fn(), completeAuthEmail: jest.fn(), releaseAuthEmail: jest.fn() }));
-jest.mock("../services/authSessionService", () => ({ revokeAllAuthSessions: jest.fn() }));
-jest.mock("../services/verificationService", () => ({ verifyEmailLink: jest.fn(), verifyPasswordResetLink: jest.fn() }));
-jest.mock("../services/registrationInviteService", () => ({ validateRegistrationInviteForRegistration: jest.fn(), consumeRegistrationInvite: jest.fn() }));
+jest.mock("../services/email/emailSender", () => ({ sendEmail: jest.fn() }));
+jest.mock("../services/auth/authEmailCooldownService", () => ({ reserveAuthEmail: jest.fn(), completeAuthEmail: jest.fn(), releaseAuthEmail: jest.fn() }));
+jest.mock("../services/auth/authSessionService", () => ({ revokeAllAuthSessions: jest.fn() }));
+jest.mock("../services/auth/verificationService", () => ({ verifyEmailLink: jest.fn(), verifyPasswordResetLink: jest.fn() }));
+jest.mock("../services/auth/registrationInviteService", () => ({ validateRegistrationInviteForRegistration: jest.fn(), consumeRegistrationInvite: jest.fn() }));
 // RC-05 新增依赖：注册闸门与台账。本套件只测“邮件链路是不是事务”，所以闸门一律放行、台账不打库。
-jest.mock("../services/registrationRiskService", () => ({
+jest.mock("../services/auth/registrationRiskService", () => ({
   evaluateRegistrationRisk: jest.fn(async () => ({ allowed: true, ipRiskScore: null })),
   recordRegistrationAttempt: jest.fn(async () => undefined),
 }));
-jest.mock("../services/policyConsentService", () => ({
+jest.mock("../services/policy/policyConsentService", () => ({
   POLICY_AGREEMENT_KEYS: [], POLICY_CONSENT_REQUIRED_MESSAGE: "Consent required",
   normalizeAuthPolicyConsent: jest.fn(() => ({})), shouldRequireAuthPolicyConsent: jest.fn(() => false),
   resolveRequestFingerprint: jest.fn(() => "device"), writePolicyConsent: jest.fn(),
@@ -51,10 +51,10 @@ import { register, sendVerifyEmail } from "../controllers/auth/registrationHandl
 import { forgotPassword, resetPassword, validateResetToken } from "../controllers/auth/passwordResetHandlers";
 import { emailCodeMap, resetPasswordCodeMap, verifyRequiredCaptcha } from "../controllers/auth/_state";
 import { verificationTokenStorage, VerificationTokenType } from "../models/verificationTokenModel";
-import { reserveAuthEmail, completeAuthEmail, releaseAuthEmail } from "../services/authEmailCooldownService";
-import { sendEmail } from "../services/emailSender";
-import { writePolicyConsent } from "../services/policyConsentService";
-import { validateRegistrationInviteForRegistration } from "../services/registrationInviteService";
+import { reserveAuthEmail, completeAuthEmail, releaseAuthEmail } from "../services/auth/authEmailCooldownService";
+import { sendEmail } from "../services/email/emailSender";
+import { writePolicyConsent } from "../services/policy/policyConsentService";
+import { validateRegistrationInviteForRegistration } from "../services/auth/registrationInviteService";
 import { UserStorage, type User } from "../utils/userStorage";
 
 const reservation = { key: "digest", id: "owner", cooldownMs: 60_000 };

@@ -2,9 +2,9 @@ import express from "express";
 import request from "supertest";
 import adminRoutes from "../routes/dataCollectionAdminRoutes";
 import { dataCollectionLimiter } from "../middleware/routeLimiters";
-import { dataCollectionService } from "../services/dataCollectionService";
+import { dataCollectionService } from "../services/dataCollection/dataCollectionService";
 
-jest.mock("../services/dataCollectionService", () => ({ dataCollectionService: {
+jest.mock("../services/dataCollection/dataCollectionService", () => ({ dataCollectionService: {
   getStats: jest.fn(), list: jest.fn(), getById: jest.fn(), decryptRawDetails: jest.fn(),
   deleteById: jest.fn(), deleteBatch: jest.fn(), deleteAllAction: jest.fn(),
 } }));

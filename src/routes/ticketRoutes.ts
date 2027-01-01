@@ -13,7 +13,7 @@ import {
   ticketWriteLimiter,
 } from "../middleware/routeLimiters";
 import { MAX_TICKET_ATTACHMENT_BYTES } from "../utils/ticketAttachments";
-import { computeTicketInsights } from "../services/ticketInsightsService";
+import { computeTicketInsights } from "../services/ticket/ticketInsightsService";
 import logger from "../utils/logger";
 
 const router = express.Router();

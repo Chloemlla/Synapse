@@ -3,7 +3,7 @@ import { emitUserAuthorityChanged } from "./userAuthorityEvents";
 import { userBootstrapService } from "./userBootstrapService";
 import { userRepairService } from "./userRepairService";
 import { userRepository } from "./userRepository";
-import type { AccountSecurityFacts, AdminUserListPageResult, AdminUserListQueryParams } from "../services/userService";
+import type { AccountSecurityFacts, AdminUserListPageResult, AdminUserListQueryParams } from "../services/account/userService";
 import type { User, ValidationError } from "./userStorageTypes";
 import { InputValidationError, userValidationService } from "./userValidationService";
 

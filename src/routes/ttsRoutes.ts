@@ -13,8 +13,8 @@ import {
   historyLimiter,
   ttsLimiter,
 } from "../middleware/routeLimiters";
-import { ClarityService } from "../services/clarityService";
-import { TurnstileService } from "../services/turnstileService";
+import { ClarityService } from "../services/telemetry/clarityService";
+import { TurnstileService } from "../services/turnstile/turnstileService";
 import { boundedInt } from "../utils/httpParam";
 
 const router = express.Router();

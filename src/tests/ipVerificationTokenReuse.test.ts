@@ -1,4 +1,4 @@
-import { evaluateIpRisk } from "../services/ipRiskService";
+import { evaluateIpRisk } from "../services/ip/ipRiskService";
 
 jest.mock("axios");
 
@@ -23,7 +23,7 @@ jest.mock("../config/config", () => ({
   },
 }));
 
-jest.mock("../services/ipRiskService", () => ({
+jest.mock("../services/ip/ipRiskService", () => ({
   evaluateIpRisk: jest.fn(),
 }));
 
@@ -51,7 +51,7 @@ jest.mock("../services/turnstile/ipBan", () => ({
 
 const findOneExec = jest.fn();
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   connectMongo: jest.fn().mockResolvedValue(undefined),
   mongoose: {
     connection: {
@@ -106,13 +106,13 @@ jest.mock("../services/turnstile/trace", () => ({
   generateUniqueTraceId: jest.fn(() => "trace-id"),
 }));
 
-jest.mock("../services/turnstileService", () => ({
+jest.mock("../services/turnstile/turnstileService", () => ({
   TurnstileService: {
     verifyTokenDetailed: jest.fn(),
   },
 }));
 
-const IpVerificationService = require("../services/ipVerificationService").default;
+const IpVerificationService = require("../services/ip/ipVerificationService").default;
 const mockedEvaluateIpRisk = evaluateIpRisk as jest.MockedFunction<typeof evaluateIpRisk>;
 
 describe("IpVerificationService session token reuse", () => {

@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export type ApiKeyBillingMode = "metered" | "prepaid";
 export type ApiKeyBillingEventType = "reservation" | "charge" | "adjustment" | "waived" | "refund";

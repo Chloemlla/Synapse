@@ -4,10 +4,10 @@ import {
   getProviderBindSessionView,
   issueProviderBindSession,
   resetProviderBindSessionsForTests,
-} from "../services/providerBindSessionService";
-import { AccountSuspendedError } from "../services/providerAuthErrors";
-import { bindProviderIdentityToUser } from "../services/accountIdentityService";
-import { issueTrackedLoginToken } from "../services/authSessionService";
+} from "../services/auth/providerBindSessionService";
+import { AccountSuspendedError } from "../services/auth/providerAuthErrors";
+import { bindProviderIdentityToUser } from "../services/account/accountIdentityService";
+import { issueTrackedLoginToken } from "../services/auth/authSessionService";
 import { UserStorage } from "../utils/userStorage";
 
 jest.mock("../utils/userStorage", () => ({
@@ -18,17 +18,17 @@ jest.mock("../utils/userStorage", () => ({
   },
 }));
 
-jest.mock("../services/accountIdentityService", () => ({
+jest.mock("../services/account/accountIdentityService", () => ({
   bindProviderIdentityToUser: jest.fn(),
   upsertIdentityForUser: jest.fn(),
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   issueTrackedLoginToken: jest.fn(),
 }));
 
 
-jest.mock("../services/sharedStateStore", () => {
+jest.mock("../services/infra/sharedStateStore", () => {
   const entries = new Map<string, { value: unknown; expiresAt: number }>();
   const locks = new Set<string>();
   const get = async (key: string) => {

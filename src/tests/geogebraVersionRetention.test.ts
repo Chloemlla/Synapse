@@ -14,7 +14,7 @@ jest.mock("../models/geogebraReviewCommentModel", () => ({
   default: { distinct: jest.fn() },
 }));
 jest.mock("../models/geogebraShareModel", () => ({ __esModule: true, default: {} }));
-jest.mock("../services/workspaceService", () => ({ workspaceService: { getMemberRole: jest.fn() } }));
+jest.mock("../services/integrations/workspaceService", () => ({ workspaceService: { getMemberRole: jest.fn() } }));
 
 import GeoGebraProjectModel from "../models/geogebraProjectModel";
 import GeoGebraProjectVersionModel from "../models/geogebraProjectVersionModel";

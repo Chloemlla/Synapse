@@ -17,24 +17,24 @@ const mockRevokeAllAuthSessions = jest.fn();
 const mockAuditLog = jest.fn();
 const mockCreate = jest.fn(async (doc: Record<string, unknown>) => doc);
 
-jest.mock("../services/userService", () => ({
+jest.mock("../services/account/userService", () => ({
   UserModel: { countDocuments: () => ({ exec: async () => 2 }) },
   getAccountRiskState: (...args: unknown[]) => mockGetAccountRiskState(...args),
   updateUser: (...args: unknown[]) => mockUpdateUser(...args),
 }));
 
-jest.mock("../services/authSessionService", () => ({
+jest.mock("../services/auth/authSessionService", () => ({
   getLatestAuthSessionIpLocation: jest.fn(async () => null),
   revokeAllAuthSessions: (...args: unknown[]) => mockRevokeAllAuthSessions(...args),
 }));
 
-jest.mock("../services/auditLogService", () => ({
+jest.mock("../services/audit/auditLogService", () => ({
   AuditLogService: { log: (...args: unknown[]) => mockAuditLog(...args) },
 }));
 
 // RC-19.4：账户级处罚会联动 API Key。这里只关心“有没有按档位联动”，所以只给替身。
 const mockSetApiKeyPenalty = jest.fn(async (_input: Record<string, unknown>) => ({ modified: 1, matched: 1 }));
-jest.mock("../services/apiKeyService", () => ({
+jest.mock("../services/apiKey/apiKeyService", () => ({
   setApiKeyPenalty: (input: Record<string, unknown>) => mockSetApiKeyPenalty(input),
 }));
 
@@ -49,7 +49,7 @@ jest.mock("../models/deviceTrackingModel", () => ({ DeviceTracking: {} }));
 jest.mock("../models/authSessionModel", () => ({
   AuthSessionModel: { countDocuments: () => ({ exec: async () => 0 }) },
 }));
-jest.mock("../services/deviceFingerprintService", () => ({
+jest.mock("../services/risk/deviceFingerprintService", () => ({
   loadDeviceFingerprintFacts: jest.fn(async () => ({
     fingerprintCount: 0,
     componentDrift: false,
@@ -59,13 +59,13 @@ jest.mock("../services/deviceFingerprintService", () => ({
     sharedComponentHashes: [],
   })),
 }));
-jest.mock("../services/ipRiskService", () => ({
+jest.mock("../services/ip/ipRiskService", () => ({
   getCachedIpRisk: jest.fn(async () => null),
   getIpRisk: jest.fn(async () => ({ source: "unavailable" })),
   CACHE_LOOKUP_STATUS: "cache",
 }));
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: { connection: { readyState: 1 } },
   isConnected: () => true,
 }));
@@ -103,7 +103,7 @@ jest.mock("../config/config", () => ({
   },
 }));
 
-import { applyAccountRiskAction } from "../services/accountRiskService";
+import { applyAccountRiskAction } from "../services/risk/accountRiskService";
 
 const baseState = (overrides: Record<string, unknown> = {}) => ({
   id: "u1",

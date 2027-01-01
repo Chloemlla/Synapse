@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export type AccountIdentityProvider = "google" | "linuxdo";
 export type AccountIdentityStatus = "active" | "revoked";

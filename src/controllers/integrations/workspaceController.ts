@@ -7,8 +7,8 @@
 
 import type { Request, Response } from "express";
 import InvitationModel from "../../models/invitationModel";
-import { sendEmail } from "../../services/emailSender";
-import { WorkspaceError, WorkspaceErrorCodes, workspaceService } from "../../services/workspaceService";
+import { sendEmail } from "../../services/email/emailSender";
+import { WorkspaceError, WorkspaceErrorCodes, workspaceService } from "../../services/integrations/workspaceService";
 import { firstString } from "../../utils/httpParam";
 import logger from "../../utils/logger";
 import { UserStorage } from "../../utils/userStorage";

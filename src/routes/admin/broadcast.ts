@@ -2,7 +2,7 @@ import express from "express";
 import { auditLog } from "../../middleware/auditLog";
 import { authenticateSuperAdmin } from "../../middleware/auth";
 import { getBroadcastLogModel } from "../../models/broadcastLogModel";
-import { wsService } from "../../services/wsService";
+import { wsService } from "../../services/ws/wsService";
 import logger from "../../utils/logger";
 
 const router = express.Router();

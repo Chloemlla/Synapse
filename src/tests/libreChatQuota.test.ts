@@ -13,7 +13,7 @@ const mockIncrementTicketViolationCount = jest.fn(async (_userId: string) => 1);
 const mockUpdateUser = jest.fn(async (_userId: string, _updates: Record<string, unknown>) => null);
 const mockGetUserById = jest.fn(async (_userId: string): Promise<{ ticketBannedUntil?: string } | null> => null);
 
-jest.mock("../services/userService", () => ({
+jest.mock("../services/account/userService", () => ({
   UserModel: {
     findOne: (...args: unknown[]) => mockFindOne(...args),
     findOneAndUpdate: (...args: unknown[]) => mockFindOneAndUpdate(...args),
@@ -29,7 +29,7 @@ jest.mock("../services/userService", () => ({
 // 否则配额服务会走「数据库不可用则放行」的分支，测不到判定逻辑。
 // 工厂内只内联对象字面量：直接引用模块级变量会在 require 阶段就求值（TDZ），
 // 需要改 readyState 的用例通过被替换后的 mongoose 出口去改同一个对象。
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     connection: { readyState: 1 },
     Schema: function MockSchema(this: Record<string, unknown>) {
@@ -40,7 +40,7 @@ jest.mock("../services/mongoService", () => ({
   },
 }));
 
-jest.mock("../services/libreChatService", () => ({
+jest.mock("../services/librechat/libreChatService", () => ({
   libreChatService: { sendMessage: jest.fn() },
 }));
 
@@ -50,10 +50,10 @@ import {
   banHoursForOffense,
   LIBRECHAT_QUOTA_DEFAULTS,
   readLibreChatQuota,
-} from "../services/libreChatQuotaService";
-import { ModerationService } from "../services/moderationService";
+} from "../services/librechat/libreChatQuotaService";
+import { ModerationService } from "../services/risk/moderationService";
 // 这个导出在运行时指向上面那个替身，用它可把「数据库可用性」切到测试需要的状态。
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 /** 天键固定为替身时钟那一天（jest.mock 工厂里只能引用 mock* 变量，故这个常量也必须带 mock 前缀）。 */
 const mockToday = "2026-10-10";

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { NexaiReleaseManifestService } from "../../services/nexaiReleaseManifestService";
+import { NexaiReleaseManifestService } from "../../services/nexai/nexaiReleaseManifestService";
 import { firstString } from "../../utils/httpParam";
 import logger from "../../utils/logger";
 import { errorStatus } from "../errorResponse";

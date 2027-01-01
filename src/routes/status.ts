@@ -5,7 +5,7 @@ import { apiKeyAuth } from "../middleware/apiKeyAuth";
 import { authenticateSuperAdmin, authMiddlewareV2 as authMiddleware } from "../middleware/auth";
 import { authenticateToken } from "../middleware/authenticateToken";
 import { statusLimiter } from "../middleware/routeLimiters";
-import { profilingService } from "../services/profilingService";
+import { profilingService } from "../services/telemetry/profilingService";
 
 const router = Router();
 const statusApiKeyAuth = apiKeyAuth("status", { required: false });

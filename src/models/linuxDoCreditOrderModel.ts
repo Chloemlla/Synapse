@@ -1,4 +1,4 @@
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 
 export type LinuxDoCreditOrderStatus = "pending" | "paid" | "failed" | "refunded" | "expired";
 export type LinuxDoCreditProtocol = "epay" | "ldc";

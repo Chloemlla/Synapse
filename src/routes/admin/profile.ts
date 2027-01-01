@@ -1,14 +1,14 @@
 import express from "express";
 import validator from "validator";
 import { authMiddlewareV2 as authMiddleware, isAdminRole } from "../../middleware/auth";
-import { sendEmail } from "../../services/emailSender";
+import { sendEmail } from "../../services/email/emailSender";
 import {
   clearEmailChangeChallenge,
   clearProfileVerificationSessions,
   createEmailChangeChallenge,
   createProfileVerificationSession,
   validateEmailChangeChallenge,
-} from "../../services/profileUpdateVerificationService";
+} from "../../services/auth/profileUpdateVerificationService";
 import {
   SECURITY_SESSION_BINDING_CHANGED_CODE,
   SECURITY_SESSION_REQUIRED_CODE,
@@ -30,17 +30,17 @@ import {
   listAuthDevices,
   revokeAllAuthSessions,
   revokeAuthDevice,
-} from "../../services/authSessionService";
+} from "../../services/auth/authSessionService";
 import { getTokenFromRequest } from "../../utils/authCookie";
 import crypto from "node:crypto";
-import { getUserAuthById } from "../../services/userService";
-import { TOTPService } from "../../services/totpService";
-import { verifyAndConsumeTotpCode } from "../../services/totpVerificationService";
-import { PasskeyService } from "../../services/passkeyService";
+import { getUserAuthById } from "../../services/account/userService";
+import { TOTPService } from "../../services/auth/totpService";
+import { verifyAndConsumeTotpCode } from "../../services/auth/totpVerificationService";
+import { PasskeyService } from "../../services/auth/passkeyService";
 import {
   checkVerificationAttempts,
   recordVerificationAttempt,
-} from "../../services/verificationAttemptGuard";
+} from "../../services/auth/verificationAttemptGuard";
 import { registerProfileAvatarRoutes } from "./profile.avatar";
 import { registerProfileFingerprintRoutes } from "./profile.fingerprint";
 import { registerProfileIdentityRoutes } from "./profile.identity";

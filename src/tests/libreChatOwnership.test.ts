@@ -175,7 +175,7 @@ const mockMongooseModels = {
   ChatProvider: mockChatProviderModel,
 };
 
-jest.mock("../services/mongoService", () => ({
+jest.mock("../services/infra/mongoService", () => ({
   mongoose: {
     connection: { readyState: 1 },
     Schema: mockSchemaConstructor,
@@ -184,7 +184,7 @@ jest.mock("../services/mongoService", () => ({
   },
 }));
 
-const { libreChatService } = require("../services/libreChatService") as typeof import("../services/libreChatService");
+const { libreChatService } = require("../services/librechat/libreChatService") as typeof import("../services/librechat/libreChatService");
 const { deriveGuestOwnerKey } = require("../services/librechat/history") as typeof import("../services/librechat/history");
 const { ChatHistoryModel, LIBRECHAT_OWNER_INDEX } = require("../services/librechat/models") as typeof import("../services/librechat/models");
 

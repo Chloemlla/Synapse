@@ -2,7 +2,7 @@ import path from "node:path";
 import dotenv from "dotenv";
 import { BCRYPT_SALT_ROUNDS } from './passwordPolicy';
 import { z } from "zod";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import { KL, deriveSecretHex } from "./keyDerivation";
 import {
   buildRuntimeConfigDefaults,

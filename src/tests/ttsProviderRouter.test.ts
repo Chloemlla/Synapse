@@ -1,6 +1,6 @@
 import type { TtsProvider, TtsProviderRequest, TtsProviderResponse } from "../tts/tts.ports";
 import { TtsProviderRouter } from "../tts/tts.provider-router";
-import { RuntimeConfigService } from "../services/runtimeConfigService";
+import { RuntimeConfigService } from "../services/runtimeConfig/runtimeConfigService";
 import {
   EDGE_DEFAULT_BASE_URL,
   EDGE_DEFAULT_VOICE,

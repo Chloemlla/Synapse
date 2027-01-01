@@ -1,14 +1,14 @@
 import type { Request, Response } from "express";
 import { type ITicket, type ITicketMessage, TicketModel } from "../../models/ticketModel";
 import { TicketAttachmentModel } from "../../models/ticketAttachmentModel";
-import { EmailService, getDefaultEmailFrom } from "../../services/emailService";
-import { libreChatService } from "../../services/libreChatService";
+import { EmailService, getDefaultEmailFrom } from "../../services/email/emailService";
+import { libreChatService } from "../../services/librechat/libreChatService";
 import { createInternalConversation } from "../../services/librechat/conversations";
 import { firstString } from "../../utils/httpParam";
 import type { ChatFailureDiagnostics } from "../../services/librechat/types";
-import { ModerationService } from "../../services/moderationService";
-import { mongoose } from "../../services/mongoService";
-import { wsService } from "../../services/wsService";
+import { ModerationService } from "../../services/risk/moderationService";
+import { mongoose } from "../../services/infra/mongoService";
+import { wsService } from "../../services/ws/wsService";
 import * as emailTemplates from "../../templates/emailTemplates";
 import { isAdminRole } from "../../middleware/auth";
 import logger from "../../utils/logger";
@@ -27,7 +27,7 @@ import {
   SUPPORT_EMAIL,
   notifyTicketStatusChanged,
   sendViolationPunishmentEmail,
-} from "../../services/ticketNotificationService";
+} from "../../services/ticket/ticketNotificationService";
 import { ticketAttachmentController } from "./ticketAttachmentController";
 import {
   asTicketRelatedService,
@@ -58,7 +58,7 @@ import {
   setTicketListHeaders,
   type BulkTicketPatch,
   type TicketActor,
-} from "../../services/ticketWorkflowService";
+} from "../../services/ticket/ticketWorkflowService";
 import { UserStorage } from "../../utils/userStorage";
 
 /** 同一工单同时只允许一个 AI 生成任务运行，并发触发会被合并进在跑的任务（避免重复调用 LLM） */

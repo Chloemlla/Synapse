@@ -10,7 +10,7 @@ import {
 import { lumenRouteModules } from "./lumenRouteModules";
 import { qqGuardRouteModules } from "./qqGuardRouteModules";
 import type { SecurityComponent } from "../security/securityPolicy";
-import { AUDIT_LOG_ADAPTATION_STATUS, AUDIT_LOG_SOURCE } from "../services/auditLogMetadata";
+import { AUDIT_LOG_ADAPTATION_STATUS, AUDIT_LOG_SOURCE } from "../services/audit/auditLogMetadata";
 
 // Re-export route module phase groups so downstream modules (e.g. app/assembly.ts)
 // can register them in pipeline order exactly as before the split.

@@ -1,13 +1,13 @@
 import { Router, type Request, type Response } from "express";
 import { isSuperAdmin } from "../../middleware/auth";
 import { adminRedisExportLimiter, adminRedisLimiter } from "../../middleware/routeLimiters";
-import { AuditLogService } from "../../services/auditLogService";
+import { AuditLogService } from "../../services/audit/auditLogService";
 import {
   exportRedisAdminSnapshot,
   getRedisAdminOverview,
   readRedisAdminKey,
   scanRedisAdminKeys,
-} from "../../services/redisAdminService";
+} from "../../services/infra/redisAdminService";
 import logger from "../../utils/logger";
 import mongoAdminRouter from "./mongo";
 import { assertSecuritySessionBinding, hasValidSecuritySession } from "../../utils/securitySession";

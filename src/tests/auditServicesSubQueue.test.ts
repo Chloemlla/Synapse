@@ -17,7 +17,7 @@ const mockQueueModel = {
   collection: { countDocuments: jest.fn(), insertOne: jest.fn() },
 };
 const mockLockModel = { updateOne: jest.fn(), deleteOne: jest.fn() };
-jest.mock("../services/mongoService", () => ({ mongoose: {
+jest.mock("../services/infra/mongoService", () => ({ mongoose: {
   Schema: class { index() {} },
   models: {},
   model: (name: string) => name === "CommandQueueLock" ? mockLockModel : mockQueueModel,

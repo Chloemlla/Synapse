@@ -6,10 +6,10 @@ import {
   reportBilibiliCookie,
   resolveReportDeviceId,
   revealBilibiliCookieReports,
-} from "../../services/bilibiliCookieReportService";
-import { listBilibiliAccountsForAdmin, revealBilibiliAccountCredentials } from "../../services/bilibiliAccountService";
-import { BilibiliSyncError } from "../../services/bilibiliSyncService";
-import { AuditLogService } from "../../services/auditLogService";
+} from "../../services/bilibili/bilibiliCookieReportService";
+import { listBilibiliAccountsForAdmin, revealBilibiliAccountCredentials } from "../../services/bilibili/bilibiliAccountService";
+import { BilibiliSyncError } from "../../services/bilibili/bilibiliSyncService";
+import { AuditLogService } from "../../services/audit/auditLogService";
 import logger from "../../utils/logger";
 
 function reportError(res: Response, error: unknown): void {

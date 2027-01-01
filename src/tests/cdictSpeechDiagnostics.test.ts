@@ -1,5 +1,5 @@
 import { CDictSpeechError, cdictSpeechFailureDiagnostic, cdictSpeechResponseMetadata,
-  cdictSpeechTransportDiagnostic } from "../services/cdictSpeechDiagnostics";
+  cdictSpeechTransportDiagnostic } from "../services/cdict/cdictSpeechDiagnostics";
 
 describe("CDict speech diagnostic projections", () => {
   it("retains numeric business failures without arbitrary upstream messages", () => {

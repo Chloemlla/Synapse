@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { config } from "../config/config";
 import { KL, deriveSecretHex, legacyRawSecrets } from "../config/keyDerivation";
 import { getTokenFromRequest } from "../utils/authCookie";
-import { getNonceStore } from "../services/nonceStore";
+import { getNonceStore } from "../services/infra/nonceStore";
 import logger from "../utils/logger";
 
 /**

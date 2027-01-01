@@ -15,7 +15,7 @@ import {
   resolveConsentValidityDays,
   resolveRequestFingerprint,
   shouldRequireAuthPolicyConsent,
-} from "../services/policyConsentService";
+} from "../services/policy/policyConsentService";
 
 // 契约测试：登录/注册的勾选清单、政策文档里的四份文件、以及同意记录的 agreements 字段
 // 必须描述同一件事。这里钉住服务端一侧，前端一侧由

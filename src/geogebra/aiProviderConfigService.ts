@@ -1,7 +1,7 @@
 import GeoGebraAiConfigModel, { type GeoGebraAiProviderMode } from "../models/geogebraAiConfigModel";
 import { ChatProviderModel } from "../services/librechat/models";
 import { normalizeWire } from "../services/librechat/wire";
-import { mongoose } from "../services/mongoService";
+import { mongoose } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 import {
   isAllowedGeoGebraAiBaseUrl,

@@ -8,7 +8,7 @@ import { auditLog } from "../middleware/auditLog";
 import { authenticateAdmin, authenticateSuperAdmin } from "../middleware/auth";
 import { optionalAuthenticateToken } from "../middleware/optionalAuthenticateToken";
 import { requireFeatureConsentForAuthenticatedUser } from "../middleware/featureConsent";
-import { waitForConnection } from "../services/mongoService";
+import { waitForConnection } from "../services/infra/mongoService";
 import logger from "../utils/logger";
 import { createLimiter } from "../middleware/routeLimiters";
 import { getClientIP } from "../utils/ipUtils";

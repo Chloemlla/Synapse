@@ -1,7 +1,7 @@
 import { type Request, type Response, Router } from "express";
 import { requireAdminScope } from "../middleware/adminScope";
 import { authenticateAdmin } from "../middleware/auth";
-import { type AuditLogQueryParams, AuditLogService } from "../services/auditLogService";
+import { type AuditLogQueryParams, AuditLogService } from "../services/audit/auditLogService";
 import { firstString } from "../utils/httpParam";
 import logger from "../utils/logger";
 

@@ -13,8 +13,8 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { FEATURE_CONSENT_REQUIREMENTS, type FeatureConsentKey } from "../config/featureConsent";
 import { CURRENT_POLICY_VERSION } from "../config/policyMeta";
-import { resolveFeatureConsentViews } from "../services/policyConsentService";
-import { recordFeatureConsentDenial } from "../services/featureConsentMetrics";
+import { resolveFeatureConsentViews } from "../services/policy/policyConsentService";
+import { recordFeatureConsentDenial } from "../services/policy/featureConsentMetrics";
 import type { AuthenticatedRequest } from "../types/authRequest";
 import logger from "../utils/logger";
 

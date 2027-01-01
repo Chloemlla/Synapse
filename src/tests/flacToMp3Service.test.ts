@@ -1,5 +1,5 @@
 import axios from "axios";
-import { NetworkService } from "../services/networkService";
+import { NetworkService } from "../services/infra/networkService";
 
 // Mock axios
 jest.mock("axios");

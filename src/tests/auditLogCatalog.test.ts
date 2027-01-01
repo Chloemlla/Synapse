@@ -8,8 +8,8 @@ import {
   AUDIT_ROLE_LABELS,
   auditModuleLabel,
   auditRoleLabel,
-} from "../services/auditLogCatalog";
-import { inferAuditModuleFromPath } from "../services/auditLogMetadata";
+} from "../services/audit/auditLogCatalog";
+import { inferAuditModuleFromPath } from "../services/audit/auditLogMetadata";
 
 /**
  * 审计模块清单的漂移闸门。
