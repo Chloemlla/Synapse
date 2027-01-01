@@ -3,7 +3,7 @@ export {};
 const mockKeyStore: { value: any; reads: number } = { value: null, reads: 0 };
 
 jest.mock("node:fs", () => ({ promises: { readFile: jest.fn().mockRejectedValue(new Error("missing")) } }));
-jest.mock("../services/oauthService", () => ({ buildOAuthIdentityClaims: () => ({}) }));
+jest.mock("../services/oauthClaims", () => ({ buildOAuthIdentityClaims: () => ({}) }));
 jest.mock("../models/oidcKeyModel", () => ({ OidcSigningKeyModel: {
   findOne: jest.fn(() => ({ select: () => ({ sort: () => ({ lean: async () => {
     // 两个独立实例都在生成前看到空库。

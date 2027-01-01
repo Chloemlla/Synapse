@@ -799,7 +799,7 @@ const LibreChatAdminPage: React.FC = () => {
                             defaultExpanded: false,
                             collapsedHeight: 300,
                           }}
-                          className="bg-slate-50/80 p-3 rounded-sm border"
+                          className="bg-slate-50/80 p-3 rounded-2xl border"
                           onContentCopy={(success) => {
                             setNotification({ type: success ? 'success' : 'error', message: success ? '消息内容已复制' : '复制失败' });
                           }}

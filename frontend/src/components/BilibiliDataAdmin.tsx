@@ -198,7 +198,7 @@ const RevealBox: React.FC<{ entry: RevealEntry; onHide: () => void }> = ({ entry
         <button
           type='button'
           onClick={() => setVisible((current) => !current)}
-          className='ml-auto inline-flex items-center gap-1 rounded-xl px-2 py-1 font-semibold text-slate-600 transition hover:bg-white'
+          className='ml-auto inline-flex items-center gap-1 rounded-2xl px-2 py-1 font-semibold text-slate-600 transition hover:bg-white'
         >
           {visible ? <FaEyeSlash className='h-3 w-3' /> : <FaEye className='h-3 w-3' />}
           {visible ? '隐藏' : '显示'}
@@ -206,7 +206,7 @@ const RevealBox: React.FC<{ entry: RevealEntry; onHide: () => void }> = ({ entry
         <button
           type='button'
           onClick={() => void copy()}
-          className='inline-flex items-center gap-1 rounded-xl px-2 py-1 font-semibold text-slate-600 transition hover:bg-white'
+          className='inline-flex items-center gap-1 rounded-2xl px-2 py-1 font-semibold text-slate-600 transition hover:bg-white'
         >
           <FaRegCopy className='h-3 w-3' />
           {copied ? '已复制' : '复制'}
@@ -214,7 +214,7 @@ const RevealBox: React.FC<{ entry: RevealEntry; onHide: () => void }> = ({ entry
         <button
           type='button'
           onClick={onHide}
-          className='inline-flex items-center gap-1 rounded-xl px-2 py-1 font-semibold text-slate-600 transition hover:bg-white'
+          className='inline-flex items-center gap-1 rounded-2xl px-2 py-1 font-semibold text-slate-600 transition hover:bg-white'
         >
           收起
         </button>
@@ -225,7 +225,7 @@ const RevealBox: React.FC<{ entry: RevealEntry; onHide: () => void }> = ({ entry
           value={entry.cookie}
           rows={3}
           spellCheck={false}
-          className='w-full resize-y rounded-xl border border-rose-200 bg-white p-2 font-mono text-[11px] leading-5 text-slate-800'
+          className='w-full resize-y rounded-2xl border border-rose-200 bg-white p-2 font-mono text-[11px] leading-5 text-slate-800'
         />
       ) : (
         <p className='text-xs text-slate-500'>已隐藏（明文仍在本次响应内，刷新页面即消失）。</p>

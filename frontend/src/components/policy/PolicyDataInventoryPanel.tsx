@@ -109,7 +109,7 @@ const PolicyDataInventoryPanel: React.FC<{
                           <button
                             type="button"
                             onClick={() => onJumpToSection(entry.policySection)}
-                            className="mt-1 text-[11px] font-medium text-indigo-600 hover:underline print:hidden"
+                            className="mt-1 text-[11px] font-medium text-sky-600 hover:underline print:hidden"
                           >
                             详见「{sectionTitles[entry.policySection] ?? entry.policySection}」
                           </button>

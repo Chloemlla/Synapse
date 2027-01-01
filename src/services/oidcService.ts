@@ -3,7 +3,7 @@ import { promises as fsPromises } from "node:fs";
 import path from "node:path";
 import jwt from "jsonwebtoken";
 import { OidcSigningKeyModel, type OidcPublicJwk } from "../models/oidcKeyModel";
-import { buildOAuthIdentityClaims } from "./oauthService";
+import { buildOAuthIdentityClaims } from "./oauthClaims";
 import type { User } from "../utils/userStorage";
 import logger from "../utils/logger";
 

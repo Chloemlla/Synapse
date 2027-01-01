@@ -5,106 +5,41 @@ import { join } from "node:path";
 import logger from "../utils/logger";
 import { mongoose } from "./mongoService";
 import { installShutdownHandlers, registerShutdownStep } from "./shutdown";
-import { SecurityEvent } from "../models/securityEventModel";
 import { recordAccountAbuseSignal } from "./accountRiskService";
 import { registerBackgroundTaskStopper } from "../utils/backgroundTaskRegistry";
-
-// FilterQuery type definition for compatibility
-type FilterQuery<T> = {
-  [P in keyof T]?:
-    | T[P]
-    | { $in: T[P][] }
-    | { $ne: T[P] }
-    | { $gt: T[P] }
-    | { $gte: T[P] }
-    | { $lt: T[P] }
-    | { $lte: T[P] }
-    | { $exists: boolean };
-} & { _id?: any };
-
-import crypto from "node:crypto";
-import { type DeviceFingerprint, RiskEvaluationEngine } from "./riskEvaluationEngine";
-
-// 性能监控接口
-interface PerformanceStats {
-  totalWrites: number;
-  batchWrites: number;
-  singleWrites: number;
-  avgBatchSize: number;
-  avgWriteTime: number;
-  cacheHitRate: number;
-  queueSize: number;
-  errorCount: number;
-  lastFlushTime: number;
-  retryCount: number;
-  failedRetries: number;
-  dedupeHits: number;
-}
-
-// 健康状态接口
-interface HealthStatus {
-  status: "healthy" | "degraded" | "unhealthy";
-  uptime: number;
-  queueUtilization: number;
-  errorRate: number;
-  avgWriteLatency: number;
-  mongoConnected: boolean;
-  lastError?: string;
-  lastErrorTime?: number;
-}
-
-// 批量写入项接口
-interface BatchWriteItem {
-  data: any;
-  timestamp: number;
-  retryCount: number;
-}
-
-// MongoDB 数据收集 Schema（开启 strict 以拒绝未声明字段）
-const DataCollectionSchema = new mongoose.Schema(
-  {
-    userId: { type: String, required: true, index: true, maxlength: 128 },
-    action: { type: String, required: true, index: true, maxlength: 128 },
-    timestamp: { type: String, required: true, maxlength: 64 },
-    details: { type: Object },
-    // 智能分析增强字段（可选）
-    riskScore: { type: Number, default: 0, min: 0, max: 1 },
-    riskLevel: { type: String, enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"], default: "LOW", index: true },
-    analysis: { type: Object },
-    hash: { type: String, index: true, maxlength: 64 },
-    duplicate: { type: Boolean, default: false, index: true },
-    category: { type: String, index: true, maxlength: 64 },
-    tags: { type: [String], default: [] },
-  },
-  {
-    collection: "data_collections",
-    strict: true,
-    // 添加TTL索引：可选自动过期数据（默认禁用，可通过环境变量启用）
-    ...(process.env.DATA_COLLECTION_TTL_DAYS
-      ? {
-          timestamps: true,
-          expireAfterSeconds: parseInt(process.env.DATA_COLLECTION_TTL_DAYS, 10) * 86400,
-        }
-      : {}),
-  },
-);
-
-// 复合索引优化常用查询
-DataCollectionSchema.index({ timestamp: -1 });
-DataCollectionSchema.index({ userId: 1, timestamp: -1 });
-DataCollectionSchema.index({ action: 1, timestamp: -1 });
-DataCollectionSchema.index({ riskLevel: 1, timestamp: -1 });
-DataCollectionSchema.index({ duplicate: 1, hash: 1 });
-DataCollectionSchema.index({ category: 1, timestamp: -1 });
-
-const DataCollectionModel = mongoose.models.DataCollection || mongoose.model("DataCollection", DataCollectionSchema);
-
-type StorageMode = "mongo" | "file" | "both";
+import { RiskEvaluationEngine } from "./riskEvaluationEngine";
+import {
+  type BatchWriteItem,
+  DataCollectionModel,
+  type HealthStatus,
+  type PerformanceStats,
+  SHUTDOWN_DRAIN_MS,
+  type StorageMode,
+} from "./dataCollection/typesAndConstants";
+import {
+  clampDetails,
+  classify,
+  computeHash,
+  decryptRawDetails as decryptRawDetailsHelper,
+  encryptRawDetails,
+  ensureSizeLimit,
+  evaluateRisk,
+  redactPII,
+  sanitizeForMongo,
+  validateDataFields,
+} from "./dataCollection/sanitization";
+import {
+  deleteAllRecords,
+  deleteAllRecordsAction,
+  deleteRecordById,
+  deleteRecordsBatch,
+  getCollectionStats,
+  getRecordById,
+  listRecords,
+} from "./dataCollection/adminQueries";
 
 class DataCollectionService {
   private static instance: DataCollectionService;
-  // 排空上限，压在 shutdown.ts 的 8s 总宽限之内，给强制 processBatch 留出余量。
-  private static readonly SHUTDOWN_DRAIN_MS = 5_000;
   private readonly DATA_DIR = join(process.cwd(), "data");
   private readonly TEST_DATA_DIR = join(process.cwd(), "test-data");
 
@@ -186,6 +121,13 @@ class DataCollectionService {
     return DataCollectionService.instance;
   }
 
+  private get adminQueryDeps() {
+    return {
+      isMongoReady: () => this.isMongoReady(),
+      recordError: (message: string, error: any) => this.recordError(message, error),
+    };
+  }
+
   private async initializeService() {
     try {
       // 确保数据目录存在
@@ -235,7 +177,7 @@ class DataCollectionService {
 
       // 等待批量写入完成。原来的 `waitCount < 30000` 按每轮 +1 计，实际上限是
       // 30000 秒而不是 30 秒；改成按绝对截止时间判断，并压到 shutdown 的总宽限内。
-      const deadline = Date.now() + DataCollectionService.SHUTDOWN_DRAIN_MS;
+      const deadline = Date.now() + SHUTDOWN_DRAIN_MS;
       while (this.writeQueue.length > 0 && Date.now() < deadline) {
         logger.info(`[数据收集] 等待队列清空: 剩余 ${this.writeQueue.length} 项`);
         await new Promise((resolve) => setTimeout(resolve, 500));
@@ -718,101 +660,6 @@ class DataCollectionService {
     logger.info("[DataCollection] Graceful shutdown completed. Final stats:", finalStats);
   }
 
-  // 递归清洗：
-  // - 移除以 $ 开头的键（Mongo 操作符）
-  // - 替换键名中的 . 为 _（禁止路径展开）
-  // - 限制键名长度与字符集
-  // - 规避循环引用
-  // - 归一化非序列化类型（函数、Symbol、BigInt、非有限数字等）
-  private static readonly MAX_KEY_LENGTH = 128;
-  private sanitizeForMongo(input: any, seen = new WeakSet<object>()): any {
-    if (input === null || input === undefined) return input;
-    const t = typeof input;
-    if (t === "number") return Number.isFinite(input) ? input : String(input);
-    if (t === "bigint") return input.toString();
-    if (t === "function" || t === "symbol") return String(input);
-    if (t !== "object") return input;
-    if (seen.has(input)) return "[Circular]";
-    seen.add(input as object);
-    if (Array.isArray(input)) return input.map((v) => this.sanitizeForMongo(v, seen));
-    const out: Record<string, any> = {};
-    for (const [k, v] of Object.entries(input)) {
-      if (!k) continue;
-      // 丢弃可疑/危险键：Mongo 操作符与原型污染相关键
-      if (k[0] === "$") continue;
-      if (k === "__proto__" || k === "prototype" || k === "constructor") continue;
-      // 限制键名长度与字符集（只保留可见字符），并替换点
-      let safeKey = k.replace(/\./g, "_").replace(/[^\x20-\x7E]/g, "_");
-      if (safeKey.length > DataCollectionService.MAX_KEY_LENGTH) {
-        safeKey = safeKey.slice(0, DataCollectionService.MAX_KEY_LENGTH);
-      }
-      out[safeKey] = this.sanitizeForMongo(v, seen);
-    }
-    return out;
-  }
-
-  // 统一限制：深度、键数量、数组长度、字符串长度与整体大小
-  private static readonly MAX_DEPTH = 6;
-  private static readonly MAX_KEYS_PER_OBJECT = 200;
-  private static readonly MAX_ARRAY_LENGTH = 200;
-  private static readonly MAX_STRING_LENGTH = 40960; // 40KB 字符
-  private static readonly MAX_DETAILS_BYTES = 5 * 1024 * 1024; // 5MB
-
-  private clampDetails(input: any, depth = 0, seen = new WeakSet<object>()): any {
-    if (input === null || input === undefined) return input;
-    if (depth > DataCollectionService.MAX_DEPTH) return "[Truncated: depth limit]";
-    const t = typeof input;
-    if (t === "string") {
-      return (input as string).length > DataCollectionService.MAX_STRING_LENGTH
-        ? `${(input as string).slice(0, DataCollectionService.MAX_STRING_LENGTH)}…`
-        : input;
-    }
-    if (t !== "object") return input;
-    if (seen.has(input)) return "[Circular]";
-    seen.add(input as object);
-    if (Array.isArray(input)) {
-      const arr = input
-        .slice(0, DataCollectionService.MAX_ARRAY_LENGTH)
-        .map((v) => this.clampDetails(v, depth + 1, seen));
-      if (input.length > DataCollectionService.MAX_ARRAY_LENGTH) arr.push("[Truncated: array length]");
-      return arr;
-    }
-    // object
-    const out: Record<string, any> = {};
-    let count = 0;
-    for (const [k, v] of Object.entries(input)) {
-      out[k] = this.clampDetails(v, depth + 1, seen);
-      count++;
-      if (count >= DataCollectionService.MAX_KEYS_PER_OBJECT) {
-        out.__truncated__ = "object keys limit reached";
-        break;
-      }
-    }
-    return out;
-  }
-
-  private ensureSizeLimit(obj: any): any {
-    // 如果超过上限，逐步降采样：移除 headers/cookies 等大字段
-    const tryStringify = (o: any) => JSON.stringify(o);
-    const bytes = (s: string) => Buffer.byteLength(s, "utf8");
-    const current = obj;
-    let s = tryStringify(current);
-    if (bytes(s) <= DataCollectionService.MAX_DETAILS_BYTES) return current;
-    // 尝试移除常见大字段
-    const dropList = ["headers", "cookies", "payload_raw", "raw", "body"];
-    if (current && typeof current === "object") {
-      const clone = { ...current } as any;
-      for (const key of dropList) {
-        if (clone[key] !== undefined) delete clone[key];
-      }
-      s = tryStringify(clone);
-      if (bytes(s) <= DataCollectionService.MAX_DETAILS_BYTES) return clone;
-      // 仍超限，最后退化为简短提示
-      return { note: "details truncated due to size limit" };
-    }
-    return { note: "details truncated due to size limit" };
-  }
-
   private validate(data: any) {
     if (!data || typeof data !== "object") {
       throw new Error("无效的数据格式");
@@ -827,7 +674,7 @@ class DataCollectionService {
     }
 
     // 生成数据哈希用于缓存验证
-    const dataHash = this.computeHash({
+    const dataHash = computeHash({
       userId: data.userId,
       action: data.action,
       timestamp: data.timestamp,
@@ -844,38 +691,7 @@ class DataCollectionService {
 
     // 执行完整验证
     try {
-      // 预编译的正则表达式（性能优化）
-      const idPattern = /^[a-zA-Z0-9_\-:@.]{1,128}$/;
-      if (typeof data.userId !== "string" || !idPattern.test(data.userId)) {
-        throw new Error("userId 非法");
-      }
-
-      const actionPattern = /^[a-zA-Z0-9_\-:.]{1,128}$/;
-      if (typeof data.action !== "string" || !actionPattern.test(data.action)) {
-        throw new Error("action 非法");
-      }
-
-      // 简单 ISO-8601 校验（允许毫秒与 Z 后缀）
-      const isoPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
-      if (typeof data.timestamp !== "string" || data.timestamp.length > 64 || !isoPattern.test(data.timestamp)) {
-        throw new Error("timestamp 非法");
-      }
-
-      // 时间戳合理性检查（不能是未来时间，不能太久以前）
-      const timestampDate = new Date(data.timestamp);
-      const now = Date.now();
-      const timestampMs = timestampDate.getTime();
-
-      if (timestampMs > now + 60000) {
-        // 允许1分钟时钟偏差
-        throw new Error("timestamp 不能是未来时间");
-      }
-
-      if (now - timestampMs > 86400000) {
-        // 不能超过24小时前
-        throw new Error("timestamp 过期（超过24小时）");
-      }
-
+      validateDataFields(data);
       // 缓存验证结果
       this.setCachedValidation(dataHash, true);
     } catch (error) {
@@ -883,30 +699,6 @@ class DataCollectionService {
       this.setCachedValidation(dataHash, false);
       throw error;
     }
-  }
-
-  // =============== 智能分析与优化 ===============
-  // 稳定序列化：逐层按键名排序（数组顺序保留），深度上限与 clampDetails 一致
-  private canonicalize(value: any, depth = 0): string {
-    if (depth > DataCollectionService.MAX_DEPTH) return '"[Truncated: depth limit]"';
-    if (value === null || typeof value !== "object") {
-      const s = JSON.stringify(value);
-      return typeof s === "string" ? s : "null";
-    }
-    if (Array.isArray(value)) {
-      return `[${value.map((v) => this.canonicalize(v, depth + 1)).join(",")}]`;
-    }
-    const parts: string[] = [];
-    for (const k of Object.keys(value).sort()) {
-      if (typeof value[k] === "undefined") continue;
-      parts.push(`${JSON.stringify(k)}:${this.canonicalize(value[k], depth + 1)}`);
-    }
-    return `{${parts.join(",")}}`;
-  }
-
-  private computeHash(obj: any): string {
-    const s = this.canonicalize(obj);
-    return crypto.createHash("sha256").update(s).digest("hex");
   }
 
   // Map 保持插入顺序且写入时间单调递增，因此遇到第一个未过期项即可停止
@@ -917,147 +709,13 @@ class DataCollectionService {
     }
   }
 
-  private redactPII(details: any): { redacted: any; piiDetected: boolean; tags: string[] } {
-    const clone = JSON.parse(JSON.stringify(details || {}));
-    let pii = false;
-    const tags: string[] = [];
-
-    // 安全有界正则（避免潜在 ReDoS）
-    // 邮箱：本地部分最长64，域名部分最长255，TLD 2-24
-    const EMAIL_RE = /([A-Za-z0-9._%+-]{1,64})@(([A-Za-z0-9.-]{1,255})\.[A-Za-z]{2,24})/;
-    const EMAIL_GLOBAL_RE = /([A-Za-z0-9._%+-]{1,64})@(([A-Za-z0-9.-]{1,255})\.[A-Za-z]{2,24})/g;
-    // 电话（简化）：限制长度范围，避免大重复
-    const PHONE_RE = /\+?\d[\d\s-]{7,18}\d/;
-
-    const redactKeys = [
-      "authorization",
-      "cookie",
-      "cookies",
-      "set-cookie",
-      "password",
-      "pass",
-      "token",
-      "api-key",
-      "apikey",
-      "secret",
-    ];
-    const walk = (o: any) => {
-      if (!o || typeof o !== "object") return;
-      for (const k of Object.keys(o)) {
-        const v = o[k];
-        if (redactKeys.includes(k.toLowerCase())) {
-          o[k] = "[REDACTED]";
-          pii = true;
-          if (!tags.includes("CREDENTIALS")) tags.push("CREDENTIALS");
-          continue;
-        }
-        if (typeof v === "string") {
-          // 邮箱（安全有界）
-          if (EMAIL_RE.test(v)) {
-            pii = true;
-            o[k] = v.replace(EMAIL_GLOBAL_RE, "***@$2");
-            if (!tags.includes("EMAIL")) tags.push("EMAIL");
-          }
-          // 手机/电话（安全有界简化）
-          if (PHONE_RE.test(v)) {
-            pii = true;
-            o[k] = v.replace(/\d/g, "*");
-            if (!tags.includes("PHONE")) tags.push("PHONE");
-          }
-          // 身份号/卡号（简化掩码）
-          if (/\b\d{15,19}\b/.test(v)) {
-            pii = true;
-            o[k] = v.replace(/\d(?=\d{4})/g, "*");
-            if (!tags.includes("ID")) tags.push("ID");
-          }
-        } else if (typeof v === "object") {
-          walk(v);
-        }
-      }
-    };
-    walk(clone);
-    return { redacted: clone, piiDetected: pii, tags };
-  }
-
-  private classify(action: string, details: any): { category: string; tags: string[] } {
-    const tags: string[] = [];
-    const a = action.toLowerCase();
-    let category = "general";
-    if (a.includes("login") || a.includes("auth")) {
-      category = "auth";
-      tags.push("AUTH");
-    }
-    if (a.includes("payment") || a.includes("order")) {
-      category = "commerce";
-      tags.push("COMMERCE");
-    }
-    if (a.includes("error") || a.includes("exception")) {
-      category = "error";
-      tags.push("ERROR");
-    }
-    if (a.includes("upload") || a.includes("file")) {
-      category = "file";
-      tags.push("FILE");
-    }
-    if (details && typeof details === "object") {
-      const headers = (details as any).headers || {};
-      const ua = String(headers["user-agent"] || headers["User-Agent"] || "").toLowerCase();
-      if (ua.includes("bot") || ua.includes("crawler") || ua.includes("spider")) tags.push("BOT");
-    }
-    return { category, tags };
-  }
-
-  private async evaluateRisk(data: {
-    details: any;
-    ip?: string;
-    userAgent?: string;
-  }): Promise<{
-    riskScore: number;
-    riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-    flags: string[];
-    blocked: boolean;
-    reason?: string;
-  }> {
-    try {
-      const headers = data.details?.headers || {};
-      const ua = String(data.userAgent || headers["user-agent"] || headers["User-Agent"] || "unknown");
-      const ip = String(
-        data.ip || data.details?.ip || data.details?.headers?.["x-forwarded-for"]?.split(",")[0] || "0.0.0.0",
-      );
-      const device: DeviceFingerprint = {
-        canvasEntropy: String(data.details?.device?.canvasEntropy || "na"),
-        userAgent: ua,
-        timezone: String(data.details?.device?.timezone || "UTC"),
-        screenResolution: data.details?.device?.screenResolution,
-        language: data.details?.device?.language,
-        platform: data.details?.device?.platform,
-      };
-      const behaviorScore = Number(data.details?.behaviorScore ?? 0.5);
-      const assessed = await this.riskEngine.assessRisk(
-        ip,
-        device,
-        Number.isNaN(behaviorScore) ? 0.5 : Math.max(0, Math.min(1, behaviorScore)),
-        ua,
-      );
-      return {
-        riskScore: assessed.overallRisk,
-        riskLevel: assessed.riskLevel,
-        flags: assessed.flags,
-        blocked: assessed.blocked,
-        reason: assessed.reason,
-      };
-    } catch (_e) {
-      return { riskScore: 0.5, riskLevel: "LOW", flags: ["EVAL_FALLBACK"], blocked: false };
-    }
-  }
-
   private prepareRecord = async (data: any) => {
     // 先清洗与裁剪，后做敏感信息脱敏、分类与风控评估
-    const sanitizedDetails = this.ensureSizeLimit(this.clampDetails(this.sanitizeForMongo(data.details ?? {})));
-    const { redacted, piiDetected, tags: piiTags } = this.redactPII(sanitizedDetails);
+    const sanitizedDetails = ensureSizeLimit(clampDetails(sanitizeForMongo(data.details ?? {})));
+    const { redacted, piiDetected, tags: piiTags } = redactPII(sanitizedDetails);
 
-    const { category, tags: catTags } = this.classify(String(data.action || ""), redacted);
-    const hash = this.computeHash({ userId: data.userId, action: data.action, redacted });
+    const { category, tags: catTags } = classify(String(data.action || ""), redacted);
+    const hash = computeHash({ userId: data.userId, action: data.action, redacted });
     const now = Date.now();
     this.cleanupDedupeCache(now);
     const lastSeen = this.hashSeenAt.get(hash) || 0;
@@ -1072,7 +730,7 @@ class DataCollectionService {
     this.hashSeenAt.delete(hash);
     this.hashSeenAt.set(hash, now);
 
-    const risk = await this.evaluateRisk({ details: redacted });
+    const risk = await evaluateRisk(this.riskEngine, { details: redacted });
 
     if (risk.blocked) {
       logger.warn("[DataCollection] 风控判定为拦截", {
@@ -1082,26 +740,22 @@ class DataCollectionService {
         reason: risk.reason,
       });
 
-      // RC-10：这个引擎以前只打一条 warn 日志，零强制力。这里把它接成**账户维度的信号**：
-      // 写 `ACCOUNT_ABUSE_*` 事件，由 `evaluateAccountRisk`（RC-06）聚合进 riskScore/riskTier。
-      //
-      // 为什么**不**在这里直接调用 applyAccountRiskAction 处罚：该上报链路是匿名可写的
-      //（`/api/data-collection` 且 userId 由客户端自报），直接处罚等于把
-      //「匿名自报头部 → 升级处罚」做成新攻击面 —— 与 `nexaiSecurityService.getPublicReportAction`
-      // 的既有原则一致。强制动作必须由账户聚合按阈值决定，或者由管理员人工确认。
+      // RC-10：把风控拦截接成账户维度的信号，由 evaluateAccountRisk 聚合进 riskScore/riskTier。
       recordAbuseSignal({
         userId: typeof data.userId === "string" ? data.userId : "",
-        fingerprint: typeof (redacted as { fingerprint?: unknown })?.fingerprint === "string"
-          ? String((redacted as { fingerprint?: unknown }).fingerprint)
-          : "data-collection",
+        fingerprint:
+          typeof (redacted as { fingerprint?: unknown })?.fingerprint === "string"
+            ? String((redacted as { fingerprint?: unknown }).fingerprint)
+            : "data-collection",
         action: String(data.action || "unknown"),
         riskScore: risk.riskScore,
         riskLevel: risk.riskLevel,
         reason: risk.reason,
         flags: risk.flags,
-        ipAddress: typeof (redacted as { ip?: unknown })?.ip === "string"
-          ? String((redacted as { ip?: unknown }).ip)
-          : "",
+        ipAddress:
+          typeof (redacted as { ip?: unknown })?.ip === "string"
+            ? String((redacted as { ip?: unknown }).ip)
+            : "",
       });
     }
 
@@ -1115,20 +769,7 @@ class DataCollectionService {
     );
 
     // 可选：加密存储原始详情（仅管理员后台可解密查看）
-    let encryptedRaw: { iv: string; tag: string; data: string } | undefined;
-    if (this.rawSecret && typeof data.details !== "undefined") {
-      try {
-        const iv = crypto.randomBytes(12);
-        const key = crypto.createHash("sha256").update(this.rawSecret).digest();
-        const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
-        const plaintext = Buffer.from(JSON.stringify(data.details), "utf8");
-        const enc = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-        const tag = cipher.getAuthTag();
-        encryptedRaw = { iv: iv.toString("base64"), tag: tag.toString("base64"), data: enc.toString("base64") };
-      } catch (_e) {
-        logger.warn("[DataCollection] encrypt raw failed");
-      }
-    }
+    const encryptedRaw = encryptRawDetails(data.details, this.rawSecret);
 
     return {
       userId: data.userId,
@@ -1155,17 +796,7 @@ class DataCollectionService {
 
   // 仅供后台路由调用：解密原始详情
   public decryptRawDetails(doc: any): any | null {
-    try {
-      if (!doc?.encryptedRaw || !this.rawSecret) return null;
-      const { iv, tag, data } = doc.encryptedRaw;
-      const key = crypto.createHash("sha256").update(this.rawSecret).digest();
-      const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"));
-      decipher.setAuthTag(Buffer.from(tag, "base64"));
-      const dec = Buffer.concat([decipher.update(Buffer.from(data, "base64")), decipher.final()]);
-      return JSON.parse(dec.toString("utf8"));
-    } catch (_e) {
-      return null;
-    }
+    return decryptRawDetailsHelper(doc, this.rawSecret);
   }
 
   private async saveToMongo(data: any): Promise<string> {
@@ -1393,376 +1024,33 @@ class DataCollectionService {
     riskLevel?: string;
     category?: string;
   }): Promise<{ items: any[]; total: number; page: number; limit: number; executionTime: number }> {
-    const startTime = Date.now();
-
-    if (!this.isMongoReady()) {
-      throw new Error("MongoDB 未连接");
-    }
-
-    const Model = DataCollectionModel;
-    const {
-      page: _page = 1,
-      limit: _limit = 20,
-      userId,
-      action,
-      start,
-      end,
-      sort = "desc",
-      riskLevel,
-      category,
-    } = params || {};
-
-    // 安全分页参数
-    const safePage = Number.isFinite(_page as number) ? Math.max(1, Math.floor(_page as number)) : 1;
-    const safeLimitRaw = Number.isFinite(_limit as number) ? Math.max(1, Math.floor(_limit as number)) : 20;
-    const safeLimit = Math.min(100, safeLimitRaw); // 限制最大每页100
-
-    // 防止过大的skip值（可能导致性能问题）
-    const skip = (safePage - 1) * safeLimit;
-    if (skip > 10000) {
-      throw new Error("页码过大，请使用更小的页码或使用时间范围过滤");
-    }
-
-    const query: FilterQuery<any> = {};
-
-    // 仅允许字符串等值匹配，避免NoSQL注入
-    if (typeof userId === "string" && userId.trim().length > 0) {
-      // 验证userId格式
-      if (!/^[a-zA-Z0-9_\-:@.]{1,128}$/.test(userId)) {
-        throw new Error("无效的 userId 格式");
-      }
-      query.userId = userId.trim();
-    }
-
-    if (typeof action === "string" && action.trim().length > 0) {
-      // 验证action格式
-      if (!/^[a-zA-Z0-9_\-:.]{1,128}$/.test(action)) {
-        throw new Error("无效的 action 格式");
-      }
-      query.action = action.trim();
-    }
-
-    // riskLevel 过滤
-    if (typeof riskLevel === "string" && riskLevel.trim().length > 0) {
-      const validRiskLevels = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
-      const upperRiskLevel = riskLevel.trim().toUpperCase();
-      if (validRiskLevels.includes(upperRiskLevel)) {
-        query.riskLevel = upperRiskLevel;
-      }
-    }
-
-    // category 过滤
-    if (typeof category === "string" && category.trim().length > 0) {
-      query.category = category.trim();
-    }
-
-    // timestamp 过滤（ISO 字符串）；只接受有效日期
-    const isValidISO = (s?: string) => {
-      if (!s || typeof s !== "string") return false;
-      const timestamp = Date.parse(s);
-      return !Number.isNaN(timestamp) && timestamp > 0;
-    };
-
-    if (isValidISO(start) || isValidISO(end)) {
-      query.timestamp = {} as any;
-      if (isValidISO(start)) {
-        (query.timestamp as any).$gte = new Date(start as string).toISOString();
-      }
-      if (isValidISO(end)) {
-        (query.timestamp as any).$lte = new Date(end as string).toISOString();
-      }
-    }
-
-    try {
-      // 使用Promise.all并发执行count和find，提升性能
-      const [total, items] = await Promise.all([
-        Model.countDocuments(query).maxTimeMS(5000), // 5秒超时
-        Model.find(query)
-          .sort({ timestamp: sort === "asc" ? 1 : -1 })
-          .skip(skip)
-          .limit(safeLimit)
-          .select("-encryptedRaw") // 默认不返回加密原始数据
-          .lean()
-          .maxTimeMS(10000), // 10秒超时
-      ]);
-
-      const executionTime = Date.now() - startTime;
-
-      logger.debug("[DataCollection] List query completed", {
-        query,
-        total,
-        returned: items.length,
-        executionTime,
-      });
-
-      return { items, total, page: safePage, limit: safeLimit, executionTime };
-    } catch (error) {
-      logger.error("[DataCollection] List query failed:", error);
-      this.recordError("List query failed", error);
-      throw error;
-    }
+    return listRecords(params, this.adminQueryDeps);
   }
 
   public async getById(id: string): Promise<any | null> {
-    if (!this.isMongoReady()) {
-      throw new Error("MongoDB 未连接");
-    }
-
-    // 验证ObjectId格式
-    if (!id || typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
-      logger.warn("[DataCollection] Invalid ObjectId format", { id });
-      return null;
-    }
-
-    try {
-      const Model = DataCollectionModel;
-      const result = await Model.findById(id)
-        .select("-encryptedRaw") // 默认不返回加密原始数据
-        .lean()
-        .maxTimeMS(5000); // 5秒超时
-
-      return result;
-    } catch (error) {
-      logger.error("[DataCollection] getById failed:", error);
-      this.recordError("getById failed", error);
-      throw error;
-    }
+    return getRecordById(id, this.adminQueryDeps);
   }
 
   public async deleteById(id: string): Promise<{ deleted: boolean; executionTime: number }> {
-    const startTime = Date.now();
-
-    if (!this.isMongoReady()) {
-      throw new Error("MongoDB 未连接");
-    }
-
-    // 验证ObjectId格式
-    if (!id || typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
-      logger.warn("[DataCollection] Invalid ObjectId format for deletion", { id });
-      return { deleted: false, executionTime: Date.now() - startTime };
-    }
-
-    try {
-      const Model = DataCollectionModel;
-      const res = await Model.deleteOne({
-        _id: new mongoose.Types.ObjectId(id),
-      }).maxTimeMS(5000); // 5秒超时
-
-      const executionTime = Date.now() - startTime;
-      const deleted = (res.deletedCount || 0) > 0;
-
-      if (deleted) {
-        logger.info("[DataCollection] Record deleted", { id, executionTime });
-      }
-
-      return { deleted, executionTime };
-    } catch (error) {
-      logger.error("[DataCollection] deleteById failed:", error);
-      this.recordError("deleteById failed", error);
-      throw error;
-    }
+    return deleteRecordById(id, this.adminQueryDeps);
   }
 
   public async deleteBatch(ids: string[]): Promise<{ deletedCount: number; executionTime: number; errors: string[] }> {
-    const startTime = Date.now();
-
-    if (!this.isMongoReady()) {
-      throw new Error("MongoDB 未连接");
-    }
-
-    // 验证输入
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return { deletedCount: 0, executionTime: Date.now() - startTime, errors: ["No valid IDs provided"] };
-    }
-
-    // 限制批量删除数量
-    if (ids.length > 1000) {
-      throw new Error("批量删除数量不能超过1000个");
-    }
-
-    const errors: string[] = [];
-
-    // 验证并过滤有效的ObjectId
-    const validIds = ids
-      .filter((x) => {
-        if (typeof x !== "string") {
-          errors.push(`Invalid ID type: ${typeof x}`);
-          return false;
-        }
-        if (!mongoose.Types.ObjectId.isValid(x)) {
-          errors.push(`Invalid ObjectId format: ${x}`);
-          return false;
-        }
-        return true;
-      })
-      .map((x) => new mongoose.Types.ObjectId(x as string));
-
-    if (validIds.length === 0) {
-      return { deletedCount: 0, executionTime: Date.now() - startTime, errors };
-    }
-
-    try {
-      const Model = DataCollectionModel;
-      const res = await Model.deleteMany({
-        _id: { $in: validIds },
-      }).maxTimeMS(30000); // 30秒超时
-
-      const executionTime = Date.now() - startTime;
-      const deletedCount = res.deletedCount || 0;
-
-      logger.info("[DataCollection] Batch delete completed", {
-        requested: ids.length,
-        valid: validIds.length,
-        deleted: deletedCount,
-        executionTime,
-      });
-
-      return { deletedCount, executionTime, errors };
-    } catch (error) {
-      logger.error("[DataCollection] deleteBatch failed:", error);
-      this.recordError("deleteBatch failed", error);
-      throw error;
-    }
+    return deleteRecordsBatch(ids, this.adminQueryDeps);
   }
 
   // 删除全部数据收集记录（管理员）
   public async deleteAll(): Promise<{ deletedCount: number; executionTime: number }> {
-    const startTime = Date.now();
-
-    if (!this.isMongoReady()) {
-      throw new Error("MongoDB 未连接");
-    }
-
-    try {
-      const Model = DataCollectionModel;
-
-      // 先获取文档数量
-      const before = await Model.estimatedDocumentCount().maxTimeMS(5000);
-
-      // 执行删除操作（带超时）
-      const ret = await Model.deleteMany({}).maxTimeMS(60000); // 60秒超时
-
-      const deletedCount = typeof ret?.deletedCount === "number" ? ret.deletedCount : 0;
-      const executionTime = Date.now() - startTime;
-
-      logger.warn("[DataCollection] deleteAll completed", {
-        before,
-        deletedCount,
-        executionTime,
-      });
-
-      return { deletedCount, executionTime };
-    } catch (error) {
-      logger.error("[DataCollection] deleteAll failed:", error);
-      this.recordError("deleteAll failed", error);
-      throw error;
-    }
+    return deleteAllRecords(this.adminQueryDeps);
   }
 
   // Action 版本：封装确认校验与响应体
   public async deleteAllAction(payload: { confirm?: boolean }): Promise<{ statusCode: number; body: any }> {
-    if (!payload?.confirm) {
-      return { statusCode: 400, body: { success: false, message: "confirm required" } };
-    }
-
-    try {
-      const { deletedCount, executionTime } = await this.deleteAll();
-      return {
-        statusCode: 200,
-        body: { success: true, deletedCount, executionTime },
-      };
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      return {
-        statusCode: 500,
-        body: { success: false, message: "Failed to delete all records", error: errorMsg },
-      };
-    }
+    return deleteAllRecordsAction(payload, () => this.deleteAll());
   }
 
   public async getStats() {
-    if (!this.isMongoReady()) {
-      throw new Error("MongoDB 未连接");
-    }
-
-    const startTime = Date.now();
-
-    try {
-      const Model = DataCollectionModel;
-
-      // 使用Promise.all并发执行多个聚合查询
-      const [total, byAction, byRiskLevel, byCategory, last7days, duplicateCount] = await Promise.all([
-        // 总文档数
-        Model.estimatedDocumentCount().maxTimeMS(5000),
-
-        // 按action分组统计
-        Model.aggregate([
-          { $group: { _id: "$action", count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 50 }, // 限制返回前50个
-        ])
-          .option({ maxTimeMS: 10000 })
-          .exec(),
-
-        // 按风险等级分组统计
-        Model.aggregate([{ $group: { _id: "$riskLevel", count: { $sum: 1 } } }, { $sort: { count: -1 } }])
-          .option({ maxTimeMS: 10000 })
-          .exec(),
-
-        // 按类别分组统计
-        Model.aggregate([
-          { $match: { category: { $exists: true, $ne: null } } },
-          { $group: { _id: "$category", count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 20 }, // 限制返回前20个
-        ])
-          .option({ maxTimeMS: 10000 })
-          .exec(),
-
-        // 最近7天的时间序列统计
-        (async () => {
-          const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-          return Model.aggregate([
-            { $match: { timestamp: { $gte: sevenDaysAgo } } },
-            { $addFields: { tsDate: { $toDate: "$timestamp" } } },
-            {
-              $group: {
-                _id: { $dateToString: { format: "%Y-%m-%d", date: "$tsDate" } },
-                count: { $sum: 1 },
-              },
-            },
-            { $sort: { _id: 1 } },
-          ])
-            .option({ maxTimeMS: 10000 })
-            .exec();
-        })(),
-
-        // 重复记录统计
-        Model.countDocuments({ duplicate: true }).maxTimeMS(5000),
-      ]);
-
-      const executionTime = Date.now() - startTime;
-
-      logger.debug("[DataCollection] Stats query completed", {
-        total,
-        executionTime,
-      });
-
-      return {
-        total,
-        byAction,
-        byRiskLevel,
-        byCategory,
-        last7days,
-        duplicateCount,
-        executionTime,
-        collectionDate: new Date().toISOString(),
-      };
-    } catch (error) {
-      logger.error("[DataCollection] getStats failed:", error);
-      this.recordError("getStats failed", error);
-      throw error;
-    }
+    return getCollectionStats(this.adminQueryDeps);
   }
 }
 

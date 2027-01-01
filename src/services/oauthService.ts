@@ -21,8 +21,11 @@ import logger from "../utils/logger";
 import { stripTrailingSlashes } from "../utils/urlString";
 import { type User, UserStorage } from "../utils/userStorage";
 import { createAuthSession, revokeAuthSessionsByOauthTokenIds, type AuthSessionMetadata } from "./authSessionService";
+import { buildOAuthIdentityClaims } from "./oauthClaims";
 import { signIdToken } from "./oidcService";
 import { bilibiliCookieSyncScopeDefinition, bilibiliSyncScopeDefinition } from "./oauthUtilityScopes";
+
+export { buildOAuthIdentityClaims } from "./oauthClaims";
 
 const CLIENT_ID_PREFIX = "syn_client_";
 const CLIENT_SECRET_PREFIX = "syn_secret_";
@@ -573,25 +576,6 @@ function appendRedirectParams(redirectUri: string, params: Record<string, string
     }
   });
   return url.toString();
-}
-
-export function buildOAuthIdentityClaims(user: Pick<User, "role">): Record<string, unknown> {
-  const isAdmin = user.role === "admin" || user.role === "superadmin";
-  const isTrusted = user.role === "trusted";
-
-  return {
-    role: user.role,
-    roles: [user.role],
-    isAdmin,
-    is_admin: isAdmin,
-    admin: isAdmin,
-    synapseAdmin: isAdmin,
-    synapse_admin: isAdmin,
-    isTrusted,
-    is_trusted: isTrusted,
-    synapseTrusted: isTrusted,
-    synapse_trusted: isTrusted,
-  };
 }
 
 function buildUserProfile(user: User, scopes: string[]): Record<string, unknown> {

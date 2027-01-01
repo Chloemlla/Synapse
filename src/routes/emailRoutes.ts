@@ -522,7 +522,7 @@ router.post(
  *       500:
  *         description: 服务器错误
  */
-router.get("/quota", statusQueryLimiter, authMiddleware, adminAuthMiddleware, requireAdminScope, EmailController.getQuota);
+router.get("/quota", statusQueryLimiter, EmailController.getQuota);
 
 /**
  * @openapi

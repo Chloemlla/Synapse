@@ -1,15 +1,13 @@
 import React, { useState, useEffect, Suspense, useRef } from 'react';
-import { LazyMotion, domAnimation, m, AnimatePresence, useReducedMotion, type Transition } from 'framer-motion';
+import { LazyMotion, domAnimation, m, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useAuth } from './hooks/useAuth';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { TOTPStatus } from './types/auth';
-import { SimpleLoadingSpinner } from './components/LoadingSpinner';
 import { NotificationProvider } from './components/Notification';
 import { ConfirmDialogProvider } from './components/confirm/ConfirmDialogProvider';
 import { BroadcastModalProvider } from './components/BroadcastModal';
 import WsConnector from './components/WsConnector';
 import { ClientOriginProbe } from './components/ClientOriginProbe';
-import md5 from 'md5';
 import getApiBaseUrl from './api';
 import { useFirstVisitDetection } from './hooks/useFirstVisitDetection';
 import { useConfigurationNoticeTrigger } from './hooks/useConfigurationNoticeTrigger';
@@ -22,31 +20,31 @@ import StepUpGate from './components/StepUpGate';
 import { recordRecentFeature } from './utils/recentFeature';
 import { reportFingerprintOnce } from './utils/fingerprint';
 import { fetchWithTimeout } from './utils/fetchWithTimeout';
-import { afterFirstPaintIdle } from './utils/scheduleAfterPaint';
 import ArticleCommandPalette from './components/ArticleCommandPalette';
-import { isAdminRole } from './utils/rbac';
 import { useBrand, applyServerBrand } from './utils/brand';
 import { cn } from './utils/cn';
 import { studioModalOverlayClassName, studioPrimaryButtonClassName } from './components/studioTheme';
-
-// 动态导入 clarity 以减少主 bundle 体积，避免与 FirstVisitVerification 的动态导入冲突
-// 性能：只在非验证类页面启用。Clarity 的脚本求值 + 会话回放采集会占用主线程
-// （trace 实测 124 ms）+ 持续产生逐帧 DOM 变更，和 /captcha-verify 的 cap PoW 直接抢 CPU。
-// 见 docs/perf/2026-10-01-captcha-verify-trace-analysis.md。
-const CLARITY_DISABLED_ROUTES = new Set(['/captcha-verify', '/hcaptcha-verify', '/challenge']);
-
-function isClarityDisabledPath(pathname: string): boolean {
-  return CLARITY_DISABLED_ROUTES.has(pathname.replace(/\/+$/, '') || '/');
-}
-let clarityModule: typeof import('@microsoft/clarity') | null = null;
-const loadClarity = async () => {
-  if (!clarityModule) {
-    try {
-      clarityModule = await import('@microsoft/clarity');
-    } catch (_) { /* ignore */ }
-  }
-  return clarityModule;
-};
+import {
+  ANNOUNCEMENT_SUPPRESSED_ROUTES,
+  AUTH_FLOW_PATHS,
+  NAV_SPRING,
+  PAGE_TRANSITION,
+  TOTP_SPRING,
+  routeConfig,
+} from './app/routeConfig';
+import { BackgroundParticles, WatermarkOverlay, ErrorBoundary } from './app/AppOverlays';
+import {
+  RouteLoadingShell,
+  AppLoadingScreen,
+  NavSlotLoadingBadge,
+  FooterLoadingShell,
+  NotFoundPage,
+  AnimatedRoute,
+  ProtectedRoute,
+  AdminRoute,
+} from './app/AppShells';
+import { useAnnouncementModal } from './app/useAnnouncementModal';
+import { useClarityAnalytics } from './app/useClarityAnalytics';
 
 // Desktop sidebar shell is heavy (Base UI + Hugeicons); keep it out of the entry budget.
 const DesktopShell = React.lazy(() => import('./layout/DesktopShell'));
@@ -169,395 +167,6 @@ const TicketSystem = React.lazy(() => import('./components/TicketSystem'));
 
 // SmartHumanCheckTestPage 已抽取到 components/SmartHumanCheckTestPage.tsx
 
-// 页面切换动画变体：保留极轻量的纵向位移，避免横向滑动打断阅读
-const pageVariants = {
-  initial: {
-    opacity: 0,
-    y: 6,
-    scale: 0.995
-  },
-  in: {
-    opacity: 1,
-    y: 0,
-    scale: 1
-  },
-  out: {
-    opacity: 0,
-    y: -2,
-    scale: 0.995
-  }
-};
-
-// 统一过渡常量，结合 useReducedMotion 可降级
-// duration 收紧到 0.22s + easeOut，让 SPA 路由切换更跟手（mode="wait" 会串联进出动画）
-const PAGE_TRANSITION = { type: 'tween', ease: 'easeOut', duration: 0.22 } as const;
-const NAV_SPRING = { type: 'spring', stiffness: 100, damping: 20 } as const;
-const TOTP_SPRING = { type: 'spring', stiffness: 300, damping: 30 } as const;
-
-// 背景粒子组件
-const BackgroundParticles: React.FC = React.memo(() => {
-  const [isDocVisible, setIsDocVisible] = React.useState(
-    typeof document !== 'undefined' ? document.visibilityState === 'visible' : true
-  );
-
-  // 生成粒子（只计算一次）
-  const particles = React.useMemo(() => {
-    const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
-
-    // 根据屏幕尺寸自适应数量，尽量减小 DOM 数量
-    const isMobile = w < 768;
-    const count = isMobile ? 8 : 14; // 原为 20
-
-    return Array.from({ length: count }, (_, i) => {
-      const x0 = Math.random() * w;
-      const y0 = Math.random() * h;
-      const x1 = Math.random() * w;
-      const y1 = Math.random() * h;
-      return {
-        id: i,
-        x: x0,
-        y: y0,
-        dx: x1 - x0,
-        dy: y1 - y0,
-        duration: Math.random() * 16 + 12 // 原为 [10,30]，略微收敛以降低刷新感知
-      };
-    });
-  }, []);
-
-  // 页面可见性变化时暂停/恢复动画（降低后台标签页的资源占用）
-  React.useEffect(() => {
-    const onVisible = () => setIsDocVisible(document.visibilityState === 'visible');
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
-
-  return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-      {/* 全局 keyframes（CSS 动画，避免 JS 每帧计算，降低开销） */}
-      <style>
-        {`
-          @keyframes particleMove {
-            0% { transform: translate(0, 0); opacity: 0.25; }
-            50% { opacity: 0.35; }
-            100% { transform: translate(var(--dx), var(--dy)); opacity: 0.25; }
-          }
-        `}
-      </style>
-      {particles.map((p) => (
-        <div
-          key={p.id}
-          className="absolute w-2 h-2 bg-slate-300 rounded-full"
-          style={{
-            left: `${p.x}px`,
-            top: `${p.y}px`,
-            // 使用 CSS 变量传递偏移量，配合统一的 keyframes
-            // 避免为每个粒子生成独立的 keyframes
-            ['--dx' as any]: `${p.dx}px`,
-            ['--dy' as any]: `${p.dy}px`,
-            animation: `particleMove ${p.duration}s linear infinite`,
-            animationPlayState: isDocVisible ? 'running' : 'paused',
-            willChange: 'transform, opacity',
-            opacity: 0.3
-          }}
-        />
-      ))}
-    </div>
-  );
-});
-
-// 水印组件（满屏铺满）
-const WatermarkOverlay: React.FC = React.memo(() => {
-  const [isDocVisible, setIsDocVisible] = React.useState(
-    typeof document !== 'undefined' ? document.visibilityState === 'visible' : true
-  );
-  const prefersReduced = useReducedMotion();
-
-  // 生成水印网格（只在初次渲染计算一次，避免在窗口缩放时大规模重排）
-  const watermarks = React.useMemo(() => {
-    const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
-    // 根据屏幕大小控制密度，减少 DOM 数量
-    const isMobile = w < 768;
-    const cols = isMobile ? 10 : 16; // 原为 20
-    const rows = isMobile ? 7 : 10;  // 原为 14
-
-    const items: Array<{ id: number, left: string, top: string, rotate: number }> = [];
-    let id = 0;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        items.push({
-          id: id++,
-          left: `${(c + 0.5) * (100 / cols)}%`,
-          top: `${(r + 0.5) * (100 / rows)}%`,
-          rotate: Math.random() * 20 - 10,
-        });
-      }
-    }
-    return items;
-  }, []);
-
-  // 页面可见性变化时暂停/恢复动画
-  React.useEffect(() => {
-    const onVisible = () => setIsDocVisible(document.visibilityState === 'visible');
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
-
-  const playState = isDocVisible && !prefersReduced ? 'running' : 'paused';
-
-  return (
-    <div className="fixed inset-0 z-[99999] pointer-events-none overflow-hidden backdrop-blur-sm">
-      {/* 斜向条纹遮罩层 */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(45deg, rgba(255,0,0,0.18) 0px, rgba(255,0,0,0.18) 10px, transparent 10px, transparent 22px)',
-          backgroundSize: '200px 200px',
-          animation: prefersReduced ? 'none' : 'wmScroll 12s linear infinite',
-          animationPlayState: playState as any,
-          mixBlendMode: 'multiply',
-        }}
-      />
-      {/* 水平细线遮罩层 */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 6px)',
-          animation: prefersReduced ? 'none' : 'wmScrollY 14s linear infinite',
-          animationPlayState: playState as any,
-          mixBlendMode: 'multiply',
-        }}
-      />
-      {watermarks.map((wm) => (
-        <div
-          key={wm.id}
-          className="absolute text-rose-500/40 font-bold select-none whitespace-nowrap"
-          style={{
-            left: wm.left,
-            top: wm.top,
-            transform: `translate(-50%, -50%) rotate(${wm.rotate}deg)`,
-            fontSize: (typeof window !== 'undefined' && window.innerWidth < 768) ? '14px' : '16px',
-            animation: prefersReduced ? 'none' : 'wmJitter 3s ease-in-out infinite alternate',
-            animationDelay: `${(wm.id % 7) * 0.15}s`,
-            animationPlayState: playState as any,
-          }}
-        >
-          Copyright Individual Developer SynapticArch
-        </div>
-      ))}
-      <style>
-        {`
-          @keyframes wmScroll {
-            0% { background-position: 0 0; }
-            100% { background-position: 400px 400px; }
-          }
-          @keyframes wmScrollY {
-            0% { background-position: 0 0; }
-            100% { background-position: 0 300px; }
-          }
-          @keyframes wmJitter {
-            0% { transform: translate(-50%, -50%) rotate(-6deg); opacity: 0.9; }
-            100% { transform: translate(-50%, -50%) rotate(6deg); opacity: 1; }
-          }
-        `}
-      </style>
-    </div>
-  );
-});
-
-const ANNOUNCEMENT_SUPPRESSED_ROUTES = new Set([
-  '/welcome',
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/reset-password',
-  '/verify-email',
-  '/oauth/authorize',
-  '/cdn-cgi',
-  // /challenge 本身就是首访验证界面：公告弹窗 z-[10050] 会压在它上面，不能让用户验证到一半被弹窗顶走。
-  '/challenge',
-]);
-
-const LOADING_CARD_CLASS =
-  'w-full rounded-2xl border border-slate-200 bg-white/88 px-6 py-8 text-center shadow-sm backdrop-blur-xl';
-const LOADING_BADGE_CLASS =
-  'mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500';
-const LOADING_EYEBROW_CLASS =
-  'mt-5 text-sm font-semibold uppercase tracking-[0.26em] text-slate-400';
-
-const LoadingCard: React.FC<{
-  eyebrow: string;
-  title?: string;
-  detail: string;
-}> = ({ eyebrow, title, detail }) => (
-  <div className={LOADING_CARD_CLASS}>
-    <div className={LOADING_BADGE_CLASS}>
-      <SimpleLoadingSpinner size={0.75} />
-    </div>
-    <div className={LOADING_EYEBROW_CLASS}>{eyebrow}</div>
-    {title && (
-      <h1 className="mt-3 text-xl font-semibold leading-tight text-slate-900 sm:text-2xl">
-        {title}
-      </h1>
-    )}
-    <p className="mt-3 text-sm leading-7 text-slate-600">{detail}</p>
-  </div>
-);
-
-const RouteLoadingShell: React.FC<{ label?: string }> = ({ label = '正在加载页面内容…' }) => {
-  const brand = useBrand();
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      className="mx-auto flex min-h-[46vh] max-w-3xl items-center justify-center px-4 py-10"
-    >
-      <LoadingCard eyebrow={`${brand.name} Route`} detail={label} />
-    </div>
-  );
-};
-
-const AppLoadingScreen: React.FC<{ title: string; detail: string }> = ({ title, detail }) => {
-  const brand = useBrand();
-  return (
-    <div className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.22),_transparent_34%),linear-gradient(180deg,#f8fbff_0%,#eef2ff_55%,#f8fafc_100%)]">
-      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.3)_0%,transparent_52%)]" />
-      <div className="relative mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4 py-10">
-        <div role="status" aria-live="polite" className="w-full">
-          <LoadingCard eyebrow={`${brand.name} Runtime`} title={title} detail={detail} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const NavSlotLoadingBadge: React.FC = () => (
-  <div
-    role="status"
-    aria-label="导航加载中"
-    className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white/88 text-slate-500 shadow-sm backdrop-blur-xl"
-  >
-    <SimpleLoadingSpinner size={0.6} />
-  </div>
-);
-
-const FooterLoadingShell: React.FC = () => {
-  const brand = useBrand();
-  return (
-    <div
-      role="status"
-      aria-label="底栏加载中"
-      className="mx-auto mt-10 flex max-w-7xl items-center justify-center px-4 pb-8"
-    >
-      <div className="inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white/88 px-4 py-1.5 shadow-sm backdrop-blur-xl">
-        <SimpleLoadingSpinner size={0.5} />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">
-          {brand.name} Edge
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const NotFoundPage: React.FC<{ path: string }> = ({ path }) => {
-  const handleBack = React.useCallback(() => {
-    // 仅在确认上一页是同源（或 SPA 内部导航）时才 back，避免被弹回搜索引擎/外站
-    try {
-      if (window.history.length > 1) {
-        const referrer = document.referrer;
-        const isSameOrigin = !referrer || new URL(referrer).origin === window.location.origin;
-        if (isSameOrigin) {
-          window.history.back();
-          return;
-        }
-      }
-    } catch (_) {
-      /* 解析失败时按"不安全"处理，直接走兜底 */
-    }
-    window.location.assign('/');
-  }, []);
-
-  return (
-    <section className="mx-auto max-w-4xl px-4 py-12 sm:py-20">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/92 p-6 shadow-sm backdrop-blur-xl sm:p-10">
-        <div className="absolute -right-12 top-0 h-40 w-40 rounded-full bg-[radial-gradient(circle,_rgba(59,130,246,0.22),_transparent_68%)]" />
-        <div className="absolute -left-10 bottom-0 h-32 w-32 rounded-full bg-[radial-gradient(circle,_rgba(14,165,233,0.16),_transparent_70%)]" />
-        <div className="relative">
-          <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">
-            404
-          </div>
-          <h1 className="mt-5 text-3xl font-semibold leading-tight text-slate-900 sm:text-5xl">
-            这个入口不存在
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-            链接可能已经失效、地址输入有误，或者这个页面还没有被正式挂载。
-          </p>
-          <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-500">
-            当前路径：<code className="break-all font-medium text-slate-700">{path}</code>
-          </div>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
-            >
-              返回上一页
-            </button>
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
-            >
-              回到首页
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-};
-
-type AnimatedRouteProps = {
-  children: React.ReactNode;
-  transition: Transition;
-};
-
-const AnimatedRoute: React.FC<AnimatedRouteProps> = ({ children, transition }) => (
-  <m.div
-    variants={pageVariants}
-    initial="initial"
-    animate="in"
-    exit="out"
-    transition={transition}
-  >
-    {children}
-  </m.div>
-);
-
-type ProtectedRouteProps = {
-  isAllowed: boolean;
-  redirectTo: string;
-  children: React.ReactNode;
-};
-
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ isAllowed, redirectTo, children }) => (
-  isAllowed ? <>{children}</> : <Navigate to={redirectTo} replace />
-);
-
-type AdminRouteProps = {
-  userRole?: string;
-  redirectTo: string;
-  children: React.ReactNode;
-};
-
-const AdminRoute: React.FC<AdminRouteProps> = ({ userRole, redirectTo, children }) => (
-  <ProtectedRoute isAllowed={isAdminRole(userRole)} redirectTo={redirectTo}>
-    {children}
-  </ProtectedRoute>
-);
-
 /**
  * 仅当 active 持续 ≥ delayMs 才返回 true。
  * 用于消除"加载态闪一下"的视觉抖动——鉴权/配置常常在 50–200ms 内就返回，
@@ -575,18 +184,6 @@ const useDelayedFlag = (active: boolean, delayMs: number) => {
   }, [active, delayMs]);
   return shown;
 };
-
-// 处于"鉴权/注册流程"中时隐藏导航的"立即登录"按钮，避免原地兜圈
-const AUTH_FLOW_PATHS = new Set([
-  '/welcome',
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/reset-password',
-  '/verify-email',
-  '/oauth/authorize',
-  '/cdn-cgi',
-]);
 
 const App: React.FC = () => {
   const { user, loading, logout } = useAuth();
@@ -846,94 +443,6 @@ const App: React.FC = () => {
       markAsVerified,
     ],
   );
-
-  // React 19 文档元数据：路由配置优化，避免每次重新创建
-  const routeConfig = React.useMemo(() => ({
-    titles: {
-      '/': 'Synapse - 综合服务平台',
-      '/tts': 'Synapse - 语音合成',
-      '/transcribe': 'Synapse - 语音转文本',
-      '/welcome': 'Synapse - 欢迎页面',
-      '/login': 'Synapse - 登录',
-      '/register': 'Synapse - 注册',
-      '/auth/linuxdo/callback': 'Synapse - Linux.do 登录',
-      '/auth/provider/bind': 'Synapse - 绑定第三方登录',
-      '/translate': 'Synapse - 翻译与朗读',
-      '/policy': 'Synapse - 服务条款',
-      '/api-docs': 'Synapse - API 文档',
-      '/fbi-wanted': 'Synapse - FBI通缉犯查询',
-      '/lottery': 'Synapse - 抽奖系统',
-      '/anti-counterfeit': 'Synapse - 安踏防伪查询',
-      '/admin/lottery': 'Synapse - 抽奖管理',
-      '/admin/coin-flip': 'Synapse - 硬币翻转记录',
-      '/admin/users': 'Synapse - 用户管理',
-      '/admin': 'Synapse - 管理后台',
-      '/github-billing': 'Synapse - GitHub账单查询',
-      '/logshare': 'Synapse - 日志分享',
-      '/case-converter': 'Synapse - 大小写转换',
-      '/word-count': 'Synapse - 字数统计',
-      '/age-calculator': 'Synapse - 年龄计算器',
-      '/tianshi': 'Synapse - 天时',
-      '/geogebra': 'Synapse - GeoGebra 工作台',
-      '/geogebra/share': 'Synapse - GeoGebra 分享',
-      '/bilibili-sync': 'Synapse - B 站登录态同步',
-      '/pixel': 'Synapse - Pixel 自助折扣链接',
-      '/vt-ratios': 'Synapse - v-t 图六个比例',
-      '/email-sender': 'Synapse - 邮件发送',
-      '/profile': 'Synapse - 个人资料',
-      '/outemail': 'Synapse - 外部邮件',
-      '/support': 'Synapse - 支持中心',
-      '/admin/support': 'Synapse - 支持中心（管理端）',
-      '/admin/page-access': 'Synapse - 页面可见性',
-      '/modlist': 'Synapse - 模组列表',
-      '/smart-human-check': 'Synapse - 智能人机验证',
-      '/notification-test': 'Synapse - 通知测试',
-      '/cdn-cgi': 'Synapse - Cloudflare 验证',
-      '/captcha-verify': 'Synapse - 人机验证',
-      '/hcaptcha-verify': 'Synapse - 人机验证',
-      '/challenge': 'Synapse - 人机验证',
-      '/artifacts': 'NexAI Artifacts',
-      '/image-upload': 'Synapse - 图片上传',
-      '/librechat': 'Synapse - LibreChat',
-      '/tiger-adventure': 'Synapse - 老虎冒险',
-      '/coin-flip': 'Synapse - 硬币翻转',
-      '/markdown-export': 'Synapse - Markdown导出',
-      '/doc-convert': 'Synapse - Markdown 转 Word',
-      '/articles': 'Synapse - Markdown 文章',
-      '/campus-emergency': 'Synapse - 校园紧急情况',
-      '/tamper-detection-demo': 'Synapse - 篡改检测演示',
-      '/demo': 'Synapse - 演示中心',
-      '/demo/xiaohongshu': 'Synapse - 小红书演示',
-      '/demo/meditation': 'Synapse - 冥想应用演示',
-      '/demo/music': 'Synapse - 音乐播放器演示',
-      '/demo/finance': 'Synapse - 金融应用演示',
-      '/store': 'Synapse - 资源商店',
-      '/admin/store': 'Synapse - 商店管理',
-      '/admin/store/resources': 'Synapse - 资源管理',
-      '/admin/store/cdks': 'Synapse - CDK管理',
-      '/admin/mobile-token-lineage': 'Synapse - 登录令牌血缘',
-      '/admin/policy-consents': 'Synapse - 政策同意记录',
-      '/public-shortlink': 'Synapse - 公共短链创建',
-    },
-    descriptions: {
-      '/': 'Synapse综合服务平台，汇集语音合成、文本翻译、资源商店、效率工具与信息查询',
-      '/tts': '使用Synapse进行高质量的文本转语音合成',
-      '/transcribe': '上传录音即可转写为文字,支持纯文本、带时间线文本与 SRT 字幕三种产物',
-      '/translate': '使用 CDict 或 DeepLX 翻译文本，查看音标与词典释义，并朗读原文和译文',
-      '/lottery': '参与Synapse抽奖活动，赢取丰厚奖励',
-      '/word-count': '精确统计文本字数、字符数、段落数等信息',
-      '/age-calculator': '精确计算年龄，支持多种日期格式和时区',
-      '/tianshi': '诊断你对中国传统时间文化的真实理解：按误解给出动画补救、知识卡与变式复测',
-      '/geogebra': '编写数学脚本、运行交互画布并管理项目',
-      '/geogebra/share': '查看 GeoGebra 公开分享的画布',
-      '/bilibili-sync': '在设备之间同步 B 站登录态，下载配套浏览器扩展',
-      '/pixel': '用卡密提交账号，自助获取折扣链接与绑卡结果',
-      '/vt-ratios': '用 v-t 图交互演示初速度为零的匀变速直线运动的六条比例推论',
-      '/logshare': '安全分享和查看日志文件，支持加密传输',
-      '/artifacts': 'View a shared NexAI Artifact.',
-      '/store': '浏览和下载优质资源，提升开发效率',
-    }
-  }), []);
 
   // 获取前端配置（G9-22：带超时 + 卸载取消）
   useEffect(() => {
@@ -1229,105 +738,8 @@ const App: React.FC = () => {
     return () => cancel(id);
   }, []);
 
-  // Microsoft Clarity 初始化状态
-  const [clarityInitialized, setClarityInitialized] = useState(false);
-
-  // Microsoft Clarity 初始化（G9-22：带超时 + 卸载取消）
-  useEffect(() => {
-    const controller = new AbortController();
-    const initializeClarity = async () => {
-      if (typeof window === 'undefined') return;
-
-      // 人机验证页不采集：这里的主线程/CPU 要留给 cap PoW 与控件渲染。
-      if (isClarityDisabledPath(window.location.pathname)) return;
-
-      try {
-        // 先让首帧渲染完，再到空闲时段初始化，避免 Clarity 的脚本求值和首屏抢主线程。
-        await afterFirstPaintIdle(1500);
-        if (controller.signal.aborted) return;
-
-        // 从后端获取 Clarity 配置
-        const response = await fetchWithTimeout(`${getApiBaseUrl()}/api/tts/clarity/config`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          credentials: 'include',
-          signal: controller.signal,
-        });
-
-        if (response.ok) {
-          const config = await response.json();
-
-          if (config.enabled && config.projectId) {
-            const c = await loadClarity();
-            if (c) {
-              c.default.init(config.projectId);
-              setClarityInitialized(true);
-            }
-          }
-        }
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.warn('Failed to initialize Microsoft Clarity:', error);
-      }
-    };
-
-    initializeClarity();
-    return () => controller.abort();
-  }, []);
-  // 用户状态变化时更新 Clarity 用户标识
-  useEffect(() => {
-    if (typeof window === 'undefined' || !clarityInitialized || !clarityModule) return;
-
-    try {
-      const c = clarityModule.default;
-      if (user) {
-        // G9-20：只上报匿名 userId，不向第三方遥测传邮箱/邮箱域名等 PII。
-        c.identify(
-          user.id || user.username || 'unknown-user',
-          undefined, // customSessionId
-          undefined, // customPageId
-          'Synapse User' // friendlyName：保持匿名，不传 username/email
-        );
-
-        c.setTag('user_role', user.role || 'user');
-        c.setTag('user_status', 'logged_in');
-      } else {
-        c.identify('anonymous-user');
-        c.setTag('user_status', 'anonymous');
-      }
-    } catch (error) {
-      console.warn('Failed to update Clarity user identification:', error);
-    }
-  }, [user, clarityInitialized]);
-
-  // 路由变化时设置页面标签
-  useEffect(() => {
-    if (typeof window === 'undefined' || !clarityInitialized || !clarityModule) return;
-
-    try {
-      const c = clarityModule.default;
-      const routePath = location.pathname;
-      const routeName = routePath === '/' ? 'home' : routePath.replace(/^\//, '').replace(/\//g, '_');
-
-      c.setTag('current_route', routeName);
-      c.setTag('route_path', routePath);
-
-      if (routePath.startsWith('/admin')) {
-        c.setTag('page_type', 'admin');
-      } else if (routePath === '/welcome') {
-        c.setTag('page_type', 'auth');
-      } else if (routePath === '/') {
-        c.setTag('page_type', 'main_app');
-      } else {
-        c.setTag('page_type', 'feature');
-      }
-    } catch (error) {
-      console.warn('Failed to set Clarity route tags:', error);
-    }
-  }, [location.pathname, clarityInitialized]);
+  // Microsoft Clarity 懒加载与页面/用户标识埋点
+  useClarityAnalytics(user, location.pathname);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1381,149 +793,14 @@ const App: React.FC = () => {
     });
   }, []);
 
-  // 公告弹窗相关状态
-  const [announcement, setAnnouncement] = useState<{ content: string; format: 'markdown' | 'html'; updatedAt: string } | null>(null);
-  const [showAnnouncement, setShowAnnouncement] = useState(false);
-  // 公告hash
-  const [announcementHash, setAnnouncementHash] = useState('');
-
-  // 公告弹窗关闭逻辑（G9-22：带超时 + 卸载取消）
-  useEffect(() => {
-    const controller = new AbortController();
-    // 获取公告内容
-    const fetchAnnouncement = async () => {
-      try {
-        const res = await fetchWithTimeout(getApiBaseUrl() + '/api/admin/announcement', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          credentials: 'include',
-          signal: controller.signal,
-        });
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-
-        const data = await res.json();
-
-        // 验证响应数据结构
-        if (data &&
-          typeof data === 'object' &&
-          data.success &&
-          data.announcement &&
-          typeof data.announcement === 'object' &&
-          data.announcement.content &&
-          typeof data.announcement.content === 'string') {
-
-          // 限制内容长度，防止过大的内容影响性能
-          const maxContentLength = 10000; // 10KB
-          const content = data.announcement.content.length > maxContentLength
-            ? data.announcement.content.substring(0, maxContentLength) + '...'
-            : data.announcement.content;
-
-          setAnnouncement({
-            content: content,
-            format: data.announcement.format === 'html' ? 'html' : 'markdown',
-            updatedAt: data.announcement.updatedAt || ''
-          });
-
-          // 计算hash
-          const hash = md5(content + (data.announcement.updatedAt || ''));
-          setAnnouncementHash(hash);
-        } else {
-          setAnnouncement(null);
-          setAnnouncementHash('');
-        }
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error('公告获取失败:', error);
-        setAnnouncement(null);
-        setAnnouncementHash('');
-      }
-    };
-    fetchAnnouncement();
-    return () => controller.abort();
-  }, []);
-
-  // 判断是否需要弹窗
-  useEffect(() => {
-    if (!announcement || !announcementHash) return;
-
-    const key = `announcement_closed_${announcementHash}`;
-    let closeInfo: string | null = null;
-
-    try {
-      closeInfo = localStorage.getItem(key);
-    } catch (error) {
-      console.error('localStorage访问失败:', error);
-      setShowAnnouncement(true);
-      return;
-    }
-
-    if (!closeInfo) {
-      setShowAnnouncement(true);
-      return;
-    }
-
-    try {
-      const info = JSON.parse(closeInfo);
-
-      // 验证数据结构
-      if (!info || typeof info !== 'object') {
-        setShowAnnouncement(true);
-        return;
-      }
-
-      if (info.type === 'permanent') {
-        setShowAnnouncement(false);
-      } else if (info.type === 'date' && typeof info.date === 'string') {
-        const today = new Date().toISOString().slice(0, 10);
-        if (info.date !== today) {
-          setShowAnnouncement(true);
-        } else {
-          setShowAnnouncement(false);
-        }
-      } else {
-        setShowAnnouncement(true);
-      }
-    } catch (error) {
-      console.error('公告关闭信息解析失败:', error);
-      setShowAnnouncement(true);
-    }
-  }, [announcement, announcementHash]);
-
-  // 公告弹窗关闭操作
-  const handleCloseAnnouncement = () => {
-    setShowAnnouncement(false);
-  };
-
-  const handleCloseToday = () => {
-    if (!announcementHash) return;
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const closeInfo = JSON.stringify({ type: 'date', date: today });
-      localStorage.setItem(`announcement_closed_${announcementHash}`, closeInfo);
-      setShowAnnouncement(false);
-    } catch (error) {
-      console.error('保存公告关闭信息失败:', error);
-      setShowAnnouncement(false);
-    }
-  };
-
-  const handleCloseForever = () => {
-    if (!announcementHash) return;
-    try {
-      const closeInfo = JSON.stringify({ type: 'permanent' });
-      localStorage.setItem(`announcement_closed_${announcementHash}`, closeInfo);
-      setShowAnnouncement(false);
-    } catch (error) {
-      console.error('保存公告关闭信息失败:', error);
-      setShowAnnouncement(false);
-    }
-  };
+  // 公告弹窗状态与关闭逻辑
+  const {
+    announcement,
+    showAnnouncement,
+    handleCloseAnnouncement,
+    handleCloseToday,
+    handleCloseForever,
+  } = useAnnouncementModal();
 
   // 仅当加载持续 ≥ 200ms 才显示全屏 loading，避免快路径上的闪屏
   const showBootLoading = useDelayedFlag(loading || !isInitialized, 200);
@@ -1871,58 +1148,6 @@ const App: React.FC = () => {
     </NotificationProvider>
   );
 };
-
-// ErrorBoundary 组件
-class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean, error?: Error }> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(error: Error) {
-    // 记录错误但不暴露敏感信息
-    console.error('React Error Boundary caught an error:', error);
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    // 可以在这里发送错误报告到监控服务
-    console.error('Error caught by boundary:', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white/80 p-8 shadow-sm backdrop-blur-xl">
-            <div className="w-20 h-20 mx-auto mb-6 bg-rose-50 rounded-2xl flex items-center justify-center">
-              <svg className="w-12 h-12 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold text-center text-slate-900 mb-4">页面加载失败</h2>
-            <p className="text-slate-600 text-center mb-8">抱歉，页面出现了一些问题。请尝试刷新页面或稍后重试。</p>
-            <button
-              type="button"
-              onClick={() => {
-                try {
-                  window.location.reload();
-                } catch (error) {
-                  console.error('页面刷新失败:', error);
-                  this.setState({ hasError: false });
-                }
-              }}
-              className={cn(studioPrimaryButtonClassName, "w-full")}
-            >
-              刷新页面
-            </button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 // 包装 App 组件以使用 useLocation
 const AppWithRouter: React.FC = () => (

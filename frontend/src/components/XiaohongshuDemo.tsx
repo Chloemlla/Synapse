@@ -495,8 +495,8 @@ const XiaohongshuDemo: React.FC = () => {
         ['--primary-hover' as any]: 'rgb(244,63,94)',
         ['--bg-color' as any]: 'rgb(255,255,255)',
         ['--secondary-bg' as any]: 'rgb(248,250,252)',
-        ['--text-primary' as any]: 'rgb(51,65,85)',
-        ['--text-secondary' as any]: 'rgb(100,116,139)',
+        ['--xhs-fg-strong' as any]: 'rgb(51,65,85)',
+        ['--xhs-fg-muted' as any]: 'rgb(100,116,139)',
         ['--text-light' as any]: 'rgb(148,163,184)',
         ['--border-color' as any]: 'rgb(226,232,240)',
         ['--shadow' as any]: '0 18px 60px rgba(15,23,42,0.06)',
@@ -526,7 +526,7 @@ const XiaohongshuDemo: React.FC = () => {
                 type="text"
                 placeholder="搜索你感兴趣的内容..."
                 className="flex-1 bg-transparent border-none outline-none text-sm"
-                style={{ color: 'var(--text-primary)' }}
+                style={{ color: 'var(--xhs-fg-strong)' }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 200)}
@@ -549,7 +549,7 @@ const XiaohongshuDemo: React.FC = () => {
                     <div
                       key={index}
                       className="px-2.5 py-2 rounded-2xl cursor-pointer text-sm transition-all duration-200 hover:scale-[1.02]"
-                      style={{ color: 'var(--text-primary)' }}
+                      style={{ color: 'var(--xhs-fg-strong)' }}
                       onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--secondary-bg)'}
                       onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                       onClick={() => {
@@ -602,7 +602,7 @@ const XiaohongshuDemo: React.FC = () => {
                 <category.icon className="w-4 h-4" />
                 <span
                   className={`text-[15px] transition-all duration-300 ${activeCategory === category.id ? 'font-semibold' : ''}`}
-                  style={{ color: activeCategory === category.id ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+                  style={{ color: activeCategory === category.id ? 'var(--xhs-fg-strong)' : 'var(--xhs-fg-muted)' }}
                 >
                   {category.name}
                 </span>
@@ -665,7 +665,7 @@ const XiaohongshuDemo: React.FC = () => {
                 <div className="p-3">
                   {/* 标题 */}
                   <h3 className="text-sm leading-[1.5] font-medium mb-2.5 line-clamp-2"
-                    style={{ color: 'var(--text-primary)' }}>
+                    style={{ color: 'var(--xhs-fg-strong)' }}>
                     {card.title}
                   </h3>
 
@@ -774,7 +774,7 @@ const XiaohongshuDemo: React.FC = () => {
             <div className="w-full lg:w-[40%] p-5 overflow-y-auto">
               {/* 标题 */}
               <h2 className="text-xl font-semibold leading-[1.5] mb-4"
-                style={{ color: 'var(--text-primary)' }}>
+                style={{ color: 'var(--xhs-fg-strong)' }}>
                 {selectedCard.title}
               </h2>
 
@@ -786,7 +786,7 @@ const XiaohongshuDemo: React.FC = () => {
                   className="w-10 h-10 rounded-full object-cover"
                 />
                 <div className="flex-1">
-                  <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-sm font-bold" style={{ color: 'var(--xhs-fg-strong)' }}>
                     {selectedCard.user}
                   </div>
                   <div className="text-xs" style={{ color: 'var(--text-light)' }}>
@@ -800,7 +800,7 @@ const XiaohongshuDemo: React.FC = () => {
 
               {/* 描述 */}
               <p className="text-[15px] leading-[1.8] mb-5"
-                style={{ color: 'var(--text-secondary)' }}>
+                style={{ color: 'var(--xhs-fg-muted)' }}>
                 {selectedCard.description}
               </p>
 
@@ -812,9 +812,9 @@ const XiaohongshuDemo: React.FC = () => {
                 >
                   <Heart 
                     className={`w-6 h-6 ${likedCards.has(selectedCard.id) ? 'animate-[heartBeat_0.6s_ease-in-out] motion-reduce:animate-none fill-current' : ''}`}
-                    style={{ color: likedCards.has(selectedCard.id) ? 'rgb(225,29,72)' : 'var(--text-secondary)' }}
+                    style={{ color: likedCards.has(selectedCard.id) ? 'rgb(225,29,72)' : 'var(--xhs-fg-muted)' }}
                   />
-                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="text-xs" style={{ color: 'var(--xhs-fg-muted)' }}>
                     {formatNumber(selectedCard.likes + (likedCards.has(selectedCard.id) ? 1 : 0))}
                   </span>
                 </button>
@@ -825,21 +825,21 @@ const XiaohongshuDemo: React.FC = () => {
                 >
                   <Star 
                     className={`w-6 h-6 ${collectedCards.has(selectedCard.id) ? 'animate-[heartBeat_0.6s_ease-in-out] motion-reduce:animate-none fill-current' : ''}`}
-                    style={{ color: collectedCards.has(selectedCard.id) ? 'rgb(245,158,11)' : 'var(--text-secondary)' }}
+                    style={{ color: collectedCards.has(selectedCard.id) ? 'rgb(245,158,11)' : 'var(--xhs-fg-muted)' }}
                   />
-                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="text-xs" style={{ color: 'var(--xhs-fg-muted)' }}>
                     {formatNumber(selectedCard.collects + (collectedCards.has(selectedCard.id) ? 1 : 0))}
                   </span>
                 </button>
 
                 <button type="button" className="flex flex-col items-center gap-1 transition-transform hover:scale-110">
-                  <MessageCircle className="w-6 h-6" style={{ color: 'var(--text-secondary)' }} />
-                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>评论</span>
+                  <MessageCircle className="w-6 h-6" style={{ color: 'var(--xhs-fg-muted)' }} />
+                  <span className="text-xs" style={{ color: 'var(--xhs-fg-muted)' }}>评论</span>
                 </button>
 
                 <button type="button" className="flex flex-col items-center gap-1 transition-transform hover:scale-110">
-                  <Share2 className="w-6 h-6" style={{ color: 'var(--text-secondary)' }} />
-                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>分享</span>
+                  <Share2 className="w-6 h-6" style={{ color: 'var(--xhs-fg-muted)' }} />
+                  <span className="text-xs" style={{ color: 'var(--xhs-fg-muted)' }}>分享</span>
                 </button>
               </div>
             </div>

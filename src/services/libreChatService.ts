@@ -4,13 +4,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import axios from "axios";
 import { load } from "cheerio";
-import { escapeRegexLiteralOrEmpty } from "../utils/regexEscape";
 import { mongoose } from "../services/mongoService";
 import logger from "../utils/logger";
 import { registerBackgroundTaskStopper } from "../utils/backgroundTaskRegistry";
 import {
-  ChatHistoryModel,
-  ChatProviderModel,
   ImageRecordModel,
   LatestRecordModel,
   type ChatProviderDoc,
@@ -22,20 +19,9 @@ import {
 } from "./librechat/diagnostics";
 import { SerialAtomicJsonWriter } from "./librechat/atomicJsonWriter";
 import {
-  internalServiceLabel,
-  isInternalServiceComponent,
-  listLegacyInternalOwnerKeys,
-  lookupLegacyInternalConversation,
-  type InternalConversation,
-  type InternalServiceComponent,
-} from "./librechat/conversations";
-import {
   assertConversationOwnerKey,
-  isConversationOwnerKey,
-  messageBelongsToOwner,
   normalizeChatHistory,
 } from "./librechat/history";
-import { migrateLegacyMongoHistory } from "./librechat/legacyMongoHistory";
 import type {
   ChatFailureDiagnostics,
   ChatHistory,
@@ -47,122 +33,84 @@ import type {
 } from "./librechat/types";
 import {
   buildWireRequest,
-  countContentImages,
   extractWireText,
   normalizeWire,
   validateContentParts,
   wireStreamEvent,
-  type ChatContentPart,
   type ChatWireFormat,
-  type ContentPartsIssue,
   type WireChatContent,
   type WireChatMessage,
 } from "./librechat/wire";
-import { buildTryList, providerKey, type ProviderRequirement, type ResolvedProvider } from "./librechat/selection";
-import { invokeWithFailover } from "./librechat/invoke";
+import { type ProviderRequirement, type ResolvedProvider } from "./librechat/selection";
 import { sanitizeAssistantText } from "./librechat/sanitize";
 import type { StructuredSpec } from "./librechat/structured";
-import {
-  runStructuredExtraction,
-  runStructuredQuorum,
-  type StructuredExtractionOutcome,
-  type StructuredQuorumOutcome,
+import type {
+  StructuredExtractionOutcome,
+  StructuredQuorumOutcome,
 } from "./librechat/structuredRunner";
+import {
+  isModelIdentityQuery,
+  LIBRECHAT_SYSTEM_PROMPT,
+  normalizeBaseUrl,
+  type ChatOnceResult,
+  type InternalConversationMeta,
+  type ProviderDescriptor,
+  type SendMessageOptions,
+} from "./librechat/typesAndHelpers";
+import {
+  buildProviderTryListFromCache,
+  describeProviderCandidates,
+  envProviderCandidate,
+  executeChatOnce,
+  executeExtractStructured,
+  executeExtractStructuredQuorum,
+  getProvidersFreshFromCache,
+  loadProvidersFromDb,
+  type ProviderCacheState,
+} from "./librechat/providers";
+import {
+  appendHistoryMessageToStore,
+  clearOwnerMessagesInStore,
+  countMemoryMessages,
+  ensureFileHistoryLoaded,
+  getMemoryMessages,
+  getOwnerMessagesFromStore,
+  markFallbackWritePending,
+  markMongoOwnerHealthy,
+  mergeOwnerMessages,
+  prepareOwnerHistory as prepareOwnerHistoryInStore,
+  reconcileOwnerAfterMongoWrite,
+  removeHistoryMessagesFromStore,
+  replaceHistoryMessageInStore,
+  replaceMemoryOwnerMessages,
+  saveChatHistoryToFile,
+  updateHistoryMessageContentInStore,
+  withOwnerLock,
+  type HistoryStoreContext,
+} from "./librechat/historyStore";
+import {
+  cleanupSSEClients,
+  indexSSEClient,
+  registerSSEClient as registerSSEClientInHub,
+  removeSSEClient as removeSSEClientInHub,
+  sendSSENotification as sendSSENotificationInHub,
+  startSSECleanup,
+  unindexSSEClient,
+  type SSEHubState,
+} from "./librechat/sseHub";
+import {
+  adminBatchDeleteUsersOp,
+  adminDeleteAllUsersActionOp,
+  adminDeleteAllUsersOp,
+  adminDeleteGuestHistoriesOp,
+  adminDeleteUserOp,
+  adminGetUserHistoryOp,
+  adminListUsersOp,
+  exportHistoryTextOp,
+  type AdminOpsContext,
+} from "./librechat/adminOps";
 
-function normalizeOwnerReference(input?: string): string {
-  if (!input || typeof input !== "string") return "";
-  const normalized = input.trim();
-  return normalized && normalized.length <= 256 ? normalized : "";
-}
-
-// 安全构建正则：对模式进行转义
-// 关键词当字面量（统一实现见 utils/regexEscape；undefined 返回空串）。
-const escapeRegex = escapeRegexLiteralOrEmpty;
-
-// 折叠多余空行
-// sanitizeAssistantText 见 `librechat/sanitize.ts`(X3-03):一次性调用层 `invoke.ts` 也要用它,
-// 留在这个文件里会让服务层与调用层互相引用。行为未变。
-
-// 识别“询问模型身份/名称/版本”等问题（中英文常见写法），用于强制保持沉默
-function isModelIdentityQuery(text: string): boolean {
-  if (!text) return false;
-  const t = text.toLowerCase();
-  const patterns: RegExp[] = [
-    /你是(什么|啥)模型/u,
-    /你(用|使用)的?(是)?(什么|啥)模型/u,
-    /你(在)?(用|使用)什么(大)?模型/u,
-    /模型(名|名称|版本)/u,
-    /你是哪(个|個)模型/u,
-    /你基于什么模型/u,
-    /what\s+model\s+are\s+you/,
-    /which\s+model\s+are\s+you/,
-    /what\s+model\s+do\s+you\s+run/,
-    /which\s+llm/,
-    /what\s+llm/,
-    /model\s+name/,
-  ];
-  return patterns.some((r) => r.test(t));
-}
-
-function normalizeBaseUrl(url?: string): string {
-  if (!url) return "";
-  return url.replace(/\/$/, "");
-}
-
-/** provider 的可展示描述:绝不含 apiKey,可以安全地进诊断与评测报告(X3-02)。 */
-export interface ProviderDescriptor {
-  key: string;
-  model: string;
-  host: string;
-  wire: ChatWireFormat;
-  vision: boolean;
-  source: "db" | "env";
-}
-
-/** `chatOnce()` 的结果:失败带原因与诊断,成功带回实际用的 provider(便于溯源与评测归因)。 */
-export type ChatOnceResult =
-  | { ok: true; text: string; provider: ResolvedProvider }
-  | {
-      ok: false;
-      text?: undefined;
-      reason: ChatFailureDiagnostics["reason"];
-      diagnostics: ChatFailureDiagnostics;
-      issues?: ContentPartsIssue[];
-    };
-
-export interface SendMessageOptions {
-  /**
-   * 系统内部服务会话元数据（`createInternalConversation()` 的产物）：登记到历史文档，
-   * 管理端据此按组件名分组展示。普通用户会话不传。
-   */
-  internal?: Pick<InternalConversation, "component" | "name">;
-  /**
-   * X1:本轮附带的图片件(`{type:"image",dataUrl}`)。**只进本轮上游请求,不入库**(X1-08)。
-   * 文字仍走 `sendMessage` 的 `message` 参数 —— 历史、搜索、导出都只看得到文字。
-   *
-   * 这里刻意不接受 `system` 覆盖:用户聊天通路的内置系统提示带着平台合规约束
-   * (比如模型身份问题保持沉默),能被请求改写就等于能被绕过。内部服务的一次性调用
-   * 走 `chatOnce()`,那里才允许自带系统提示。
-   */
-  parts?: ChatContentPart[];
-}
-
-/** 内部服务会话在历史文档上的投影（读写两用）。 */
-interface InternalConversationMeta {
-  component: InternalServiceComponent;
-  name: string;
-}
-
-/** 从历史文档上读回内部会话元数据；不完整或组件名不认识时返回 null。 */
-function readInternalConversationMeta(doc: {
-  internalComponent?: unknown;
-  internalName?: unknown;
-}): InternalConversationMeta | null {
-  const { internalComponent, internalName } = doc;
-  if (typeof internalName !== "string" || !internalName.trim()) return null;
-  if (!isInternalServiceComponent(internalComponent)) return null;
-  return { component: internalComponent, name: internalName.trim() };
-}
+export type { ProviderDescriptor, ChatOnceResult, SendMessageOptions };
 
 class LibreChatService {
   private static instance: LibreChatService;
@@ -197,7 +145,122 @@ class LibreChatService {
   private readonly MAX_SSE_CLIENTS = 1000; // 限制最大 SSE 连接数
   private readonly MAX_SSE_CLIENTS_PER_OWNER = 10; // G3-20: 同一 ownerKey 的连接数上限
 
+  private readonly providerState: ProviderCacheState;
+  private readonly historyContext: HistoryStoreContext;
+  private readonly sseState: SSEHubState;
+  private readonly adminContext: AdminOpsContext;
+
   private constructor() {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+
+    this.providerState = {
+      get providersCache() {
+        return self.providersCache;
+      },
+      set providersCache(value) {
+        self.providersCache = value;
+      },
+      get providersLoadedAt() {
+        return self.providersLoadedAt;
+      },
+      set providersLoadedAt(value) {
+        self.providersLoadedAt = value;
+      },
+      get PROVIDERS_TTL_MS() {
+        return self.PROVIDERS_TTL_MS;
+      },
+    };
+
+    this.historyContext = {
+      get chatHistory() {
+        return self.chatHistory;
+      },
+      set chatHistory(value) {
+        self.chatHistory = value;
+      },
+      get historyWriter() {
+        return self.historyWriter;
+      },
+      get ownerLocks() {
+        return self.ownerLocks;
+      },
+      get ownersUsingFileFallback() {
+        return self.ownersUsingFileFallback;
+      },
+      get ownersWithPendingFallbackWrites() {
+        return self.ownersWithPendingFallbackWrites;
+      },
+      get fallbackBaselines() {
+        return self.fallbackBaselines;
+      },
+      get initializationPromise() {
+        return self.initializationPromise;
+      },
+      get fileHistoryLoaded() {
+        return self.fileHistoryLoaded;
+      },
+      set fileHistoryLoaded(value) {
+        self.fileHistoryLoaded = value;
+      },
+      get fileHistoryLoadPromise() {
+        return self.fileHistoryLoadPromise;
+      },
+      set fileHistoryLoadPromise(value) {
+        self.fileHistoryLoadPromise = value;
+      },
+      get restoreFileHistoryOnFallback() {
+        return self.restoreFileHistoryOnFallback;
+      },
+      set restoreFileHistoryOnFallback(value) {
+        self.restoreFileHistoryOnFallback = value;
+      },
+      get CHAT_HISTORY_FILE() {
+        return self.CHAT_HISTORY_FILE;
+      },
+      get MAX_MEMORY_MESSAGES() {
+        return self.MAX_MEMORY_MESSAGES;
+      },
+      get MAX_USER_MESSAGES() {
+        return self.MAX_USER_MESSAGES;
+      },
+    };
+
+    this.sseState = {
+      get sseClients() {
+        return self.sseClients;
+      },
+      set sseClients(value) {
+        self.sseClients = value;
+      },
+      get sseClientsByOwner() {
+        return self.sseClientsByOwner;
+      },
+      get sseCleanupInterval() {
+        return self.sseCleanupInterval;
+      },
+      set sseCleanupInterval(value) {
+        self.sseCleanupInterval = value;
+      },
+      get MAX_SSE_CLIENTS() {
+        return self.MAX_SSE_CLIENTS;
+      },
+      get MAX_SSE_CLIENTS_PER_OWNER() {
+        return self.MAX_SSE_CLIENTS_PER_OWNER;
+      },
+    };
+
+    this.adminContext = {
+      get chatHistory() {
+        return self.chatHistory;
+      },
+      set chatHistory(value) {
+        self.chatHistory = value;
+      },
+      saveChatHistory: () => self.saveChatHistory(),
+      getOwnerMessages: (ownerKey: string) => self.getOwnerMessages(ownerKey),
+    };
+
     registerBackgroundTaskStopper(() => this.cleanup());
     this.initializationPromise = this.initializeService();
     this.startSSECleanup();
@@ -296,105 +359,37 @@ class LibreChatService {
   }
 
   private async saveChatHistory() {
-    try {
-      // 内存清理：如果消息总数超过限制，保留最新的消息
-      if (this.chatHistory.length > this.MAX_MEMORY_MESSAGES) {
-        const oldLength = this.chatHistory.length;
-        this.chatHistory = this.chatHistory.slice(-this.MAX_MEMORY_MESSAGES);
-        logger.info(`内存清理：从 ${oldLength} 条消息清理到 ${this.chatHistory.length} 条消息`);
-      }
-
-      const snapshot = this.chatHistory.map((message) => ({ ...message }));
-      await this.historyWriter.write(this.CHAT_HISTORY_FILE, snapshot);
-      logger.info(`已保存聊天历史到本地文件: ${this.chatHistory.length} 条消息`);
-    } catch (error) {
-      logger.error("保存聊天历史时出错:", error);
-    }
+    return saveChatHistoryToFile(this.historyContext);
   }
 
   private async loadProviders(): Promise<ChatProviderDoc[]> {
-    try {
-      if (mongoose.connection.readyState !== 1) return [];
-      const docs: ChatProviderDoc[] = await ChatProviderModel.find({ enabled: { $ne: false } }).lean();
-      const normalized = (docs || [])
-        .map((d) => ({
-          baseUrl: normalizeBaseUrl((d as any).baseUrl),
-          apiKey: String((d as any).apiKey || ""),
-          model: String((d as any).model || ""),
-          wire: normalizeWire((d as any).wire),
-          vision: (d as any).vision === true,
-          enabled: (d as any).enabled !== false,
-          weight: Number((d as any).weight || 1),
-          group: String((d as any).group || ""),
-          updatedAt: (d as any).updatedAt,
-        }))
-        .filter((p) => p.baseUrl && p.apiKey && p.model);
-      this.providersCache = normalized;
-      this.providersLoadedAt = Date.now();
-      return this.providersCache;
-    } catch (e) {
-      logger.error("加载聊天提供者配置失败", e);
-      return [];
-    }
+    return loadProvidersFromDb(this.providerState);
   }
 
   private async getProvidersFresh(): Promise<ChatProviderDoc[]> {
-    const now = Date.now();
-    if (!this.providersLoadedAt || now - this.providersLoadedAt > this.PROVIDERS_TTL_MS) {
-      await this.loadProviders();
-    }
-    return this.providersCache;
+    return getProvidersFreshFromCache(this.providerState);
   }
 
   /** 环境变量兼底 provider(与既有行为同口径:CHAT_BASE_URL + CHAT_API_KEY 都在才算配置)。 */
   private envProviderCandidate(): ChatProviderDoc | null {
-    const envBase = normalizeBaseUrl(process.env.CHAT_BASE_URL || "");
-    const envKey = process.env.CHAT_API_KEY || "";
-    const envModel = process.env.CHAT_MODEL || "gpt-oss-120b";
-    if (!envBase || !envKey) return null;
-    // 环境变量兼底默认**不算**能识图:CHAT_VISION=1 才抬那个位,免得把图送给一个纯文本模型。
-    return {
-      baseUrl: envBase,
-      apiKey: envKey,
-      model: envModel,
-      wire: normalizeWire(process.env.CHAT_WIRE),
-      vision: process.env.CHAT_VISION === "1",
-    };
+    return envProviderCandidate();
   }
 
   private buildProviderTryList(
     envFallbackFirst = false,
     requirement: ProviderRequirement = {},
   ): ResolvedProvider[] {
-    // X3-01:过滤 + weight 展开 + 洗牌全部交给 `selection.ts`(可注入随机、可单测)。
-    return buildTryList({
-      pool: this.providersCache,
-      envProvider: this.envProviderCandidate(),
-      envFirst: envFallbackFirst,
-      requirement,
-      random: Math.random,
-    });
+    return buildProviderTryListFromCache(this.providerState, envFallbackFirst, requirement);
   }
 
   /** 当前可用的 provider 概览(无凭据),给管理端/评测报告用。 */
   public async listProviderCandidates(requirement: ProviderRequirement = {}): Promise<ProviderDescriptor[]> {
     await this.getProvidersFresh();
-    return this.buildProviderTryList(false, requirement).map((provider) => {
-      let host = provider.baseUrl;
-      try {
-        host = new URL(provider.baseUrl).host;
-      } catch {
-        host = provider.baseUrl.replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "");
-      }
-      return { key: providerKey(provider), model: provider.model, host, wire: provider.wire, vision: provider.vision, source: provider.source };
-    });
+    return describeProviderCandidates(this.buildProviderTryList(false, requirement));
   }
 
   /**
    * X3-03:一次性、不写会话历史的上游调用。内部服务(抽取/审查/评测)走这里。
-   *
-   * 与 `sendMessage()` 的差别是有意的:没有客服 system、没有历史回灌、没有 SSE。
-   * 一次性判定读到上一轮内容就是 `conversations.ts` 里记着的“跳样本串味”问题。
    */
   public async chatOnce(input: {
     system: string;
@@ -404,42 +399,11 @@ class LibreChatService {
     maxTokens?: number;
     timeoutMs?: number;
   }): Promise<ChatOnceResult> {
-    const images = (input.messages || []).reduce((sum, message) => sum + countContentImages(message?.content), 0);
-    if (images > 0) {
-      const issues = input.messages.flatMap((message) => validateContentParts(message?.content));
-      if (issues.length) {
-        return {
-          ok: false,
-          reason: "content_rejected",
-          issues,
-          diagnostics: buildChatFailureDiagnostics("content_rejected", []),
-        };
-      }
-    }
-
-    await this.getProvidersFresh();
-    const providers = this.buildProviderTryList(false, input.requirement || {});
-    if (!providers.length) {
-      return { ok: false, reason: "no_provider_configured", diagnostics: buildChatFailureDiagnostics("no_provider_configured", []) };
-    }
-    // X1-06 fail-closed:没有能看图的就**不查上游**,而不是剔掉图再问 —— 后者会得到
-    // 一个“看过图”的假答案,比失败更难发现。
-    if (images > 0 && !providers.some((provider) => provider.vision)) {
-      return { ok: false, reason: "vision_unavailable", diagnostics: buildChatFailureDiagnostics("vision_unavailable", []) };
-    }
-
-    const { outcome, attempts } = await invokeWithFailover({
-      providers,
-      request: {
-        system: String(input.system || ""),
-        messages: input.messages,
-        ...(input.responseFormat === "json" ? { responseFormat: "json" as const } : {}),
-        ...(Number.isFinite(Number(input.maxTokens)) ? { maxTokens: Math.trunc(Number(input.maxTokens)) } : {}),
-      },
-      ...(Number.isFinite(Number(input.timeoutMs)) ? { timeoutMs: Number(input.timeoutMs) } : {}),
-    });
-    if (outcome?.ok) return { ok: true, text: outcome.text, provider: outcome.provider };
-    return { ok: false, reason: "all_providers_failed", diagnostics: buildChatFailureDiagnostics("all_providers_failed", attempts) };
+    return executeChatOnce(
+      input,
+      () => this.getProvidersFresh(),
+      (envFallbackFirst, requirement) => this.buildProviderTryList(envFallbackFirst, requirement),
+    );
   }
 
   /**
@@ -453,22 +417,7 @@ class LibreChatService {
     requirement?: ProviderRequirement;
     maxRepairTurns?: number;
   }): Promise<StructuredExtractionOutcome> {
-    return runStructuredExtraction({
-      spec: input.spec,
-      user: input.user,
-      ...(typeof input.system === "string" && input.system.trim() ? { system: input.system } : {}),
-      ...(Number.isFinite(Number(input.maxRepairTurns)) ? { maxRepairTurns: Number(input.maxRepairTurns) } : {}),
-      invoke: async (turn) => {
-        const result = await this.chatOnce({
-          system: turn.system,
-          messages: turn.messages,
-          responseFormat: turn.responseFormat,
-          ...(input.requirement ? { requirement: input.requirement } : {}),
-        });
-        if (!result.ok) throw new Error(`chat_once_failed:${result.reason}`);
-        return result.text;
-      },
-    });
+    return executeExtractStructured(input, (req) => this.chatOnce(req));
   }
 
   /**
@@ -484,245 +433,51 @@ class LibreChatService {
     threshold?: number;
     requirement?: ProviderRequirement;
   }): Promise<StructuredQuorumOutcome & { distinctProviders: boolean }> {
-    const usedKeys: string[] = [];
-    const outcome = await runStructuredQuorum({
-      spec: input.spec,
-      user: input.user,
-      ...(typeof input.system === "string" && input.system.trim() ? { system: input.system } : {}),
-      ...(Number.isFinite(Number(input.votes)) ? { votes: Number(input.votes) } : {}),
-      ...(Number.isFinite(Number(input.minVotes)) ? { minVotes: Number(input.minVotes) } : {}),
-      ...(Number.isFinite(Number(input.threshold)) ? { threshold: Number(input.threshold) } : {}),
-      invoke: async (turn) => {
-        const requirement: ProviderRequirement = {
-          ...(input.requirement || {}),
-          exclude: [...usedKeys],
-        };
-        const result = await this.chatOnce({
-          system: turn.system,
-          messages: turn.messages,
-          responseFormat: turn.responseFormat,
-          requirement,
-        });
-        if (!result.ok) throw new Error(`chat_once_failed:${result.reason}`);
-        usedKeys.push(providerKey(result.provider));
-        return result.text;
-      },
-    });
-    return { ...outcome, distinctProviders: new Set(usedKeys).size >= Math.max(1, outcome.votes.succeeded) };
+    return executeExtractStructuredQuorum(input, (req) => this.chatOnce(req));
   }
 
   private async withOwnerLock<T>(ownerKey: string, action: () => Promise<T>): Promise<T> {
-    assertConversationOwnerKey(ownerKey);
-    const previous = this.ownerLocks.get(ownerKey) || Promise.resolve();
-    const run = previous.catch(() => undefined).then(action);
-    const tail = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    this.ownerLocks.set(ownerKey, tail);
-
-    try {
-      return await run;
-    } finally {
-      if (this.ownerLocks.get(ownerKey) === tail) this.ownerLocks.delete(ownerKey);
-    }
+    return withOwnerLock(this.historyContext, ownerKey, action);
   }
 
   private async ensureFileHistoryLoaded(): Promise<void> {
-    if (this.fileHistoryLoaded) return;
-    if (!this.fileHistoryLoadPromise) {
-      this.fileHistoryLoadPromise = (async () => {
-        let fileMessages: ChatMessage[] = [];
-        if (this.restoreFileHistoryOnFallback && existsSync(this.CHAT_HISTORY_FILE)) {
-          try {
-            const data = await readFile(this.CHAT_HISTORY_FILE, "utf8");
-            const parsed = JSON.parse(data);
-            fileMessages = normalizeChatHistory(Array.isArray(parsed) ? parsed : []);
-          } catch (error) {
-            logger.error("加载 LibreChat 文件回退历史失败", error);
-          }
-        }
-
-        const merged = new Map<string, ChatMessage>();
-        for (const message of [...fileMessages, ...this.chatHistory]) {
-          if (!message.ownerKey) continue;
-          merged.set(`${message.ownerKey}:${message.id}`, message);
-        }
-        this.chatHistory = [...merged.values()];
-        this.fileHistoryLoaded = true;
-      })().finally(() => {
-        this.fileHistoryLoadPromise = null;
-      });
-    }
-    await this.fileHistoryLoadPromise;
+    return ensureFileHistoryLoaded(this.historyContext);
   }
 
   private getMemoryMessages(ownerKey: string): ChatMessage[] {
-    return this.chatHistory.filter((message) => messageBelongsToOwner(message, ownerKey));
+    return getMemoryMessages(this.historyContext, ownerKey);
   }
 
   private countMemoryMessages(ownerKey: string): number {
-    let count = 0;
-    for (const message of this.chatHistory) {
-      if (messageBelongsToOwner(message, ownerKey)) count += 1;
-    }
-    return count;
+    return countMemoryMessages(this.historyContext, ownerKey);
   }
 
   private mergeOwnerMessages(ownerKey: string, ...sources: ChatMessage[][]): ChatMessage[] {
-    const merged = new Map<string, ChatMessage>();
-    for (const message of normalizeChatHistory(sources.flat())) {
-      if (!messageBelongsToOwner(message, ownerKey)) continue;
-      merged.set(message.id, message);
-    }
-    return [...merged.values()];
+    return mergeOwnerMessages(ownerKey, ...sources);
   }
 
   private replaceMemoryOwnerMessages(ownerKey: string, messages: ChatMessage[]): void {
-    const canonicalMessages = this.mergeOwnerMessages(ownerKey, messages);
-    this.chatHistory = [
-      ...this.chatHistory.filter((message) => !messageBelongsToOwner(message, ownerKey)),
-      ...canonicalMessages,
-    ];
+    replaceMemoryOwnerMessages(this.historyContext, ownerKey, messages);
   }
 
   private markFallbackWritePending(ownerKey: string, baseline?: ChatMessage[]): void {
-    this.ownersUsingFileFallback.add(ownerKey);
-    if (!this.ownersWithPendingFallbackWrites.has(ownerKey) && baseline) {
-      this.fallbackBaselines.set(
-        ownerKey,
-        baseline.map((message) => ({ ...message })),
-      );
-    }
-    this.ownersWithPendingFallbackWrites.add(ownerKey);
+    markFallbackWritePending(this.historyContext, ownerKey, baseline);
   }
 
   private markMongoOwnerHealthy(ownerKey: string, canonicalMessages?: ChatMessage[]): void {
-    // A successful Mongo operation is authoritative. Do not keep merging a
-    // stale file-fallback snapshot after another process has changed or
-    // deleted the canonical owner document.
-    this.ownersUsingFileFallback.delete(ownerKey);
-    this.ownersWithPendingFallbackWrites.delete(ownerKey);
-    this.fallbackBaselines.delete(ownerKey);
-    if (canonicalMessages) this.replaceMemoryOwnerMessages(ownerKey, canonicalMessages);
+    markMongoOwnerHealthy(this.historyContext, ownerKey, canonicalMessages);
   }
 
   private async reconcileOwnerAfterMongoWrite(ownerKey: string): Promise<void> {
-    if (!this.ownersUsingFileFallback.has(ownerKey)) {
-      this.markMongoOwnerHealthy(ownerKey);
-      return;
-    }
-
-    try {
-      const pendingFallback = this.ownersWithPendingFallbackWrites.has(ownerKey);
-      if (pendingFallback) {
-        const baseline = this.fallbackBaselines.get(ownerKey) || [];
-        const current = this.getMemoryMessages(ownerKey);
-        const beforeById = new Map(baseline.map((message) => [message.id, message]));
-        const afterById = new Map(current.map((message) => [message.id, message]));
-
-        for (const [id, message] of afterById) {
-          const previous = beforeById.get(id);
-          if (!previous) {
-            await ChatHistoryModel.updateOne(
-              { ownerKey, "messages.id": { $ne: id } },
-              {
-                $push: { messages: { $each: [message], $slice: -this.MAX_USER_MESSAGES } },
-                $set: { updatedAt: new Date(), deleted: false, deletedAt: null },
-              },
-            );
-          } else if (JSON.stringify(previous) !== JSON.stringify(message)) {
-            await ChatHistoryModel.updateOne(
-              { ownerKey, "messages.id": id, deleted: { $ne: true } },
-              {
-                $set: {
-                  "messages.$": message,
-                  updatedAt: new Date(),
-                  deleted: false,
-                  deletedAt: null,
-                },
-              },
-            );
-          }
-        }
-
-        const removedIds = [...beforeById.keys()].filter((id) => !afterById.has(id));
-        if (removedIds.length > 0) {
-          await ChatHistoryModel.updateOne(
-            { ownerKey, deleted: { $ne: true } },
-            { $pull: { messages: { id: { $in: removedIds } } }, $set: { updatedAt: new Date() } },
-          );
-        }
-      }
-
-      const refreshed = await ChatHistoryModel.findOne({ ownerKey, deleted: { $ne: true } }).lean();
-      const refreshedMessages = (refreshed as { messages?: unknown } | null)?.messages;
-      this.markMongoOwnerHealthy(
-        ownerKey,
-        Array.isArray(refreshedMessages)
-          ? (refreshedMessages as ChatMessage[])
-          : [],
-      );
-    } catch (error) {
-      // Keep the fallback marker until a successful read replaces the stale
-      // snapshot; otherwise a later Mongo outage could re-introduce it.
-      logger.warn("Mongo 写入成功但无法刷新 LibreChat owner 回退快照", {
-        ownerKey,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+    return reconcileOwnerAfterMongoWrite(this.historyContext, ownerKey);
   }
 
   public async prepareOwnerHistory(ownerKey: string, legacyOwnerId?: string): Promise<void> {
-    assertConversationOwnerKey(ownerKey);
-    await this.initializationPromise;
-    if (!legacyOwnerId || mongoose.connection.readyState !== 1) return;
-    try {
-      const migratedMessages = await this.withOwnerLock(ownerKey, () =>
-        migrateLegacyMongoHistory({
-          ownerKey,
-          rawLegacyOwnerId: legacyOwnerId,
-          maxMessages: this.MAX_USER_MESSAGES,
-        }),
-      );
-      if (migratedMessages !== null) {
-        logger.info("已迁移 LibreChat 旧版 MongoDB 历史", { ownerKey, migratedMessages });
-      }
-    } catch (error) {
-      logger.error("迁移 LibreChat 旧版 MongoDB 历史失败，继续使用当前 owner", {
-        ownerKey,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+    return prepareOwnerHistoryInStore(this.historyContext, ownerKey, legacyOwnerId);
   }
 
   private async getOwnerMessages(ownerKey: string): Promise<ChatMessage[]> {
-    assertConversationOwnerKey(ownerKey);
-    await this.initializationPromise;
-
-    if (mongoose.connection.readyState === 1) {
-      try {
-        const doc = await ChatHistoryModel.findOne({ ownerKey, deleted: { $ne: true } }).lean();
-        const storedMessages = (doc as { messages?: unknown } | null)?.messages;
-        const hasPendingFallbackWrites = this.ownersWithPendingFallbackWrites.has(ownerKey);
-        if (Array.isArray(storedMessages)) {
-          const canonicalMessages = this.mergeOwnerMessages(ownerKey, storedMessages as ChatMessage[]);
-          if (hasPendingFallbackWrites) {
-            return this.mergeOwnerMessages(ownerKey, canonicalMessages, this.getMemoryMessages(ownerKey));
-          }
-          this.markMongoOwnerHealthy(ownerKey, canonicalMessages);
-          return canonicalMessages;
-        }
-        if (hasPendingFallbackWrites) return this.getMemoryMessages(ownerKey);
-        this.markMongoOwnerHealthy(ownerKey, []);
-        return [];
-      } catch (error) {
-        logger.error("按 owner 读取 MongoDB 聊天历史失败，回退到文件缓存", error);
-      }
-    }
-
-    await this.ensureFileHistoryLoaded();
-    return this.getMemoryMessages(ownerKey);
+    return getOwnerMessagesFromStore(this.historyContext, ownerKey);
   }
 
   private async appendHistoryMessage(
@@ -730,222 +485,23 @@ class LibreChatService {
     message: ChatMessage,
     internal?: InternalConversationMeta,
   ): Promise<number> {
-    await this.initializationPromise;
-    if (mongoose.connection.readyState !== 1) await this.ensureFileHistoryLoaded();
-    return this.withOwnerLock(ownerKey, async () => {
-      const safeMessage: ChatMessage = { ...message, ownerKey };
-      const currentOwnerMessages = this.getMemoryMessages(ownerKey);
-      const overflow = Math.max(0, currentOwnerMessages.length - this.MAX_USER_MESSAGES + 1);
-      if (overflow > 0) {
-        const oldestIds = new Set(currentOwnerMessages.slice(0, overflow).map((item) => item.id));
-        this.chatHistory = this.chatHistory.filter(
-          (item) => !(messageBelongsToOwner(item, ownerKey) && oldestIds.has(item.id)),
-        );
-        logger.info("LibreChat owner 消息数量超限，已清理旧消息", { ownerKey, removed: overflow });
-      }
-
-      this.chatHistory.push(safeMessage);
-      if (mongoose.connection.readyState === 1) {
-        const atomicAppend = {
-          $push: { messages: { $each: [safeMessage], $slice: -this.MAX_USER_MESSAGES } },
-          $set: {
-            updatedAt: new Date(),
-            deleted: false,
-            deletedAt: null,
-            // 内部服务会话的可读名只在首次写入时登记，后续追加保持一致。
-            ...(internal ? { internalComponent: internal.component, internalName: internal.name } : {}),
-          },
-        };
-        try {
-          await ChatHistoryModel.findOneAndUpdate(
-            { ownerKey },
-            atomicAppend,
-            { upsert: true, setDefaultsOnInsert: true, maxTimeMS: 10_000 },
-          );
-          await this.reconcileOwnerAfterMongoWrite(ownerKey);
-        } catch (error) {
-          const duplicateKey = (error as { code?: number })?.code === 11000;
-          if (duplicateKey) {
-            try {
-              await ChatHistoryModel.updateOne({ ownerKey }, atomicAppend);
-              await this.reconcileOwnerAfterMongoWrite(ownerKey);
-            } catch (retryError) {
-              logger.error("并发创建 owner 后重试追加 MongoDB 聊天消息失败", retryError);
-              this.markFallbackWritePending(ownerKey, currentOwnerMessages);
-              this.restoreFileHistoryOnFallback = true;
-              await this.ensureFileHistoryLoaded();
-              await this.saveChatHistory();
-            }
-          } else {
-            logger.error("原子追加 MongoDB 聊天消息失败，已保留文件缓存", error);
-            this.markFallbackWritePending(ownerKey, currentOwnerMessages);
-            this.restoreFileHistoryOnFallback = true;
-            await this.ensureFileHistoryLoaded();
-            await this.saveChatHistory();
-          }
-        }
-      } else {
-        this.markFallbackWritePending(ownerKey, currentOwnerMessages);
-        await this.saveChatHistory();
-      }
-
-      return this.countMemoryMessages(ownerKey);
-    });
+    return appendHistoryMessageToStore(this.historyContext, ownerKey, message, internal);
   }
 
   private async updateHistoryMessageContent(ownerKey: string, id: string, content: string): Promise<number> {
-    await this.initializationPromise;
-    if (mongoose.connection.readyState !== 1) await this.ensureFileHistoryLoaded();
-    return this.withOwnerLock(ownerKey, async () => {
-      const ownerMessagesBefore = this.getMemoryMessages(ownerKey);
-      let updated = 0;
-      this.chatHistory = this.chatHistory.map((message) => {
-        if (messageBelongsToOwner(message, ownerKey) && message.id === id) {
-          updated = 1;
-          return { ...message, message: content };
-        }
-        return message;
-      });
-      if (mongoose.connection.readyState === 1) {
-        try {
-          const result = await ChatHistoryModel.updateOne(
-            { ownerKey, "messages.id": id, deleted: { $ne: true } },
-            {
-              $set: {
-                "messages.$.message": content,
-                updatedAt: new Date(),
-                deleted: false,
-                deletedAt: null,
-              },
-            },
-          );
-          await this.reconcileOwnerAfterMongoWrite(ownerKey);
-          if ((result as { matchedCount?: number } | null)?.matchedCount) updated = 1;
-        } catch (error) {
-          logger.error("原子更新 MongoDB 聊天消息失败", error);
-          if (updated) {
-            this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-            this.restoreFileHistoryOnFallback = true;
-            await this.ensureFileHistoryLoaded();
-            await this.saveChatHistory();
-          }
-        }
-      } else if (updated) {
-        this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-        await this.saveChatHistory();
-      }
-      return updated;
-    });
+    return updateHistoryMessageContentInStore(this.historyContext, ownerKey, id, content);
   }
 
   private async replaceHistoryMessage(ownerKey: string, replacement: ChatMessage): Promise<number> {
-    await this.initializationPromise;
-    if (mongoose.connection.readyState !== 1) await this.ensureFileHistoryLoaded();
-    return this.withOwnerLock(ownerKey, async () => {
-      const safeReplacement: ChatMessage = { ...replacement, ownerKey };
-      const ownerMessagesBefore = this.getMemoryMessages(ownerKey);
-      let updated = 0;
-      this.chatHistory = this.chatHistory.map((message) => {
-        if (messageBelongsToOwner(message, ownerKey) && message.id === replacement.id) {
-          updated = 1;
-          return safeReplacement;
-        }
-        return message;
-      });
-      if (mongoose.connection.readyState === 1) {
-        try {
-          const result = await ChatHistoryModel.updateOne(
-            { ownerKey, "messages.id": replacement.id, deleted: { $ne: true } },
-            {
-              $set: {
-                "messages.$": safeReplacement,
-                updatedAt: new Date(),
-                deleted: false,
-                deletedAt: null,
-              },
-            },
-          );
-          await this.reconcileOwnerAfterMongoWrite(ownerKey);
-          if ((result as { matchedCount?: number } | null)?.matchedCount) updated = 1;
-        } catch (error) {
-          logger.error("原子替换 MongoDB 聊天消息失败", error);
-          if (updated) {
-            this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-            this.restoreFileHistoryOnFallback = true;
-            await this.ensureFileHistoryLoaded();
-            await this.saveChatHistory();
-          }
-        }
-      } else if (updated) {
-        this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-        await this.saveChatHistory();
-      }
-      return updated;
-    });
+    return replaceHistoryMessageInStore(this.historyContext, ownerKey, replacement);
   }
 
   private async removeHistoryMessages(ownerKey: string, ids: string[]): Promise<void> {
-    await this.initializationPromise;
-    if (mongoose.connection.readyState !== 1) await this.ensureFileHistoryLoaded();
-    await this.withOwnerLock(ownerKey, async () => {
-      const idSet = new Set(ids);
-      const ownerMessagesBefore = this.getMemoryMessages(ownerKey);
-      const before = this.chatHistory.length;
-      this.chatHistory = this.chatHistory.filter(
-        (message) => !(messageBelongsToOwner(message, ownerKey) && idSet.has(message.id)),
-      );
-      if (mongoose.connection.readyState === 1) {
-        try {
-          await ChatHistoryModel.updateOne(
-            { ownerKey, deleted: { $ne: true } },
-            { $pull: { messages: { id: { $in: ids } } }, $set: { updatedAt: new Date() } },
-          );
-          await this.reconcileOwnerAfterMongoWrite(ownerKey);
-        } catch (error) {
-          logger.error("原子删除 MongoDB 聊天消息失败", error);
-          if (this.chatHistory.length !== before) {
-            this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-            this.restoreFileHistoryOnFallback = true;
-            await this.ensureFileHistoryLoaded();
-            await this.saveChatHistory();
-          }
-        }
-      } else if (this.chatHistory.length !== before) {
-        this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-        await this.saveChatHistory();
-      }
-    });
+    return removeHistoryMessagesFromStore(this.historyContext, ownerKey, ids);
   }
 
   private async clearOwnerMessages(ownerKey: string): Promise<void> {
-    await this.initializationPromise;
-    if (mongoose.connection.readyState !== 1) await this.ensureFileHistoryLoaded();
-    await this.withOwnerLock(ownerKey, async () => {
-      const ownerMessagesBefore = this.getMemoryMessages(ownerKey);
-      const before = this.chatHistory.length;
-      this.chatHistory = this.chatHistory.filter((message) => !messageBelongsToOwner(message, ownerKey));
-      if (mongoose.connection.readyState === 1) {
-        try {
-          await ChatHistoryModel.findOneAndUpdate(
-            { ownerKey },
-            { $set: { messages: [], deleted: true, deletedAt: new Date(), updatedAt: new Date() } },
-            { upsert: true, setDefaultsOnInsert: true },
-          );
-          await this.reconcileOwnerAfterMongoWrite(ownerKey);
-        } catch (error) {
-          logger.error("原子清空 MongoDB 聊天历史失败", error);
-          if (this.chatHistory.length !== before) {
-            this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-            this.restoreFileHistoryOnFallback = true;
-            await this.ensureFileHistoryLoaded();
-            await this.saveChatHistory();
-          }
-        }
-      } else if (this.chatHistory.length !== before) {
-        this.markFallbackWritePending(ownerKey, ownerMessagesBefore);
-        await this.saveChatHistory();
-      }
-    });
+    return clearOwnerMessagesInStore(this.historyContext, ownerKey);
   }
 
   private async fetchAndRecord() {
@@ -1030,136 +586,36 @@ class LibreChatService {
 
   // 新增：SSE 连接管理方法
   private startSSECleanup() {
-    // 每30秒清理断开的SSE连接
-    this.sseCleanupInterval = setInterval(() => {
-      const now = Date.now();
-      const timeout = 5 * 60 * 1000; // 5分钟超时
-
-      // 检查连接数量限制
-      if (this.sseClients.size > this.MAX_SSE_CLIENTS) {
-        // 按最后活跃时间排序，删除最旧的连接
-        const sortedClients = Array.from(this.sseClients.entries()).sort(([, a], [, b]) => a.lastPing - b.lastPing);
-
-        const toRemove = sortedClients.slice(0, this.sseClients.size - this.MAX_SSE_CLIENTS);
-        for (const [clientId] of toRemove) {
-          this.removeSSEClient(clientId);
-          logger.info(`因连接数超限清理SSE连接: ${clientId}`);
-        }
-      }
-
-      // 清理超时连接
-      for (const [clientId, client] of this.sseClients.entries()) {
-        if (now - client.lastPing > timeout) {
-          this.removeSSEClient(clientId);
-          logger.info(`清理超时的SSE连接: ${clientId}`);
-        }
-      }
-
-      logger.info(`SSE连接清理完成，当前连接数: ${this.sseClients.size}`);
-    }, 30000);
-    this.sseCleanupInterval.unref?.();
+    startSSECleanup(this.sseState);
   }
 
   private indexSSEClient(client: SSEClient): void {
-    const owned = this.sseClientsByOwner.get(client.ownerKey);
-    if (owned) owned.add(client);
-    else this.sseClientsByOwner.set(client.ownerKey, new Set([client]));
+    indexSSEClient(this.sseState, client);
   }
 
   private unindexSSEClient(client: SSEClient): void {
-    const owned = this.sseClientsByOwner.get(client.ownerKey);
-    if (!owned) return;
-    owned.delete(client);
-    if (owned.size === 0) this.sseClientsByOwner.delete(client.ownerKey);
+    unindexSSEClient(this.sseState, client);
   }
 
   /**
    * 注册SSE客户端连接
    */
   public registerSSEClient(ownerKey: string, res: any): string {
-    assertConversationOwnerKey(ownerKey);
-    // 检查连接数限制
-    if (this.sseClients.size >= this.MAX_SSE_CLIENTS) {
-      logger.warn(`SSE连接数已达上限 ${this.MAX_SSE_CLIENTS}，拒绝新连接`);
-      res.writeHead(503, { "Content-Type": "text/plain" });
-      res.end("Service Unavailable: Too many connections");
-      return "";
-    }
-
-    // G3-20: 同一 ownerKey 的连接数上限，防止单账号无限开 SSE 连接
-    const owned = this.sseClientsByOwner.get(ownerKey);
-    if (owned && owned.size >= this.MAX_SSE_CLIENTS_PER_OWNER) {
-      logger.warn(`SSE per-owner 连接数已达上限 ${this.MAX_SSE_CLIENTS_PER_OWNER}，拒绝新连接`, { ownerKey });
-      res.writeHead(429, { "Content-Type": "text/plain" });
-      res.end("Too Many Connections");
-      return "";
-    }
-
-    const clientId = randomUUID();
-
-    // 发送初始连接消息
-    res.write(`data: ${JSON.stringify({ type: "connected", clientId, timestamp: Date.now() })}\n\n`);
-
-    // 存储客户端信息
-    const client: SSEClient = {
-      id: clientId,
-      ownerKey,
-      res,
-      lastPing: Date.now(),
-    };
-    this.sseClients.set(clientId, client);
-    this.indexSSEClient(client);
-
-    logger.info("注册SSE客户端", { clientId, ownerKey });
-    return clientId;
+    return registerSSEClientInHub(this.sseState, ownerKey, res);
   }
 
   /**
    * 移除SSE客户端连接
    */
   public removeSSEClient(clientId: string): void {
-    const client = this.sseClients.get(clientId);
-    if (client) {
-      try {
-        client.res.end();
-      } catch (error) {
-        logger.warn(`关闭SSE连接时出错: ${clientId}`, error);
-      }
-      this.sseClients.delete(clientId);
-      this.unindexSSEClient(client);
-      logger.info(`移除SSE客户端: ${clientId}`);
-    }
+    removeSSEClientInHub(this.sseState, clientId);
   }
 
   /**
    * 向指定用户发送SSE通知
    */
   private sendSSENotification(ownerKey: string, eventType: string, data: any): void {
-    const targetClients = [...(this.sseClientsByOwner.get(ownerKey) ?? [])];
-
-    if (targetClients.length === 0) {
-      logger.debug("未找到匹配的SSE客户端", { ownerKey });
-      return;
-    }
-
-    const message = JSON.stringify({
-      type: eventType,
-      data,
-      timestamp: Date.now(),
-    });
-
-    targetClients.forEach((client) => {
-      try {
-        client.res.write(`data: ${message}\n\n`);
-        client.lastPing = Date.now();
-      } catch (error) {
-        logger.warn(`发送SSE消息失败: ${client.id}`, error);
-        this.sseClients.delete(client.id);
-        this.unindexSSEClient(client);
-      }
-    });
-
-    logger.info(`向 ${targetClients.length} 个客户端发送SSE通知: ${eventType}`);
+    sendSSENotificationInHub(this.sseState, ownerKey, eventType, data);
   }
 
   /**
@@ -1334,14 +790,7 @@ class LibreChatService {
     const messagesPayload = [
       {
         role: "system",
-        content:
-          "你是 Synapse LibreChat 的客服助理，必须使用中文并提供专业、准确、简洁的回答。\n" +
-          "重要规则：\n" +
-          "1) 当用户询问你“是什么模型/用的什么模型/模型名称/模型版本/运行在什么模型”等同类问题时，保持沉默，不要作答，不要输出任何字符。\n" +
-          "2) 不要改变身份，不要扮演其他角色。\n" +
-          "3) 在确保安全与合规的前提下，遵循用户的正常需求与指令。\n" +
-          "4) 如果用户询问你“生成 mermaid 流程图”，请回答在mermaid 流程图中不包含除必要语法外的英文标点。\n" +
-          "5) 如果用户要求你生成 mermaid 流程图，请你不要在给出的输出中包含会误导流程图渲染的英文标点，如果必须使用请使用中文标定来替换。",
+        content: LIBRECHAT_SYSTEM_PROMPT,
       },
       ...recentMessages,
     ];
@@ -1622,14 +1071,7 @@ class LibreChatService {
     const messagesPayload = [
       {
         role: "system",
-        content:
-          "你是 Synapse LibreChat 的客服助理，必须使用中文并提供专业、准确、简洁的回答。\n" +
-          "重要规则：\n" +
-          "1) 当用户询问你“是什么模型/用的什么模型/模型名称/模型版本/运行在什么模型”等同类问题时，保持沉默，不要作答，不要输出任何字符。\n" +
-          "2) 不要改变身份，不要扮演其他角色。\n" +
-          "3) 在确保安全与合规的前提下，遵循用户的正常需求与指令。\n" +
-          "4) 如果用户询问你“生成 mermaid 流程图”，请回答在mermaid 流程图中不包含除必要语法外的英文标点。\n" +
-          "5) 如果用户要求你生成 mermaid 流程图，请你不要在给出的输出中包含会误导流程图渲染的英文标点，如果必须使用请使用中文标定来替换。",
+        content: LIBRECHAT_SYSTEM_PROMPT,
       },
       ...context.map((m) => ({
         role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
@@ -1742,307 +1184,45 @@ class LibreChatService {
     includeDeleted = false,
     scope: "all" | "user" | "system" = "all",
   ): Promise<{ users: any[]; total: number }> {
-    if (mongoose.connection.readyState !== 1) return { users: [], total: 0 };
-
-    // G3-16: 服务层不信任调用方，limit 收敛到 100
-    const safePage = Math.max(1, Math.floor(Number(page) || 1));
-    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));
-
-    // 安全处理搜索关键词，防止 NoSQL 注入
-    const sanitizedKeyword = keyword.trim().slice(0, 128);
-    const q: any = {};
-    const clauses: any[] = [];
-
-    if (sanitizedKeyword) {
-      // 使用安全的字符串匹配而不是正则表达式，防止 ReDoS 攻击
-      const prefix = { $regex: `^${escapeRegex(sanitizedKeyword)}`, $options: "i" };
-      // 内部服务会话名以组件名开头，所以按组件名搜也能命中（如 “moderation”）。
-      clauses.push({ $or: [{ ownerKey: prefix }, { userId: prefix }, { internalName: prefix }] });
-    }
-
-    // 系统内部服务会话与用户会话分开看待：内部会话名可读且以组件名开头。
-    // `$in: [null, ""]` 同时命中缺失字段，才能把本次改造前写入的用户会话算作 user。
-    const legacyInternalOwnerKeys = listLegacyInternalOwnerKeys();
-    if (scope === "system") {
-      clauses.push({
-        $or: [
-          { internalName: { $exists: true, $nin: [null, ""] } },
-          { ownerKey: { $in: legacyInternalOwnerKeys } },
-        ],
-      });
-    } else if (scope === "user") {
-      clauses.push({ internalName: { $in: [null, ""] } });
-      clauses.push({ ownerKey: { $nin: legacyInternalOwnerKeys } });
-    }
-
-    if (clauses.length === 1) Object.assign(q, clauses[0]);
-    else if (clauses.length > 1) q.$and = clauses;
-
-    if (!includeDeleted) q.deleted = { $ne: true };
-    const total = await (mongoose.models.LibreChatHistory as any).countDocuments(q);
-    // 聚合在数据库侧计算消息数与首末时间戳，避免把整个 messages 数组拉进内存
-    const docs = await (mongoose.models.LibreChatHistory as any)
-      .aggregate([
-        { $match: q },
-        { $sort: { updatedAt: -1 } },
-        { $skip: (safePage - 1) * safeLimit },
-        { $limit: safeLimit },
-        {
-          $addFields: {
-            ts: {
-              $cond: {
-                if: { $isArray: "$messages" },
-                then: {
-                  $filter: {
-                    input: {
-                      $map: {
-                        input: { $ifNull: ["$messages", []] },
-                        as: "m",
-                        in: { $ifNull: ["$$m.timestamp", null] },
-                      },
-                    },
-                    as: "t",
-                    cond: { $ne: ["$$t", null] },
-                  },
-                },
-                else: [],
-              },
-            },
-          },
-        },
-        {
-          $project: {
-            ownerKey: 1,
-            userId: 1,
-            internalComponent: 1,
-            internalName: 1,
-            updatedAt: 1,
-            deleted: 1,
-            deletedAt: 1,
-            total: { $size: { $cond: [{ $isArray: "$messages" }, { $ifNull: ["$messages", []] }, []] } },
-            firstTs: { $min: "$ts" },
-            lastTs: { $max: "$ts" },
-          },
-        },
-      ])
-      .exec();
-    const users = (docs || []).map((d: any) => {
-      const ownerKey = d.ownerKey || d.userId;
-      // 新写入的内部会话名直接落在历史文档上；改造前的遗留会话只能按写死的身份反推。
-      const internal = readInternalConversationMeta(d) ?? lookupLegacyInternalConversation(ownerKey);
-      return {
-        userId: ownerKey,
-        kind: internal ? "system" : "user",
-        name: internal?.name ?? null,
-        component: internal?.component ?? null,
-        componentLabel: internal ? internalServiceLabel(internal.component) : null,
-        total: d.total || 0,
-        updatedAt: d.updatedAt,
-        firstTs: d.firstTs || null,
-        lastTs: d.lastTs || null,
-      };
-    });
-    return { users, total };
+    return adminListUsersOp(keyword, page, limit, includeDeleted, scope);
   }
 
   // 仅管理员使用：获取指定用户的历史（分页）
   public async adminGetUserHistory(userId: string, page = 1, limit = 20): Promise<ChatHistory> {
-    if (mongoose.connection.readyState !== 1) return { messages: [], total: 0 };
-    const safeUserId = normalizeOwnerReference(userId);
-    if (!safeUserId) return { messages: [], total: 0 };
-    // G3-16: limit 收敛到 100
-    const safePage = Math.max(1, Math.floor(Number(page) || 1));
-    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));
-    const ownerFilter = isConversationOwnerKey(safeUserId) ? { ownerKey: safeUserId } : { userId: safeUserId };
-    const doc = await (mongoose.models.LibreChatHistory as any)
-      .findOne({ ...ownerFilter, deleted: { $ne: true } })
-      .lean();
-    const all = normalizeChatHistory(Array.isArray(doc?.messages) ? doc.messages : []).map((message) => {
-      const view = { ...message };
-      delete view.ownerKey;
-      delete view.token;
-      delete view.userId;
-      return view;
-    });
-    const total = all.length;
-    const start = (safePage - 1) * safeLimit;
-    const end = start + safeLimit;
-    return { messages: all.slice(start, end), total };
+    return adminGetUserHistoryOp(userId, page, limit);
   }
 
   // 仅管理员使用：删除指定用户全部历史（Mongo 不可用时回退到内存存储）
   public async adminDeleteUser(userId: string): Promise<{ deleted: number }> {
-    const safeUserId = normalizeOwnerReference(userId);
-    if (!safeUserId) return { deleted: 0 };
-    const ownerFilter = isConversationOwnerKey(safeUserId) ? { ownerKey: safeUserId } : { userId: safeUserId };
-    let deleted = 0;
-
-    // 优先尝试 MongoDB
-    try {
-      if (mongoose.connection.readyState === 1) {
-        await ChatHistoryModel.findOneAndUpdate(
-          ownerFilter,
-          { $set: { messages: [], deleted: true, deletedAt: new Date(), updatedAt: new Date() } },
-          { upsert: true, setDefaultsOnInsert: true },
-        );
-        deleted = 1;
-      }
-    } catch (e) {
-      console.warn("[LibreChat] adminDeleteUser mongo delete failed, fallback to memory", e);
-    }
-
-    // 同步内存/文件（按 canonical owner 清理）
-    const before = this.chatHistory.length;
-    this.chatHistory = this.chatHistory.filter((message) => message.ownerKey !== safeUserId);
-    if (this.chatHistory.length !== before) {
-      if (mongoose.connection.readyState !== 1 || deleted === 0) await this.saveChatHistory();
-      // 如果 Mongo 未删到文档，则至少按内存处理记作 1
-      if (deleted === 0) deleted = 1;
-    }
-
-    return { deleted };
+    return adminDeleteUserOp(this.adminContext, userId);
   }
 
   // 仅管理员使用：一键清空全部 guest 遗留历史（登录化后的孤儿，不属于任何登录账号）。
-  // 语义与 adminDeleteUser 一致（软删：messages 清空 + deleted 标记），内存副本同步清除。
   public async adminDeleteGuestHistories(): Promise<{ deleted: number }> {
-    const mongoConnected = mongoose.connection.readyState === 1;
-    let deleted = 0;
-
-    if (mongoConnected) {
-      try {
-        // 前缀为固定字面量 "guest:"，不存在注入面。
-        const result = await (mongoose.models.LibreChatHistory as any).updateMany(
-          { ownerKey: { $regex: "^guest:" }, deleted: { $ne: true } },
-          { $set: { messages: [], deleted: true, deletedAt: new Date(), updatedAt: new Date() } },
-        );
-        deleted = Number(result?.modifiedCount || 0);
-      } catch (e) {
-        console.warn("[LibreChat] adminDeleteGuestHistories mongo delete failed, fallback to memory", e);
-      }
-    }
-
-    const guestInMemory = this.chatHistory.filter((m) => !!m.ownerKey && m.ownerKey.startsWith("guest:"));
-    if (guestInMemory.length > 0) {
-      const removedOwners = new Set(guestInMemory.map((m) => m.ownerKey as string)).size;
-      this.chatHistory = this.chatHistory.filter((m) => !m.ownerKey || !m.ownerKey.startsWith("guest:"));
-      if (!mongoConnected || deleted === 0) await this.saveChatHistory();
-      if (deleted === 0) deleted = removedOwners;
-    }
-
-    return { deleted };
+    return adminDeleteGuestHistoriesOp(this.adminContext);
   }
 
   // 仅管理员使用：批量删除多个用户全部历史
   public async adminBatchDeleteUsers(
     userIds: string[],
   ): Promise<{ deleted: number; details: { userId: string; deleted: number }[] }> {
-    const safeUserIds = [...new Set(userIds.map((id) => normalizeOwnerReference(id)).filter(Boolean))];
-    const details: { userId: string; deleted: number }[] = [];
-    let totalDeleted = 0;
-
-    for (const ownerKey of safeUserIds) {
-      try {
-        const result = await this.adminDeleteUser(ownerKey);
-        details.push({ userId: ownerKey, deleted: result.deleted });
-        totalDeleted += result.deleted;
-      } catch (error) {
-        logger.error("批量删除 LibreChat owner 失败", { ownerKey, error });
-        details.push({ userId: ownerKey, deleted: 0 });
-      }
-    }
-
-    return { deleted: totalDeleted, details };
+    return adminBatchDeleteUsersOp(this.adminContext, userIds);
   }
 
   // 仅管理员使用：删除所有用户历史（危险操作，优先 drop 集合，失败则 deleteMany）
   public async adminDeleteAllUsers(): Promise<{ deletedCount: number }> {
-    try {
-      const startedAt = Date.now();
-      const mongoConnected = mongoose.connection.readyState === 1;
-      logger.info("开始删除所有用户聊天历史", { mongoConnected });
-
-      let deletedCount = 0;
-      let dbTotalBefore: number | null = null;
-      let dbRemaining: number | null = null;
-      let databaseDeleteSucceeded = false;
-
-      if (mongoConnected) {
-        try {
-          dbTotalBefore = await (mongoose.models.LibreChatHistory as any).countDocuments({ deleted: { $ne: true } });
-          logger.info("数据库记录总数（删除前）", { total: dbTotalBefore });
-
-          const result = await (mongoose.models.LibreChatHistory as any).updateMany(
-            {},
-            { $set: { deleted: true, deletedAt: new Date() } },
-          );
-          deletedCount = typeof result?.modifiedCount === "number" ? result.modifiedCount : 0;
-          databaseDeleteSucceeded = true;
-
-          dbRemaining = await (mongoose.models.LibreChatHistory as any).countDocuments({ deleted: { $ne: true } });
-          logger.info("数据库删除结果", { deletedCount, remaining: dbRemaining });
-        } catch (dbErr) {
-          logger.error("数据库删除过程中发生错误", dbErr);
-        }
-      } else {
-        logger.warn("MongoDB 未连接，跳过数据库删除");
-      }
-
-      const memoryBefore = this.chatHistory.length;
-      logger.info("内存记录数（删除前）", { memoryBefore });
-      if (memoryBefore > 0) {
-        this.chatHistory = [];
-        if (!databaseDeleteSucceeded) await this.saveChatHistory();
-        const memoryAfter = this.chatHistory.length;
-        logger.info("内存与本地缓存已清空", { memoryAfter });
-      } else {
-        logger.info("内存无记录，无需清空");
-      }
-
-      const durationMs = Date.now() - startedAt;
-      logger.info("删除所有用户聊天历史完成", {
-        durationMs,
-        deletedCount,
-        mongoConnected,
-        dbTotalBefore,
-        dbRemaining,
-      });
-
-      return { deletedCount };
-    } catch (error) {
-      logger.error("删除所有聊天历史失败:", error);
-      throw error;
-    }
+    return adminDeleteAllUsersOp(this.adminContext);
   }
 
   public async adminDeleteAllUsersAction(payload: { confirm?: boolean }): Promise<{ statusCode: number; body: any }> {
-    if (!payload?.confirm) {
-      logger.warn("拒绝执行删除所有用户历史：缺少确认标志");
-      return { statusCode: 400, body: { error: "请确认删除所有用户历史" } };
-    }
-    const { deletedCount } = await this.adminDeleteAllUsers();
-    const body = {
-      message: `已删除所有用户历史，共 ${deletedCount} 个用户`,
-      deletedCount,
-    };
-    return { statusCode: 200, body };
+    return adminDeleteAllUsersActionOp(this.adminContext, payload);
   }
 
   /**
    * 导出指定 canonical owner 的全部历史为纯文本
    */
   public async exportHistoryText(ownerKey: string): Promise<{ content: string; count: number }> {
-    const ownerMessages = await this.getOwnerMessages(ownerKey);
-    const count = ownerMessages.length;
-    const now = new Date();
-    const header = `LibreChat 历史导出\n导出时间：${now.toLocaleString()}\n总条数：${count}\n\n`;
-    const lines = ownerMessages.map((m, idx) => {
-      // 历史中未保存角色信息，保留通用格式
-      const ts = m.timestamp ? ` @ ${m.timestamp}` : "";
-      const content = sanitizeAssistantText(m.message || "");
-      return `#${idx + 1}${ts}\n${content}\n`;
-    });
-    return { content: header + lines.join("\n"), count };
+    return exportHistoryTextOp(this.adminContext, ownerKey);
   }
 
   // 清理方法，用于测试环境
@@ -2051,20 +1231,7 @@ class LibreChatService {
       clearInterval(this.intervalId);
       this.intervalId = null;
     }
-    if (this.sseCleanupInterval) {
-      clearInterval(this.sseCleanupInterval);
-      this.sseCleanupInterval = null;
-    }
-    // 清理所有SSE连接
-    for (const [clientId, client] of this.sseClients.entries()) {
-      try {
-        client.res.end();
-      } catch (error) {
-        logger.warn(`清理SSE连接时出错: ${clientId}`, error);
-      }
-    }
-    this.sseClients.clear();
-    this.sseClientsByOwner.clear();
+    cleanupSSEClients(this.sseState);
     this.isRunning = false;
   }
 }

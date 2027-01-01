@@ -6,9 +6,14 @@ import {
   getMissingConfigurationIssues,
   type MissingConfigurationIssue,
 } from "./configurationNoticeIssues";
+import {
+  registerConfigurationNoticeDeliveryHandlers,
+  type PendingConfigurationNotice,
+} from "./configurationNoticeTypes";
 import { wsService } from "./wsService";
 
 export { getMissingConfigurationIssues, type MissingConfigurationIssue } from "./configurationNoticeIssues";
+export type { ConfigurationNoticeDeliveryHandlers, PendingConfigurationNotice } from "./configurationNoticeTypes";
 
 const NOTICE_STATE_KEY = "frontend-visit-missing-configuration";
 const NOTICE_TITLE = "服务配置待完善";
@@ -149,14 +154,7 @@ export async function notifyAdminsForFrontendVisit(): Promise<{
   }
 }
 
-export async function claimPendingConfigurationNoticeForAdminConnection(): Promise<{
-  title: string;
-  message: string;
-  issueIds: string[];
-  issues: MissingConfigurationIssue[];
-  fingerprint: string;
-  deliveryClaimId: string;
-} | null> {
+export async function claimPendingConfigurationNoticeForAdminConnection(): Promise<PendingConfigurationNotice | null> {
   const issues = await getMissingConfigurationIssues();
   if (issues.length === 0) {
     await resolveNoticeState();
@@ -230,3 +228,9 @@ export async function releaseConfigurationNoticeDeliveryClaim(
     },
   ).exec();
 }
+
+registerConfigurationNoticeDeliveryHandlers({
+  claim: claimPendingConfigurationNoticeForAdminConnection,
+  complete: completeConfigurationNoticeDelivery,
+  release: releaseConfigurationNoticeDeliveryClaim,
+});

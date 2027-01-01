@@ -8,7 +8,7 @@ import {
   getAllMods,
   updateMod as updateModStorage,
 } from "../services/modlistStorage";
-import { mongoose } from "../services/mongoService";
+import { ModlistSettingModel } from "../models/modlistSettingModel";
 import { getTokenFromRequest } from "../utils/authCookie";
 import logger from "../utils/logger";
 
@@ -22,17 +22,6 @@ function sendModlistError(res: Response, error: unknown, fallback: string) {
   }
   return res.status(500).json({ error: fallback });
 }
-
-// 使用 MongoDB 存储和读取修改码（MODIFY_CODE），不再读取环境变量
-const ModlistSettingSchema = new mongoose.Schema(
-  {
-    key: { type: String, default: "MODIFY_CODE" },
-    code: { type: String, required: true },
-    updatedAt: { type: Date, default: Date.now },
-  },
-  { collection: "modlist_settings" },
-);
-const ModlistSettingModel = mongoose.models.ModlistSetting || mongoose.model("ModlistSetting", ModlistSettingSchema);
 
 async function getModifyCodeFromDb(): Promise<string | null> {
   try {

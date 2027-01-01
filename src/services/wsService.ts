@@ -10,11 +10,7 @@ import { resolveWebSocketIdentity, type WebSocketIdentity } from "./wsAuthentica
 import { createSharedRateLimitStore } from "./sharedRateLimitStore";
 import { getUpgradePathname, rejectUpgrade } from "./wsUpgradeUtils";
 import { closeProbeWs, handleProbeUpgrade, IP_PROBE_WS_PATH, initProbeWs } from "./ipProbeWebSocket";
-import {
-  claimPendingConfigurationNoticeForAdminConnection,
-  completeConfigurationNoticeDelivery,
-  releaseConfigurationNoticeDeliveryClaim,
-} from "./configurationNoticeService";
+import { getConfigurationNoticeDeliveryHandlers } from "./configurationNoticeTypes";
 import logger from "../utils/logger";
 import { resolveUpgradeClientIp } from "../utils/trustProxy";
 
@@ -308,13 +304,18 @@ class WsService {
 
   private async sendPendingConfigurationNotice(ws: WebSocket): Promise<void> {
     try {
-      const pendingNotice = await claimPendingConfigurationNoticeForAdminConnection();
+      const noticeHandlers = getConfigurationNoticeDeliveryHandlers();
+      if (!noticeHandlers) {
+        return;
+      }
+
+      const pendingNotice = await noticeHandlers.claim();
       if (!pendingNotice) {
         return;
       }
 
       if (!this.clients.get(ws)?.isAdmin) {
-        await releaseConfigurationNoticeDeliveryClaim(
+        await noticeHandlers.release(
           pendingNotice.fingerprint,
           pendingNotice.deliveryClaimId,
         );
@@ -337,12 +338,12 @@ class WsService {
       });
 
       if (sent) {
-        await completeConfigurationNoticeDelivery(
+        await noticeHandlers.complete(
           pendingNotice.fingerprint,
           pendingNotice.deliveryClaimId,
         );
       } else {
-        await releaseConfigurationNoticeDeliveryClaim(
+        await noticeHandlers.release(
           pendingNotice.fingerprint,
           pendingNotice.deliveryClaimId,
         );

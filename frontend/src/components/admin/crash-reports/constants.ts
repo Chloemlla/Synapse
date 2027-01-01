@@ -15,7 +15,7 @@ export const SOURCE_TABS: ReadonlyArray<{ key: SourceFilter; label: string }> = 
 ];
 
 export const RISK_CONFIG: Record<string, { label: string; dotClass: string; badgeClass: string }> = {
-  high: { label: '高危', dotClass: 'bg-red-500', badgeClass: 'bg-red-50 text-red-700 border-red-200' },
+  high: { label: '高危', dotClass: 'bg-rose-500', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
   medium: { label: '中危', dotClass: 'bg-amber-500', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
   low: { label: '低危', dotClass: 'bg-emerald-500', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
 };

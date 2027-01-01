@@ -253,9 +253,9 @@ const TelemetryRow: React.FC<{
       {open ? (
         <div className="mt-2 space-y-2 border-t border-slate-100 pt-2">
           {item.stack ? (
-            <pre className="max-h-64 overflow-auto rounded-xl bg-slate-50 p-2 text-[11px] leading-5 text-slate-700">{item.stack}</pre>
+            <pre className="max-h-64 overflow-auto rounded-2xl bg-slate-50 p-2 text-[11px] leading-5 text-slate-700">{item.stack}</pre>
           ) : null}
-          <pre className="max-h-64 overflow-auto rounded-xl bg-slate-50 p-2 text-[11px] leading-5 text-slate-700">{contextText}</pre>
+          <pre className="max-h-64 overflow-auto rounded-2xl bg-slate-50 p-2 text-[11px] leading-5 text-slate-700">{contextText}</pre>
           {item.userAgent ? <p className="break-all text-[11px] text-slate-500">UA：{item.userAgent}</p> : null}
           {item.ip || item.deviceId ? (
             <p className="break-all text-[11px] text-slate-500">
