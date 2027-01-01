@@ -31,7 +31,7 @@ export interface LibreChatHistorySectionProps {
   historyView: 'rendered' | 'source';
   setHistoryView: (view: 'rendered' | 'source') => void;
   loadingHistory: boolean;
-  historyError: string;
+  historyError: string | null;
   streaming: boolean;
   streamContent: string;
   selectedIds: string[];

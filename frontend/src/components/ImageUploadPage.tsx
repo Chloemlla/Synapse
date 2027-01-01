@@ -19,6 +19,7 @@ import {
   sanitizeImageUrl,
   saveImageToStorage,
   setReportStorageError,
+  storageFailed,
   toUploadErrorMessage,
 } from './image-upload/imageUploadStorage';
 import {

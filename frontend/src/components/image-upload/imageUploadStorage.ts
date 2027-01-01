@@ -73,7 +73,7 @@ export const IMAGE_STORE = 'images';
  */
 let reportStorageError: ((message: string) => void) | null = null;
 const STORAGE_ERROR_MESSAGE = '本地图片记录读写失败，列表可能不是最新的；可重试或刷新页面。';
-const storageFailed = (message: string = STORAGE_ERROR_MESSAGE) => reportStorageError?.(message);
+export const storageFailed = (message: string = STORAGE_ERROR_MESSAGE) => reportStorageError?.(message);
 
 export function setReportStorageError(handler: ((message: string) => void) | null): void {
   reportStorageError = handler;

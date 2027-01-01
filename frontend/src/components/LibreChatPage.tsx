@@ -7,6 +7,7 @@ import {
   FaRedo,
   FaInfoCircle,
   FaEnvelope,
+  FaUser,
 } from 'react-icons/fa';
 import MarkdownRenderer from './MarkdownRenderer';
 import getApiBaseUrl from '../api';
@@ -38,6 +39,7 @@ import {
 import {
   downloadTextFile,
   getErrorMessage,
+  isRecord,
   parseHistoryResponse,
   readLibreChatError,
   readLibreChatFailure,
