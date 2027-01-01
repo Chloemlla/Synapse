@@ -1,5 +1,13 @@
 import { readCaptchaChallenge } from "../../services/turnstile/challenge";
 import { TurnstileService } from "../../services/turnstile/turnstileService";
+import {
+  resolveCapAccountRuntimeConfig,
+  verifyCapTokenWithAccount,
+} from "../../services/capAccountProtection/capAccountClient";
+import type {
+  CapAccountPayload,
+  CapAccountVerdictResult,
+} from "../../services/capAccountProtection/types";
 import logger from "../../utils/logger";
 
 // 登录失败尝试次数限制
@@ -115,24 +123,59 @@ export async function verifyRequiredCaptcha(
   logTag: string,
   subject?: string,
 ): Promise<string | null> {
+  const result = await verifyRequiredCaptchaWithAccount(challenge, ip, logTag, { subject });
+  return result.error;
+}
+
+export interface CaptchaAccountVerificationResult {
+  error: string | null;
+  capToken?: string;
+  capAccount?: CapAccountVerdictResult;
+}
+
+/**
+ * 扩展的人机验证闸门：当客户端选择 trycap 且启用了 Cap 账号保护时，
+ * 调用带 `account` + `remoteip` 的 siteverify，返回 token 与 account 判定供后续 report/stepup/trust 使用。
+ */
+export async function verifyRequiredCaptchaWithAccount(
+  challenge: unknown,
+  ip: string,
+  logTag: string,
+  options: { subject?: string; account?: CapAccountPayload } = {},
+): Promise<CaptchaAccountVerificationResult> {
   const { token, provider } = readCaptchaChallenge(challenge);
   const policy = await TurnstileService.getCaptchaRequestPolicy();
   if (!policy.required) {
-    return null;
+    return { error: null };
   }
 
   if (typeof token !== "string" || token.length === 0) {
-    logger.warn(`[${logTag}] 缺少人机验证令牌`, { subject, ip, provider });
-    return "请先完成人机验证";
+    logger.warn(`[${logTag}] 缺少人机验证令牌`, { subject: options.subject, ip, provider });
+    return { error: "请先完成人机验证" };
+  }
+
+  if (provider === "trycap" && options.account) {
+    const capCfg = await resolveCapAccountRuntimeConfig();
+    if (capCfg.enabled) {
+      const capRes = await verifyCapTokenWithAccount(token, {
+        remoteIp: ip,
+        account: options.account,
+      });
+      if (!capRes.success) {
+        logger.warn(`[${logTag}] Cap 账号保护人机验证失败`, { subject: options.subject, ip, provider });
+        return { error: "人机验证失败，请重试" };
+      }
+      return { error: null, capToken: token, capAccount: capRes.account };
+    }
   }
 
   const isValid = await TurnstileService.verifyCaptchaChallenge({ token, provider, remoteIp: ip });
   if (isValid) {
-    return null;
+    return { error: null };
   }
 
-  logger.warn(`[${logTag}] 人机验证失败`, { subject, ip, provider });
-  return "人机验证失败，请重试";
+  logger.warn(`[${logTag}] 人机验证失败`, { subject: options.subject, ip, provider });
+  return { error: "人机验证失败，请重试" };
 }
 
 /**

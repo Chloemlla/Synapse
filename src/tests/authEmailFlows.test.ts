@@ -44,12 +44,18 @@ jest.mock("../utils/ipUtils", () => ({ getClientIP: jest.fn(() => "192.0.2.1") }
 jest.mock("../utils/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
 jest.mock("../controllers/auth/_state", () => ({
   MAX_CODE_ATTEMPTS: 5, emailCodeMap: new Map(), resetPasswordCodeMap: new Map(),
-  emailPattern: /^[\w.-]+@gmail\.com$/, getFrontendBaseUrl: () => "https://app.example.com", verifyRequiredCaptcha: jest.fn(),
+  emailPattern: /^[\w.-]+@gmail\.com$/, getFrontendBaseUrl: () => "https://app.example.com",
+  verifyRequiredCaptcha: jest.fn(),
+  verifyRequiredCaptchaWithAccount: jest.fn(),
+}));
+jest.mock("../services/capAccountProtection/capAccountClient", () => ({
+  buildUserCapAccountPayload: jest.fn((_user, params) => ({ event: params.event, identifier: params.identifier, method: params.method })),
+  reportCapAccountAttempt: jest.fn(async () => null),
 }));
 
 import { register, sendVerifyEmail } from "../controllers/auth/registrationHandlers";
 import { forgotPassword, resetPassword, validateResetToken } from "../controllers/auth/passwordResetHandlers";
-import { emailCodeMap, resetPasswordCodeMap, verifyRequiredCaptcha } from "../controllers/auth/_state";
+import { emailCodeMap, resetPasswordCodeMap, verifyRequiredCaptcha, verifyRequiredCaptchaWithAccount } from "../controllers/auth/_state";
 import { verificationTokenStorage, VerificationTokenType } from "../models/verificationTokenModel";
 import { reserveAuthEmail, completeAuthEmail, releaseAuthEmail } from "../services/auth/authEmailCooldownService";
 import { sendEmail } from "../services/email/emailSender";
@@ -67,6 +73,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   emailCodeMap.clear(); resetPasswordCodeMap.clear();
   jest.mocked(verifyRequiredCaptcha).mockResolvedValue(null);
+  jest.mocked(verifyRequiredCaptchaWithAccount).mockResolvedValue({ error: null });
   jest.mocked(reserveAuthEmail).mockResolvedValue({ success: true, reservation });
   jest.mocked(completeAuthEmail).mockResolvedValue(undefined);
   jest.mocked(releaseAuthEmail).mockResolvedValue(undefined);

@@ -17,6 +17,14 @@ import {
   checkVerificationAttempts,
   recordVerificationAttempt,
 } from "../../services/auth/verificationAttemptGuard";
+import {
+  reportCapAccountAttempt,
+  trustCapAccountSession,
+} from "../../services/capAccountProtection/capAccountClient";
+import {
+  consumePendingCap2FAToken,
+  peekPendingCap2FAToken,
+} from "../../services/capAccountProtection/capStepupSessionStore";
 import { setAuthSessionCookie } from "../../utils/authCookie";
 import { getClientIP } from "../../utils/ipUtils";
 import logger from "../../utils/logger";
@@ -450,6 +458,10 @@ export class TOTPController {
 
       if (!isValid) {
         if (token || backupCode) {
+          const pendingCapToken = await peekPendingCap2FAToken(userId).catch(() => null);
+          if (pendingCapToken) {
+            void reportCapAccountAttempt({ response: pendingCapToken, status: "failed", reason: "mfa_failed" });
+          }
           const attemptCheck = await TOTPController.checkTOTPAttempts(userId);
           const remainingAttempts = attemptCheck.remainingAttempts - 1;
 
@@ -470,6 +482,13 @@ export class TOTPController {
       }
 
       logger.info("TOTP验证成功:", { userId, username: user.username, usedBackupCode: !!backupCode });
+      const consumedCapToken = await consumePendingCap2FAToken(userId).catch(() => null);
+      if (consumedCapToken) {
+        void trustCapAccountSession({
+          response: consumedCapToken,
+          factor: backupCode ? "recovery_codes" : "totp",
+        });
+      }
 
       await UserStorage.updateUser(user.id, {
         token: undefined,

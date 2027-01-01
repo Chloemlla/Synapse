@@ -3,6 +3,7 @@ import {
   cloneRuntimeConfigDefaults,
   type AccountRiskRuntimeConfig,
   type AdminSecurityRuntimeConfig,
+  type CapAccountProtectionRuntimeConfig,
   type CdictSigningRuntimeConfig,
   type DeepLXRuntimeConfig,
   type EmailRuntimeConfig,
@@ -114,6 +115,12 @@ import {
   setRegistrationInviteSetting,
   setTicketAttachmentSetting,
 } from "./signingConfigs";
+import {
+  deleteCapAccountProtectionSetting,
+  getCapAccountProtectionConfig,
+  getCapAccountProtectionSetting,
+  setCapAccountProtectionSetting,
+} from "./capAccountProtectionConfig";
 import {
   deleteLumenSetting,
   getLumenSetting,
@@ -227,6 +234,9 @@ export class RuntimeConfigService {
     }
     if (!loadedKeys.has("REGION_POLICY")) {
       cache.regionPolicy = cloneRuntimeConfigDefaults(defaults).regionPolicy;
+    }
+    if (!loadedKeys.has("CAP_ACCOUNT_PROTECTION")) {
+      cache.capAccountProtection = cloneRuntimeConfigDefaults(defaults).capAccountProtection;
     }
     if (!loadedKeys.has("LUMEN")) {
       cache.lumen = cloneRuntimeConfigDefaults(defaults).lumen;
@@ -598,6 +608,24 @@ export class RuntimeConfigService {
 
   static deleteAdminSecuritySetting() {
     return deleteAdminSecuritySetting();
+  }
+
+  static getCapAccountProtectionConfig() {
+    return getCapAccountProtectionConfig();
+  }
+
+  static getCapAccountProtectionSetting() {
+    return getCapAccountProtectionSetting();
+  }
+
+  static setCapAccountProtectionSetting(
+    input: Partial<CapAccountProtectionRuntimeConfig> | Record<string, unknown>,
+  ) {
+    return setCapAccountProtectionSetting(input);
+  }
+
+  static deleteCapAccountProtectionSetting() {
+    return deleteCapAccountProtectionSetting();
   }
 
   static getLumenSetting() {

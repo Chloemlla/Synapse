@@ -1,5 +1,6 @@
 import express, { type Request } from "express";
 import { AuthController } from "../controllers/authController";
+import { resendCapStepupCode, verifyCapStepupLogin } from "../controllers/auth/capStepupController";
 import { LinuxDoAuthController } from "../controllers/auth/linuxDoAuthController";
 import { MobileLoginController } from "../controllers/auth/mobileLoginController";
 import { authenticateToken } from "../middleware/authenticateToken";
@@ -304,6 +305,10 @@ router.post("/session", authReadLimiter, authenticateToken, AuthController.estab
 
 // Passkey 二次校验接口
 router.post("/passkey-verify", authVerificationLimiter, AuthController.passkeyVerify);
+
+// Cap 账号保护 step-up 验证与重发接口
+router.post("/cap-stepup/verify", authVerificationLimiter, verifyCapStepupLogin);
+router.post("/cap-stepup/resend", authVerificationLimiter, resendCapStepupCode);
 
 /**
  * @openapi

@@ -27,6 +27,7 @@ export const RUNTIME_CONFIG_KEYS = [
   "REGION_POLICY",
   "TICKET_ATTACHMENTS",
   "BILIBILI_EXTENSION",
+  "CAP_ACCOUNT_PROTECTION",
 ] as const;
 
 export type RuntimeConfigKey = (typeof RUNTIME_CONFIG_KEYS)[number];

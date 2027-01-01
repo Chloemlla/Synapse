@@ -35,8 +35,12 @@ import {
   emailCodeMap,
   emailPattern,
   getFrontendBaseUrl,
-  verifyRequiredCaptcha,
+  verifyRequiredCaptchaWithAccount,
 } from "./_state";
+import {
+  buildUserCapAccountPayload,
+  reportCapAccountAttempt,
+} from "../../services/capAccountProtection/capAccountClient";
 
 export async function register(req: Request, res: Response) {
   let pendingToken: string | undefined;
@@ -71,9 +75,23 @@ export async function register(req: Request, res: Response) {
     // G2-16: 只信任服务端解析的 IP。客户端自报的 clientIP 不参与任何校验。
     const ipAddress = getClientIP(req);
     // 三家供应商共用同一套下发链路：验哪家由请求载荷里的 captchaProvider 决定。
-    const captchaError = await verifyRequiredCaptcha(req.body, ipAddress, "注册", email);
-    if (captchaError) {
-      return res.status(400).json({ error: captchaError });
+    const captchaCheck = await verifyRequiredCaptchaWithAccount(req.body, ipAddress, "注册", {
+      subject: email,
+      account: buildUserCapAccountPayload(null, {
+        event: "signup",
+        identifier: email,
+        method: "password",
+      }),
+    });
+    if (captchaCheck.error) {
+      return res.status(400).json({ error: captchaCheck.error });
+    }
+    if (captchaCheck.capAccount?.verdict === "deny") {
+      if (captchaCheck.capToken) {
+        void reportCapAccountAttempt({ response: captchaCheck.capToken, status: "failed", reason: "other" });
+      }
+      logger.warn("[注册] Cap 账号保护拒绝注册请求", { ip: ipAddress });
+      return res.status(400).json({ error: "注册请求未通过验证，请稍后重试" });
     }
 
     // 仅做诊断日志：前端上报的 clientIP 不参与安全判定
@@ -178,7 +196,13 @@ export async function register(req: Request, res: Response) {
       email,
       fingerprint,
       ipAddress,
-      { username, email, password, invitationCode: inviteValidation.code },
+      {
+        username,
+        email,
+        password,
+        invitationCode: inviteValidation.code,
+        ...(captchaCheck.capToken ? { capToken: captchaCheck.capToken } : {}),
+      },
     );
     pendingToken = verificationToken.token;
 
@@ -351,6 +375,9 @@ export async function verifyEmail(req: Request, res: Response) {
       return res.status(400).json({ error: consumeResult.error || "邀请码无效" });
     }
     emailCodeMap.delete(email);
+    if (typeof regInfo.capToken === "string" && regInfo.capToken) {
+      void reportCapAccountAttempt({ response: regInfo.capToken, status: "succeeded" });
+    }
     // RC-05：注册成功即建初始风险档（新号 → watch），不再拖到下一次登录才评估。
     // 成功台账同时是三维配额的计数来源。
     void recordRegistrationAttempt({

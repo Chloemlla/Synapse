@@ -16,6 +16,7 @@ export const SECURITY_CONFIG_KEYS = new Set<RuntimeConfigKey>([
   "CDICT_SIGNING",
   "QQ_GUARD_SIGNING",
   "ADMIN_SECURITY",
+  "CAP_ACCOUNT_PROTECTION",
 ]);
 
 export const SIGNING_MODES = ["off", "soft", "enforce"] as const;
@@ -62,6 +63,7 @@ export const RUNTIME_CONFIG_KEY_TO_PROP: Partial<Record<RuntimeConfigKey, keyof 
   NEXAI: "nexai",
   TICKET_ATTACHMENTS: "ticketAttachments",
   BILIBILI_EXTENSION: "bilibiliExtension",
+  CAP_ACCOUNT_PROTECTION: "capAccountProtection",
 };
 
 // G5-37: $in 列表与 applyCacheForKey 的 case 保持同一份常量，避免两处漂移。
@@ -91,6 +93,7 @@ export const RUNTIME_CONFIG_KEYS: readonly RuntimeConfigKey[] = [
   "REGION_POLICY",
   "TICKET_ATTACHMENTS",
   "BILIBILI_EXTENSION",
+  "CAP_ACCOUNT_PROTECTION",
 ];
 
 export function asObject(value: unknown): Record<string, unknown> {

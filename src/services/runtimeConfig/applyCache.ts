@@ -31,6 +31,7 @@ import {
   normalizeStoredRegistrationInviteConfig,
   normalizeStoredTicketAttachmentConfig,
 } from "./signingConfigs";
+import { normalizeStoredCapAccountProtectionConfig } from "./capAccountProtectionConfig";
 import { normalizeStoredLumenConfig } from "./lumenConfig";
 import {
   normalizeStoredAdminSecurityConfig,
@@ -110,6 +111,9 @@ export function applyCacheForKey(target: RuntimeConfigDefaults, key: RuntimeConf
       return;
     case "REGION_POLICY":
       target.regionPolicy = normalizeStoredRegionPolicyConfig(value);
+      return;
+    case "CAP_ACCOUNT_PROTECTION":
+      target.capAccountProtection = normalizeStoredCapAccountProtectionConfig(value);
       return;
     case "LUMEN": {
       const config = normalizeStoredLumenConfig(value, target.lumen);

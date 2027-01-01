@@ -453,6 +453,14 @@ export interface RegionPolicyRuntimeConfig {
   failOpen: boolean;
 }
 
+export interface CapAccountProtectionRuntimeConfig {
+  enabled: boolean;
+  siteKey: string;
+  secretKey: string;
+  apiEndpoint: string;
+  panelSecret: string;
+}
+
 export interface RuntimeConfigDefaults {
   ipqs: IpqsRuntimeConfig;
   linuxdo: LinuxDoRuntimeConfig;
@@ -479,6 +487,7 @@ export interface RuntimeConfigDefaults {
   accountRisk: AccountRiskRuntimeConfig;
   securitySession: SecuritySessionRuntimeConfig;
   regionPolicy: RegionPolicyRuntimeConfig;
+  capAccountProtection: CapAccountProtectionRuntimeConfig;
   lumen: LumenRuntimeConfig;
 }
 
@@ -745,6 +754,13 @@ export function buildRuntimeConfigDefaults(options: {
       newDeviceTrustHours: 24,
       carryOverVerificationPending: true,
     },
+    capAccountProtection: {
+      enabled: process.env.CAP_ACCOUNT_PROTECTION_ENABLED !== "false",
+      siteKey: (process.env.CAP_SITE_KEY || "").trim(),
+      secretKey: (process.env.CAP_SECRET_KEY || "").trim(),
+      apiEndpoint: (process.env.CAP_API_ENDPOINT || "https://cap.chloemlla.com").trim(),
+      panelSecret: (process.env.CAP_PANEL_SECRET || "").trim(),
+    },
     lumen: {
       enabled: false,
       adminUsername: "admin",
@@ -877,6 +893,9 @@ export function cloneRuntimeConfigDefaults(config: RuntimeConfigDefaults): Runti
     },
     regionPolicy: {
       ...config.regionPolicy,
+    },
+    capAccountProtection: {
+      ...config.capAccountProtection,
     },
     lumen: {
       ...config.lumen,

@@ -60,6 +60,7 @@ const DeepLXTranslatorPage = React.lazy(() => import('./components/translate/Dee
 const ForgotPasswordPage = React.lazy(() => import('./components/auth/ForgotPasswordPage').then(module => ({ default: module.ForgotPasswordPage })));
 const EmailVerifyPage = React.lazy(() => import('./components/auth/EmailVerifyPage').then(module => ({ default: module.EmailVerifyPage })));
 const ResetPasswordLinkPage = React.lazy(() => import('./components/auth/ResetPasswordLinkPage').then(module => ({ default: module.ResetPasswordLinkPage })));
+const CapStepupLinkPage = React.lazy(() => import('./components/auth/CapStepupLinkPage'));
 const TtsPage = React.lazy(() => import('./components/tts/TtsPage').then(module => ({ default: module.TtsPage })));
 const HomeHub = React.lazy(() => import('./components/shared/HomeHub').then(module => ({ default: module.HomeHub })));
 const LegacyApiChoicePage = React.lazy(() => import('./components/tools/LegacyApiChoicePage'));
@@ -351,6 +352,7 @@ const App: React.FC = () => {
         <Route path="/translate" element={renderProtectedRoute(<DeepLXTranslatorPage />)} />
         <Route path="/forgot-password" element={renderAnimatedRoute(<ForgotPasswordPage />)} />
         <Route path="/reset-password" element={renderAnimatedRoute(<ResetPasswordLinkPage />)} />
+        <Route path="/cap-stepup" element={renderAnimatedRoute(<CapStepupLinkPage />)} />
         <Route path="/verify-email" element={renderAnimatedRoute(<EmailVerifyPage />)} />
         {/* 首页是会员功能入口：未登录访客只允许 /articles 与「实用工具」组（navConfig.ts 的 tools 分组），其余一律回登录 */}
         <Route path="/" element={renderProtectedRoute(<HomeHub />)} />

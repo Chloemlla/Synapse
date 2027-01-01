@@ -16,6 +16,10 @@ import ManagedCaptcha, {
     type ManagedCaptchaRef,
     type ManagedCaptchaStatus,
 } from '../captcha/ManagedCaptcha';
+import CapStepupPanel, {
+    CAP_STEPUP_PENDING_STORAGE_KEY,
+    type CapStepupState,
+} from './CapStepupPanel';
 import PasskeyVerifyModal from './PasskeyVerifyModal';
 import PolicyConsentChecklist from '../policy/PolicyConsentChecklist';
 import TOTPVerification from './TOTPVerification';
@@ -147,6 +151,7 @@ export const LoginPage: React.FC = () => {
     const [showTOTPVerification, setShowTOTPVerification] = useState(false);
     const [showPasskeyVerification, setShowPasskeyVerification] = useState(false);
     const [showVerificationSelector, setShowVerificationSelector] = useState(false);
+    const [capStepupState, setCapStepupState] = useState<CapStepupState | null>(null);
     const [pendingVerificationData, setPendingVerificationData] = useState<any>(null);
     const [pendingToken, setPendingToken] = useState<string>('');
     const [twoFactorDeadline, setTwoFactorDeadline] = useState<number | null>(null);
@@ -279,6 +284,30 @@ export const LoginPage: React.FC = () => {
                 consentPayload,
                 captcha?.provider,
             );
+            if (result.requiresCapStepup) {
+                if (captcha?.token) captchaRef.current?.reset(captcha.token);
+                if (result.pendingToken) {
+                    try {
+                        sessionStorage.setItem(CAP_STEPUP_PENDING_STORAGE_KEY, result.pendingToken);
+                    } catch {
+                        // ignore storage errors
+                    }
+                }
+                setCapStepupState({
+                    pendingToken: result.pendingToken,
+                    channel: result.channel,
+                    from: result.from,
+                    maskedEmail: result.maskedEmail,
+                    stepupError: result.stepupError,
+                    retryAfter: result.retryAfter,
+                    error: result.error,
+                });
+                setNotification({
+                    message: result.error || '请完成邮箱安全验证以继续登录',
+                    type: 'info',
+                });
+                return;
+            }
             // 只在完整登录（无 2FA）时保存会话令牌供深链回传。
             // 2FA 未完成时 result.token 是 5 分钟的 2fa_pending 临时令牌，不得外泄给外部应用。
             if (result?.token && !result.requires2FA) {
@@ -442,6 +471,27 @@ export const LoginPage: React.FC = () => {
                                 </m.div>
                             )}
 
+                            {capStepupState ? (
+                                <CapStepupPanel
+                                    state={capStepupState}
+                                    onVerified={async ({ user: verifiedUser, token: verifiedToken }) => {
+                                        loginTokenRef.current = verifiedToken;
+                                        await loginWithToken(verifiedToken, verifiedUser);
+                                        setCapStepupState(null);
+                                        if (postLoginRedirect?.startsWith('/admin') && !isAdminRole(verifiedUser?.role)) {
+                                            setNotification({ message: '当前账号没有管理员权限，已返回首页', type: 'warning' });
+                                            navigate('/', { replace: true });
+                                            return;
+                                        }
+                                        setNotification({ message: adminLoginRequested ? '管理员登录成功' : '登录成功', type: 'success' });
+                                        completeLogin();
+                                    }}
+                                    onCancel={() => {
+                                        setCapStepupState(null);
+                                        setError(null);
+                                    }}
+                                />
+                            ) : (
                             <form className={authFormClassName} onSubmit={handleSubmit}>
                                 {error && <div role="alert" aria-live="assertive" className={authAlertClassName}>{error}</div>}
                                 {attemptStatus && (
@@ -506,6 +556,7 @@ export const LoginPage: React.FC = () => {
                                     {loading ? '登录中...' : '登录'}
                                 </m.button>
                             </form>
+                            )}
 
                             {/* 其他登录方式（安卓客户端 / Google / Linux.do / 通行密钥）同样受同意约束：
                                 未逐项勾选前不渲染入口。Google 按钮由 GIS 脚本注入原生 iframe，

@@ -1,6 +1,14 @@
 import type { Request, Response } from "express";
 import { getAuthSessionMetadata, issueTrackedLoginToken } from "../../services/auth/authSessionService";
 import { scheduleLoginRiskSignals } from "../../services/risk/accountRiskService";
+import {
+  reportCapAccountAttempt,
+  trustCapAccountSession,
+} from "../../services/capAccountProtection/capAccountClient";
+import {
+  consumePendingCap2FAToken,
+  peekPendingCap2FAToken,
+} from "../../services/capAccountProtection/capStepupSessionStore";
 import { sendEmail } from "../../services/email/emailSender";
 import { generateLoginIpChangedEmailHtml } from "../../templates/emailTemplates";
 import { setAuthSessionCookie } from "../../utils/authCookie";
@@ -68,7 +76,16 @@ export async function passkeyVerify(req: Request, res: Response) {
       const verification = await PasskeyService.verifyAuthentication(user, passkeyResponse, clientIP, clientIP);
 
       if (!verification.verified) {
+        const pendingCapToken = await peekPendingCap2FAToken(user.id).catch(() => null);
+        if (pendingCapToken) {
+          void reportCapAccountAttempt({ response: pendingCapToken, status: "failed", reason: "mfa_failed" });
+        }
         return res.status(401).json({ error: "Passkey 校验失败" });
+      }
+
+      const consumedCapToken = await consumePendingCap2FAToken(user.id).catch(() => null);
+      if (consumedCapToken) {
+        void trustCapAccountSession({ response: consumedCapToken, factor: "passkey" });
       }
 
       // 更新用户状态（如添加 passkeyVerified 字段）

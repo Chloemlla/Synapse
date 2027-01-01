@@ -239,6 +239,10 @@ export const useAuth = () => {
             // Delegate the actual API call + auth state mutation to the Zustand store.
             const result = await storeLogin(username, password, cfToken, policyConsent, captchaProvider);
 
+            if (result.requiresCapStepup) {
+                return result;
+            }
+
             if (result.requires2FA && result.twoFactorType && result.twoFactorType.length > 0) {
                 setPending2FA({ userId: result.user.id, type: result.twoFactorType, username: result.user.username });
                 // 同时支持旧版的 pendingTOTP

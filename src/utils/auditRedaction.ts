@@ -52,6 +52,8 @@ const SENSITIVE_AUDIT_FIELDS_EXACT = new Set(
     // 已完成的二次验证，落进 60 天可导出的审计库就等于把“当时的身份凭证”存档。
     "verificationtoken",
     "xverificationtoken",
+    "panelsecret",
+    "cappanelsecret",
   ].map(normalizeAuditFieldName),
 );
 

@@ -19,15 +19,34 @@ export interface AuthRequestError extends Error {
 }
 
 interface LoginResponse {
-  user: User;
-  token: string;
+  user?: User;
+  token?: string;
   requires2FA?: boolean;
   twoFactorType?: string[];
+  requiresCapStepup?: boolean;
+  pendingToken?: string;
+  channel?: "email" | "sms";
+  from?: string;
+  maskedEmail?: string;
+  stepupError?: string;
+  retryAfter?: number;
+  error?: string;
 }
 
 export type LoginResult =
-  | { requires2FA: true; user: User; token: string; twoFactorType: string[] }
-  | { requires2FA: false; user: User; token: string };
+  | { requires2FA: true; requiresCapStepup?: false; user: User; token: string; twoFactorType: string[] }
+  | {
+      requires2FA: false;
+      requiresCapStepup: true;
+      pendingToken: string;
+      channel: "email" | "sms";
+      from?: string;
+      maskedEmail?: string;
+      stepupError?: string;
+      retryAfter?: number;
+      error?: string;
+    }
+  | { requires2FA: false; requiresCapStepup?: false; user: User; token: string };
 
 interface AuthState {
   user: User | null;
@@ -90,11 +109,29 @@ export const useAuthStore = create<AuthState>()(
             ...(fingerprint ? { fingerprint } : {}),
           });
           if (!isCurrentAuthRequest(generation)) throw new Error('登录操作已取消');
-          const { user, requires2FA, twoFactorType } = response.data;
+          const { user, requires2FA, twoFactorType, requiresCapStepup } = response.data;
+          // Cap step-up required: keep session pending — do NOT mark authenticated yet.
+          if (requiresCapStepup) {
+            set({ isLoading: false });
+            return {
+              requires2FA: false,
+              requiresCapStepup: true,
+              pendingToken: response.data.pendingToken || "",
+              channel: response.data.channel || "email",
+              from: response.data.from,
+              maskedEmail: response.data.maskedEmail,
+              stepupError: response.data.stepupError,
+              retryAfter: response.data.retryAfter,
+              error: response.data.error,
+            };
+          }
           // 2FA required: keep the session pending — do NOT mark authenticated yet.
-          if (requires2FA && twoFactorType && twoFactorType.length > 0) {
+          if (requires2FA && twoFactorType && twoFactorType.length > 0 && user && response.data.token) {
             set({ isLoading: false });
             return { requires2FA: true, user, token: response.data.token, twoFactorType };
+          }
+          if (!user || !response.data.token) {
+            throw new Error(response.data.error || "登录响应无效，请重试");
           }
           set({ user, isAuthenticated: true, isLoading: false, error: null });
           return { requires2FA: false, user, token: response.data.token };

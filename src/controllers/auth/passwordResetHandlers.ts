@@ -17,8 +17,12 @@ import {
   emailPattern,
   getFrontendBaseUrl,
   resetPasswordCodeMap,
-  verifyRequiredCaptcha,
+  verifyRequiredCaptchaWithAccount,
 } from "./_state";
+import {
+  buildUserCapAccountPayload,
+  reportCapAccountAttempt,
+} from "../../services/capAccountProtection/capAccountClient";
 
 // 忘记密码 - 发送重置验证链接
 export async function forgotPassword(req: Request, res: Response) {
@@ -37,10 +41,25 @@ export async function forgotPassword(req: Request, res: Response) {
     }
 
     const remoteIp = getClientIP(req);
+    const candidateUser = await UserStorage.getUserByEmail(email).catch(() => null);
     // 三家供应商共用同一套下发链路：验哪家由请求载荷里的 captchaProvider 决定。
-    const captchaError = await verifyRequiredCaptcha(req.body, remoteIp, "密码重置", email);
-    if (captchaError) {
-      return res.status(400).json({ error: captchaError });
+    const captchaCheck = await verifyRequiredCaptchaWithAccount(req.body, remoteIp, "密码重置", {
+      subject: email,
+      account: buildUserCapAccountPayload(candidateUser, {
+        event: "password_reset",
+        identifier: email,
+        method: "password",
+      }),
+    });
+    if (captchaCheck.error) {
+      return res.status(400).json({ error: captchaCheck.error });
+    }
+    const { capToken, capAccount } = captchaCheck;
+    if (capAccount?.verdict === "deny") {
+      if (capToken) {
+        void reportCapAccountAttempt({ response: capToken, status: "failed", reason: "other" });
+      }
+      return res.json(successResponse);
     }
 
     // 存在与不存在的邮箱共用冷却及成功响应，避免用文案或冷却分支枚举账户。
@@ -51,9 +70,12 @@ export async function forgotPassword(req: Request, res: Response) {
     }
     reservation = reserved.reservation;
     // 检查用户是否存在
-    const user = await UserStorage.getUserByEmail(email);
+    const user = candidateUser || (await UserStorage.getUserByEmail(email));
     if (!user) {
       // 为了安全，不透露用户是否存在
+      if (capToken) {
+        void reportCapAccountAttempt({ response: capToken, status: "failed", reason: "unknown_account" });
+      }
       delivered = true;
       await completeAuthEmail(reservation);
       return res.json(successResponse);
@@ -97,6 +119,9 @@ export async function forgotPassword(req: Request, res: Response) {
     if (result.success) {
       delivered = true;
       await completeAuthEmail(reservation);
+      if (capToken) {
+        void reportCapAccountAttempt({ response: capToken, status: "succeeded" });
+      }
       res.json(successResponse);
     } else {
       resetPasswordCodeMap.delete(email);

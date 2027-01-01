@@ -29,8 +29,19 @@ import {
   LOGIN_LOCKOUT_DURATION,
   getLoginRetrySeconds,
   loginAttempts,
-  verifyRequiredCaptcha,
+  verifyRequiredCaptchaWithAccount,
 } from "./_state";
+import {
+  buildUserCapAccountPayload,
+  reportCapAccountAttempt,
+  requestCapStepup,
+} from "../../services/capAccountProtection/capAccountClient";
+import {
+  createPendingCapStepupSession,
+  maskEmailAddress,
+  savePendingCap2FAToken,
+  sendCapStepupEmail,
+} from "../../services/capAccountProtection/capStepupSessionStore";
 import {
   clearLoginFailures,
   readLoginBackoffState,
@@ -146,14 +157,24 @@ export async function login(req: Request, res: Response) {
       });
     }
 
+    // 在 siteverify 前查候选账号以填充 Cap account 字段（绝不向响应泄露账号是否存在）。
+    const candidateUser = await resolveNotifyTarget(identifier).catch(() => null);
     // 三家供应商（Turnstile / hCaptcha / trycap）共用同一套下发链路：要不要验、验哪家
     // 由管理端供应商配置与请求载荷里的 captchaProvider 共同决定。
-    const captchaError = await verifyRequiredCaptcha(req.body, ip, "登录", identifier);
-    if (captchaError) {
+    const captchaCheck = await verifyRequiredCaptchaWithAccount(req.body, ip, "登录", {
+      subject: identifier,
+      account: buildUserCapAccountPayload(candidateUser, {
+        event: "login",
+        identifier,
+        method: "password",
+      }),
+    });
+    if (captchaCheck.error) {
       // RC-20：登录前人机验证失败按**账户**沉淀（IP 维度计数换 IP 就重置）。
       recordLoginCaptchaFailureSignal(identifier, ip, userAgent, resolveRequestFingerprint(req));
-      return res.status(400).json({ error: captchaError });
+      return res.status(400).json({ error: captchaCheck.error });
     }
+    const { capToken, capAccount } = captchaCheck;
 
     const logDetails = {
       identifier,
@@ -178,6 +199,9 @@ export async function login(req: Request, res: Response) {
       void clearLoginFailures(attemptKey);
     }
     if (effectiveLockedUntil && Date.now() < effectiveLockedUntil) {
+      if (capToken) {
+        void reportCapAccountAttempt({ response: capToken, status: "failed", reason: "locked" });
+      }
       const remainingMinutes = Math.ceil((effectiveLockedUntil - Date.now()) / 60000);
       return res.status(429).json({
         error: `尝试次数过多，请在 ${remainingMinutes} 分钟后重试`,
@@ -284,6 +308,13 @@ export async function login(req: Request, res: Response) {
       loginAttempts.set(attemptKey, attempts);
 
       // 不区分「用户不存在」和「密码错误」，统一返回模糊提示（防用户名枚举）
+      if (capToken) {
+        void reportCapAccountAttempt({
+          response: capToken,
+          status: "failed",
+          reason: candidateUser ? "bad_password" : "unknown_account",
+        });
+      }
       logger.warn("登录失败：用户名或密码错误", logDetails);
       return res.status(401).json({
         error: "用户名/邮箱或密码错误",
@@ -293,7 +324,25 @@ export async function login(req: Request, res: Response) {
       });
     }
     if ((user as any).accountStatus === "suspended") {
+      if (capToken) {
+        void reportCapAccountAttempt({ response: capToken, status: "failed", reason: "locked" });
+      }
       return res.status(403).json({ error: "账户已被封停", code: "ACCOUNT_SUSPENDED", supportEmail: "support@chloemlla.com" });
+    }
+
+    // 密码校验通过后才向 Cap 上报 succeeded 并依据 verdict 决定拒绝/挑战/放行。
+    const reportedCapAccount = capToken
+      ? await reportCapAccountAttempt({ response: capToken, status: "succeeded" })
+      : null;
+    const effectiveCapAccount = reportedCapAccount || capAccount;
+    if (effectiveCapAccount?.verdict === "deny") {
+      logger.warn("登录被 Cap 账号保护拒绝", { userId: user.id, ip });
+      return res.status(401).json({
+        error: "用户名/邮箱或密码错误",
+        code: "INVALID_CREDENTIALS",
+        remainingAttempts: Math.max(0, LOGIN_ATTEMPT_LIMIT - attempts.count),
+        attemptLimit: LOGIN_ATTEMPT_LIMIT,
+      });
     }
 
     // 登录成功，重置尝试次数（内存 + 共享存储都清）
@@ -315,6 +364,9 @@ export async function login(req: Request, res: Response) {
     const hasTOTP = !!user.totpEnabled;
     const hasPasskey = Array.isArray(user.passkeyCredentials) && user.passkeyCredentials.length > 0;
     if (hasTOTP || hasPasskey) {
+      if (capToken) {
+        await savePendingCap2FAToken(user.id, capToken);
+      }
       // 使用短期 JWT 作为 2FA 临时令牌，而非明文 userId（防止 2FA 绕过）
       const jwt = require("jsonwebtoken");
       const config = require("../../config/config").config;
@@ -340,6 +392,63 @@ export async function login(req: Request, res: Response) {
         t1,
       });
       return;
+    }
+
+    // 未启用 TOTP/Passkey 但 Cap 返回 challenge：发起邮件 step-up 验证，保持会话待定。
+    if (effectiveCapAccount?.verdict === "challenge") {
+      let stepup = effectiveCapAccount.stepup;
+      let stepupError = effectiveCapAccount.stepupError;
+      let retryAfter = effectiveCapAccount.retryAfter;
+
+      if (!stepup && !stepupError && capToken) {
+        const requested = await requestCapStepup({ response: capToken, channel: "email" });
+        if (requested) {
+          stepup = requested.stepup;
+          stepupError = requested.stepupError;
+          retryAfter = requested.retryAfter;
+        }
+      }
+
+      if (stepupError) {
+        return res.status(429).json({
+          requiresCapStepup: true,
+          stepupError,
+          retryAfter,
+          error: retryAfter
+            ? `请使用已收到的验证码，或等待 ${retryAfter} 秒后重试`
+            : "请使用已收到的验证码完成验证",
+        });
+      }
+
+      if (stepup && stepup.channel === "email" && user.email) {
+        const pending = await createPendingCapStepupSession({
+          userId: user.id,
+          username: user.username,
+          email: user.email,
+          identifier,
+          stepupId: stepup.id,
+          channel: stepup.channel,
+          capToken: capToken || "",
+          siteverifyAt: Date.now(),
+          from: stepup.from,
+          ip,
+          userAgent: typeof userAgent === "string" ? userAgent : "unknown",
+        });
+        await sendCapStepupEmail({
+          to: user.email,
+          username: user.username,
+          code: stepup.code,
+          link: stepup.link,
+          from: stepup.from,
+        });
+        return res.json({
+          requiresCapStepup: true,
+          pendingToken: pending.pendingToken,
+          channel: "email",
+          from: stepup.from || "",
+          maskedEmail: maskEmailAddress(user.email),
+        });
+      }
     }
 
     // 登录成功

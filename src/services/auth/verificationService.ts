@@ -16,6 +16,7 @@ import { EmailService } from "../email/emailService";
 import { isIdentityRetired, normalizeEmailCanonical } from "../account/blockedIdentityService";
 import { evaluateRegistrationRisk, recordRegistrationAttempt } from "./registrationRiskService";
 import { evaluateAccountRisk } from "../risk/accountRiskService";
+import { reportCapAccountAttempt } from "../capAccountProtection/capAccountClient";
 import { sendEmail } from "../email/emailSender";
 import { completeAuthEmail, releaseAuthEmail, reserveAuthEmail, type AuthEmailReservation } from "./authEmailCooldownService";
 import { revokeAllAuthSessions } from "./authSessionService";
@@ -129,7 +130,7 @@ export async function verifyEmailLink(
       return { success: false, error: "无效的验证类型" };
     }
 
-    const { username, email, password, invitationCode } = verificationData.metadata;
+    const { username, email, password, invitationCode, capToken } = verificationData.metadata;
 
     // 再次检查用户名/邮箱是否被注册（防止并发）
     const existUser = await UserStorage.getUserByUsername(username);
@@ -201,6 +202,9 @@ export async function verifyEmailLink(
       return { success: false, error: consumeResult.error || "邀请码无效" };
     }
     await verificationTokenStorage.deleteToken(token);
+    if (typeof capToken === "string" && capToken) {
+      void reportCapAccountAttempt({ response: capToken, status: "succeeded" });
+    }
 
     // RC-05：成功台账（三维窗口计数的来源）+ 初始风险档（新号 → watch）。
     // 两者都是增强动作，失败不能把已完成的注册变成失败。
