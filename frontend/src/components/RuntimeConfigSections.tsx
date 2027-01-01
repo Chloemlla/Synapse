@@ -1,18 +1,29 @@
 import { secureFetch } from '@/api/secureFetch';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import { FaExclamationTriangle, FaSync, FaUpload } from 'react-icons/fa';
 import { useSearchParams } from 'react-router-dom';
 import getApiBaseUrl from '../api';
 import { useNotification } from './Notification';
 import { useConfirm } from './confirm/ConfirmDialogProvider';
 import { getConfigurationSectionKey } from './env-manager/configurationNotice';
-import CollapsibleSection from './env-manager/CollapsibleSection';
-import { StudioErrorNote, StudioLoadingState } from './studioFeedback';
+import { StudioErrorNote } from './studioFeedback';
 import { studioDangerButtonClassName, studioFieldClassName, studioPrimaryButtonClassName, studioSecondaryButtonClassName } from './studioTheme';
 import { useAuth } from '../hooks/useAuth';
 import { isSuperAdmin } from '../utils/rbac';
 import { getBackendErrorMessage } from '../utils/backendError';
+import {
+  buildDeepLXRequestUrl,
+  parseApiKeys,
+  type AdminSecuritySettingResponse,
+  type DeepLXSettingResponse,
+  type GoogleAuthSettingResponse,
+  type IpqsSettingResponse,
+  type LinuxDoSettingResponse,
+  type NexaiSettingResponse,
+  type RuntimeConfigSectionKey,
+} from './runtime-config/types';
+import { FieldLabel, SectionCard, UpdatedAt } from './runtime-config/SectionPrimitives';
+import { LinuxDoSection } from './runtime-config/LinuxDoSection';
 
 
 const IPQS_API = getApiBaseUrl() + '/api/admin/ipqs/setting';
@@ -21,166 +32,6 @@ const GOOGLE_AUTH_API = getApiBaseUrl() + '/api/admin/google-auth/setting';
 const DEEPLX_API = getApiBaseUrl() + '/api/admin/deeplx/setting';
 const NEXAI_API = getApiBaseUrl() + '/api/admin/nexai/setting';
 const ADMIN_SECURITY_API = getApiBaseUrl() + '/api/admin/admin-security/setting';
-
-type RuntimeConfigSectionKey = 'ipqs' | 'linuxdo' | 'googleAuth' | 'deeplx' | 'nexai' | 'adminSecurity';
-
-interface IpqsSettingResponse {
-  config: {
-    enabled: boolean;
-    scamalyticsUser?: string;
-    strictness: number;
-    allowPublicAccessPoints: boolean;
-    lighterPenalties: boolean;
-    timeoutMs: number;
-    monthlyQuotaPerKey: number;
-    challengeFraudScore: number;
-    tokenTtlMinutes: number;
-    failOpen: boolean;
-    apiKeyCount: number;
-    apiKeysMasked: string[];
-  };
-  updatedAt?: string;
-}
-
-interface LinuxDoSettingResponse {
-  config: {
-    clientId: string;
-    clientSecret: string;
-    discoveryUrl: string;
-    scopes: string;
-    authorizationEndpoint: string;
-    tokenEndpoint: string;
-    userEndpoint: string;
-    forumBaseUrl: string;
-    callbackUrl: string;
-    frontendCallbackUrl: string;
-  };
-  updatedAt?: string;
-}
-
-interface GoogleAuthSettingResponse {
-  config: {
-    clientId: string;
-  };
-  updatedAt?: string;
-}
-
-interface DeepLXSettingResponse {
-  config: {
-    baseUrl: string;
-    apiKey: string;
-    requestUrl: string;
-  };
-  updatedAt?: string;
-}
-
-interface NexaiSettingResponse {
-  config: {
-    jwtSecret: string;
-    jwtExpiresIn: string;
-    refreshExpiresIn: string;
-    google: {
-      clientId: string;
-    };
-    github: {
-      clientId: string;
-      clientSecret: string;
-    };
-    frontendUrl: string;
-  };
-  updatedAt?: string;
-}
-
-interface AdminSecuritySettingResponse {
-  config: {
-    operationPassword: string;
-    serverStatusPassword: string;
-    publicShortUrlEnabled: boolean;
-    publicShortUrlPassword: string;
-  };
-  updatedAt?: string;
-}
-
-function parseApiKeys(input: string): string[] {
-  return Array.from(
-    new Set(
-      input
-        .split(/[\r\n,]+/)
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  );
-}
-
-function buildDeepLXRequestUrl(baseUrl: string, apiKey?: string): string {
-  const normalizedBaseUrl = (baseUrl || 'https://api.deeplx.org').trim().replace(/\/+$/, '');
-  const keySegment = (apiKey || '<api-key>').trim() || '<api-key>';
-  return `${normalizedBaseUrl}/${keySegment}/translate`;
-}
-
-function SectionCard(props: {
-  sectionKey: string;
-  title: string;
-  description: string;
-  isOpen: boolean;
-  loading: boolean;
-  onToggle: () => void;
-  onRefresh: () => void;
-  children: React.ReactNode;
-}) {
-  const { sectionKey, title, description, isOpen, loading, onToggle, onRefresh, children } = props;
-  const prefersReducedMotion = useReducedMotion();
-
-  // 分组卡统一走 env-manager 的共享折叠层（FD-054），不再手写一遍面/头/身三段样式。
-  return (
-    <CollapsibleSection
-      sectionKey={sectionKey}
-      title={title}
-      description={description}
-      isOpen={isOpen}
-      onToggle={onToggle}
-      prefersReducedMotion={prefersReducedMotion}
-      headerRight={
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          className={studioPrimaryButtonClassName}
-        >
-          <FaSync className={loading ? 'animate-spin' : ''} />
-          刷新
-        </button>
-      }
-    >
-      {loading ? (
-        <StudioLoadingState text="加载中..." minHeightClassName="min-h-[160px]" />
-      ) : children}
-    </CollapsibleSection>
-  );
-}
-
-function FieldLabel(props: { label: string; htmlFor?: string; hint?: string }) {
-  const { label, hint, htmlFor } = props;
-
-  return (
-    <div className="mb-1 flex items-center justify-between gap-3">
-      {htmlFor ? (
-        <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">{label}</label>
-      ) : (
-        <span className="text-sm font-medium text-slate-700">{label}</span>
-      )}
-      {hint ? <span className="min-w-0 truncate text-xs text-slate-400">{hint}</span> : null}
-    </div>
-  );
-}
-
-function UpdatedAt(props: { value?: string }) {
-  return (
-    <div className="text-xs text-slate-500">
-      最后更新时间：{props.value ? new Date(props.value).toLocaleString() : '-'}
-    </div>
-  );
-}
 
 const RuntimeConfigSections: React.FC = () => {
   const { setNotification } = useNotification();
@@ -1259,149 +1110,23 @@ const RuntimeConfigSections: React.FC = () => {
         </div>
       </SectionCard>
 
-      <SectionCard
-        sectionKey="linuxdo"
-        title="LinuxDo 运行时配置"
-        description="LinuxDo OAuth 配置改为直接从 MongoDB 读取，留空的密钥字段会保留当前值。"
+      <LinuxDoSection
         isOpen={isSectionOpen('linuxdo')}
         loading={isRuntimeSectionLoading('linuxdo', linuxdoLoading)}
+        saving={linuxdoSaving}
+        deleting={linuxdoDeleting}
+        canWrite={canWrite}
+        setting={linuxdoSetting}
+        form={linuxdoForm}
+        secretInput={linuxdoSecretInput}
+        fieldId={fieldId}
         onToggle={() => toggleSection('linuxdo')}
         onRefresh={() => refreshSection('linuxdo', fetchLinuxDoSetting)}
-      >
-        {!linuxdoLoading && !linuxdoSetting && <StudioErrorNote>配置尚未成功读取，请点击刷新重试。成功读取前无法保存。</StudioErrorNote>}
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <FieldLabel label="Client ID" htmlFor={fieldId('linuxdo-client-id')} />
-            <input
-              id={fieldId('linuxdo-client-id')}
-              value={linuxdoForm.clientId}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, clientId: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Client Secret" htmlFor={fieldId('linuxdo-client-secret')} hint={linuxdoSetting?.config.clientSecret || '未配置'} />
-            <input
-              id={fieldId('linuxdo-client-secret')}
-              value={linuxdoSecretInput}
-              onChange={(e) => setLinuxdoSecretInput(e.target.value)}
-              placeholder="留空表示保持现有 Client Secret"
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Discovery URL" htmlFor={fieldId('linuxdo-discovery-url')} />
-            <input
-              id={fieldId('linuxdo-discovery-url')}
-              value={linuxdoForm.discoveryUrl}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, discoveryUrl: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Scopes" htmlFor={fieldId('linuxdo-scopes')} />
-            <input
-              id={fieldId('linuxdo-scopes')}
-              value={linuxdoForm.scopes}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, scopes: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Authorization Endpoint" htmlFor={fieldId('linuxdo-authorization-endpoint')} />
-            <input
-              id={fieldId('linuxdo-authorization-endpoint')}
-              value={linuxdoForm.authorizationEndpoint}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, authorizationEndpoint: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Token Endpoint" htmlFor={fieldId('linuxdo-token-endpoint')} />
-            <input
-              id={fieldId('linuxdo-token-endpoint')}
-              value={linuxdoForm.tokenEndpoint}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, tokenEndpoint: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="User Endpoint" htmlFor={fieldId('linuxdo-user-endpoint')} />
-            <input
-              id={fieldId('linuxdo-user-endpoint')}
-              value={linuxdoForm.userEndpoint}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, userEndpoint: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Forum Base URL" htmlFor={fieldId('linuxdo-forum-base-url')} />
-            <input
-              id={fieldId('linuxdo-forum-base-url')}
-              value={linuxdoForm.forumBaseUrl}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, forumBaseUrl: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-          </div>
-          <div>
-            <FieldLabel label="Callback URL" htmlFor={fieldId('linuxdo-callback-url')} />
-            <input
-              id={fieldId('linuxdo-callback-url')}
-              value={linuxdoForm.callbackUrl}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, callbackUrl: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              OAuth 服务端回调（redirect_uri），应为 <code>/api/auth/linuxdo/callback</code>。
-            </p>
-          </div>
-          <div>
-            <FieldLabel label="Frontend Callback URL" htmlFor={fieldId('linuxdo-frontend-callback-url')} />
-            <input
-              id={fieldId('linuxdo-frontend-callback-url')}
-              value={linuxdoForm.frontendCallbackUrl}
-              onChange={(e) => setLinuxdoForm((prev) => ({ ...prev, frontendCallbackUrl: e.target.value }))}
-              className={studioFieldClassName}
-              disabled={!canWrite || !linuxdoSetting || linuxdoLoading || linuxdoSaving}
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              浏览器完成页，必须是 SPA 路径 <code>/auth/linuxdo/callback</code>。不要填后端
-              <code>/api/auth/linuxdo/callback</code>，否则会 302 循环并触发 429。
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <UpdatedAt value={linuxdoSetting?.updatedAt} />
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={deleteLinuxDoSetting}
-              disabled={linuxdoDeleting || !canWrite}
-              className={`${studioDangerButtonClassName} disabled:opacity-40 disabled:cursor-not-allowed`}
-            >
-              {linuxdoDeleting ? '重置中...' : '重置'}
-            </button>
-            <button
-              type="button"
-              onClick={saveLinuxDoSetting}
-              disabled={linuxdoSaving || !canWrite || !linuxdoSetting || linuxdoLoading}
-              className={`${studioPrimaryButtonClassName} disabled:opacity-40 disabled:cursor-not-allowed`}
-            >
-              {linuxdoSaving ? '保存中...' : '保存'}
-            </button>
-          </div>
-        </div>
-      </SectionCard>
+        onFormChange={setLinuxdoForm}
+        onSecretInputChange={setLinuxdoSecretInput}
+        onDelete={deleteLinuxDoSetting}
+        onSave={saveLinuxDoSetting}
+      />
 
       <SectionCard
         sectionKey="googleAuth"

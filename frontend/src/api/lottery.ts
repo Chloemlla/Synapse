@@ -14,7 +14,7 @@ import {
   LotteryT1Report,
   LotteryApiResponse 
 } from '../types/lottery';
-import getApiBaseUrl, { getApiBaseUrl as namedGetApiBaseUrl } from '../api';
+import getApiBaseUrl from '../api';
 import { fetchWithTimeout } from '../utils/fetchWithTimeout';
 
 

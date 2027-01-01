@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getApiBaseUrl } from '../api/api';
+import { secureFetch } from '../api/secureFetch';
 import { useAuthStore } from '../stores/authStore';
 import { getAuthRequestGeneration } from '../utils/authRequestGeneration';
 
@@ -65,7 +66,7 @@ export const useFingerprintRequest = () => {
     const requestedIdentity = currentIdentityKey();
     if (!isUserLoggedIn()) return false;
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/admin/user/fingerprint/dismiss`, {
+      const response = await secureFetch(`${getApiBaseUrl()}/api/admin/user/fingerprint/dismiss`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -138,7 +139,7 @@ export const useFingerprintRequest = () => {
     }
 
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/admin/user/fingerprint/status`, {
+      const response = await secureFetch(`${getApiBaseUrl()}/api/admin/user/fingerprint/status`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

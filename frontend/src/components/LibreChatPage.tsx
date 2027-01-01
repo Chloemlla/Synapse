@@ -4,26 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   FaPaperPlane,
   FaDownload,
-  FaTrash,
-  FaEdit,
   FaRedo,
-  FaHistory,
-  FaUser,
-  FaRobot,
   FaInfoCircle,
   FaEnvelope,
-  FaChevronLeft,
-  FaChevronRight,
-  FaEye,
-  FaEyeSlash
 } from 'react-icons/fa';
 import MarkdownRenderer from './MarkdownRenderer';
 import getApiBaseUrl from '../api';
 import { useAuth } from '../hooks/useAuth';
 import { isAdminRole } from '../utils/rbac';
-import type { AiErrorDetails } from '../types/aiDiagnostics';
-import { parseAiErrorDetails } from '../utils/aiDiagnostics';
-import { AiErrorDetailsPanel } from './AiErrorDetailsPanel';
 import { useNotification } from './Notification';
 import AlertModal from './AlertModal';
 import ConfirmModal from './ConfirmModal';
@@ -33,9 +21,8 @@ import { LibreChatContext, LibreChatContextValue } from './LibreChatContext';
 import { LibreChatRealtimeDialog } from './LibreChatRealtimeDialog';
 import { LibreChatQuotaBadge, LibreChatQuotaPanel } from './LibreChatQuotaIndicator';
 import { StudioEmptyState, StudioErrorState } from './studioFeedback';
-import { parseLibreChatQuota, type LibreChatQuotaView } from '../api/librechatQuota';
+import { parseLibreChatQuota } from '../api/librechatQuota';
 import { useLibreChatQuota } from '../hooks/useLibreChatQuota';
-import { getBackendErrorMessage } from '../utils/backendError';
 import {
   InfoBadge,
   InfoPanel,
@@ -48,204 +35,26 @@ import {
   studioSurfaceClassName,
   studioTileClassName,
 } from './studioTheme';
+import {
+  downloadTextFile,
+  getErrorMessage,
+  parseHistoryResponse,
+  readLibreChatError,
+  readLibreChatFailure,
+  sanitizeAssistantText,
+  type HistoryItem,
+  type HistoryMessage,
+  type HistoryResponse,
+  type LatestRecord,
+  type RequestBody,
+} from './libre-chat/libreChatUtils';
+import { LibreChatHistorySection } from './libre-chat/LibreChatHistorySection';
 
 const librePanelClass = studioSurfaceClassName;
 const libreTileClass = studioTileClassName;
 const libreInputClass = studioFieldClassName;
 const librePrimaryButtonClass = studioPrimaryButtonClassName;
 const libreGhostButtonClass = studioSecondaryButtonClassName;
-
-// 将英文标点符号替换为中文标点符号
-function convertToChinesePunctuation(text: string): string {
-  if (!text) return text;
-  return text
-    .replace(/\.\.\./g, '…')
-    .replace(/,/g, '，')
-    .replace(/!/g, '！')
-    .replace(/\?/g, '？')
-    .replace(/:/g, '：')
-    .replace(/;/g, '；')
-    .replace(/\[/g, '【')
-    .replace(/\]/g, '】')
-    .replace(/\{/g, '｛')
-    .replace(/\}/g, '｝')
-    .replace(/'/g, '’')
-    .replace(/\./g, '。');
-}
-
-// 兼容部分模型返回的 <think> 思考内容与孤立 </think> 标签
-function sanitizeAssistantText(text: string): string {
-  if (!text) return text;
-  try {
-    // 保护数学公式，避免处理其中的换行符
-    let processedText = text;
-
-    // 临时替换数学公式，避免被后续处理影响
-    const mathBlocks: string[] = [];
-    processedText = processedText.replace(/\$\$([\s\S]*?)\$\$/g, (match, content) => {
-      mathBlocks.push(match);
-      return `__MATH_BLOCK_${mathBlocks.length - 1}__`;
-    });
-
-    processedText = processedText.replace(/\$([^$\n]*?)\$/g, (match, content) => {
-      mathBlocks.push(match);
-      return `__MATH_INLINE_${mathBlocks.length - 1}__`;
-    });
-
-    // 处理非数学公式部分
-    processedText = processedText
-      // 移除完整的 <think ...>...</think> 段落（允许属性，跨行）
-      .replace(/<think\b[^>]*>[\s\S]*?<\/?think>/gi, '')
-      // 兜底：去掉可能残留的起止标签（含空白）
-      .replace(/<\/?\s*think\b[^>]*>/gi, '')
-      // 去除常见的可视化标记行（如"已深度思考"/"深度思考"/"Deep Thinking"开头的行）
-      .replace(/^\s*(已深度思考|深度思考|Deep\s*Thinking)\b.*$/gmi, '')
-      // 折叠多余空行（仅在非数学公式部分）
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-
-    // 恢复数学公式
-    mathBlocks.forEach((block, index) => {
-      processedText = processedText.replace(`__MATH_BLOCK_${index}__`, block);
-      processedText = processedText.replace(`__MATH_INLINE_${index}__`, block);
-    });
-
-    return processedText;
-  } catch {
-    return text;
-  }
-}
-
-// React 19: TypeScript 类型定义
-interface RequestBody {
-  message?: string;
-  messageId?: string;
-}
-
-interface HistoryMessage {
-  id?: string;
-  role?: string;
-  message?: string;
-  content?: string;
-  timestamp?: string;
-  createdAt?: string;
-}
-
-// 导出当前页为 TXT
-function downloadTextFile(filename: string, content: string) {
-  // Ensure UTF-8 with BOM so Windows Notepad detects encoding correctly
-  const utf8Content = content.startsWith('\uFEFF') ? content : '\uFEFF' + content;
-  const blob = new Blob([utf8Content], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
-interface LatestRecord {
-  update_time?: string;
-  image_url?: string;
-  update_time_shanghai?: string;
-}
-
-interface HistoryItem {
-  id?: string; // 可选：后端如返回则支持按消息删除
-  role: 'user' | 'assistant' | string;
-  content: string;
-  message?: string;
-  timestamp?: string;
-  createdAt?: string;
-  aiErrorDetails?: AiErrorDetails;
-}
-
-interface HistoryResponse {
-  history: HistoryItem[];
-  total: number;
-  currentPage: number;
-  totalPages: number;
-  limit?: number;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object';
-}
-
-function readString(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function readNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function normalizeHistoryItem(value: unknown): HistoryItem | null {
-  if (!isRecord(value)) return null;
-
-  const message = readString(value.message);
-  const content = readString(value.content);
-  return {
-    id: readString(value.id),
-    role: readString(value.role) || 'user',
-    message,
-    content: message || content || '',
-    timestamp: readString(value.timestamp),
-    createdAt: readString(value.timestamp) || readString(value.createdAt),
-    aiErrorDetails: parseAiErrorDetails(value.aiErrorDetails),
-  };
-}
-
-function parseHistoryResponse(data: unknown, fallbackPage: number): HistoryResponse {
-  const payload = isRecord(data) ? data : {};
-  const history = Array.isArray(payload.history)
-    ? payload.history.map(normalizeHistoryItem).filter((item): item is HistoryItem => Boolean(item))
-    : [];
-
-  return {
-    history,
-    total: readNumber(payload.total) || 0,
-    currentPage: readNumber(payload.currentPage) || fallbackPage,
-    totalPages: readNumber(payload.totalPages) || 1,
-  };
-}
-
-interface LibreChatFailure {
-  message: string;
-  quota: LibreChatQuotaView | null;
-}
-
-/**
- * 读一次失败响应：既拿用户文案，也把后端内联的额度视图带走（超额/暂停的 403 会带 quota）。
- * 响应体只能读一次，所以需要额度的调用方一律走这里，不要再调 readLibreChatError。
- */
-async function readLibreChatFailure(response: Response, fallback: string): Promise<LibreChatFailure> {
-  try {
-    const data = await response.clone().json();
-    const quota = parseLibreChatQuota(data?.quota);
-    if (typeof data?.error === 'string' && data.error.trim()) return { message: data.error, quota };
-    if (typeof data?.message === 'string' && data.message.trim()) return { message: data.message, quota };
-    return { message: fallback, quota };
-  } catch {
-    try {
-      const text = await response.text();
-      if (text.trim()) return { message: text.trim(), quota: null };
-    } catch {
-      // Ignore unreadable response bodies and use the fallback below.
-    }
-  }
-  return { message: fallback, quota: null };
-}
-
-async function readLibreChatError(response: Response, fallback: string): Promise<string> {
-  return (await readLibreChatFailure(response, fallback)).message;
-}
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  return getBackendErrorMessage(error, fallback);
-}
 
 const LibreChatPage: React.FC = () => {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
@@ -1539,266 +1348,29 @@ const LibreChatPage: React.FC = () => {
         </motion.div>
 
         {/* 聊天历史 */}
-        <motion.div
-          className={`${librePanelClass} p-5 sm:p-6`}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          {/* 工具栏 */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
-            <InfoSectionTitle
-              title="聊天历史"
-              description={history ? `共 ${history.total} 条记录` : '查看、编辑、导出和删除历史消息。'}
-              icon={FaHistory}
-              tone="violet"
-            />
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              <span>第 {page} / {history?.totalPages || 1} 页，共 {history?.total || 0} 条</span>
-              <div className="inline-flex rounded-2xl border border-slate-200 bg-white/80 p-1">
-                <button
-                  type="button"
-                  onClick={() => setHistoryView('rendered')}
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    historyView === 'rendered' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                  aria-pressed={historyView === 'rendered'}
-                >
-                  <FaEye className="w-3 h-3" />
-                  渲染
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHistoryView('source')}
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    historyView === 'source' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                  aria-pressed={historyView === 'source'}
-                >
-                  <FaEyeSlash className="w-3 h-3" />
-                  原文
-                </button>
-              </div>
-              <motion.button type="button"
-                onClick={refreshHistory}
-                className={libreGhostButtonClass}
-                title="刷新"
-                whileTap={{ scale: 0.95 }}
-              >
-                <FaRedo className="w-3 h-3" />
-                刷新
-              </motion.button>
-              <motion.button type="button"
-                onClick={exportCurrentPage}
-                className={libreGhostButtonClass}
-                title="导出本页"
-                whileTap={{ scale: 0.95 }}
-              >
-                <FaDownload className="w-3 h-3" />
-                导出本页
-              </motion.button>
-              <motion.button type="button"
-                onClick={exportAll}
-                className={libreGhostButtonClass}
-                title="导出全部"
-                whileTap={{ scale: 0.95 }}
-              >
-                <FaDownload className="w-3 h-3" />
-                导出全部
-              </motion.button>
-              <motion.button type="button"
-                onClick={handleBatchDelete}
-                disabled={selectedIds.length === 0}
-                className={`${libreGhostButtonClass} ${selectedIds.length === 0
-                  ? 'text-slate-300'
-                  : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-                  }`}
-                title="批量删除所选"
-                whileTap={{ scale: 0.95 }}
-              >
-                <FaTrash className="w-3 h-3" />
-                批量删除
-              </motion.button>
-            </div>
-          </div>
-
-          {/* 聊天记录内容区域 */}
-          <div className="border-t border-slate-200 pt-4">
-            {loadingHistory ? (
-              <UnifiedLoadingSpinner
-                size="md"
-                text="正在加载聊天历史..."
-                className="py-8"
-              />
-            ) : (
-              <div className="max-h-[60vh] overflow-auto pr-1 min-w-0">
-                {streaming && (
-                  <motion.div
-                    className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                  >
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
-                        <FaRobot className="h-4 w-4 text-slate-500" />
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-slate-700">助手</span>
-                        <span className="text-xs text-slate-500">生成中...</span>
-                      </div>
-                    </div>
-                    {renderChatContent(streamContent || '...', 'assistant', false)}
-                  </motion.div>
-                )}
-                {history && history.history.length > 0 ? (
-                  <div className="space-y-5">
-                    {history.history.map((m: HistoryItem, idx: number) => (
-                      <motion.div
-                        key={idx}
-                        className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, delay: 0.05 * idx }}
-                      >
-                        <div className={`rounded-2xl border p-4 shadow-sm ${
-                          m.role === 'user'
-                            ? 'max-w-[min(92%,_720px)] border-slate-200 bg-slate-50'
-                            : 'w-full max-w-[980px] border-slate-200 bg-white'
-                        }`}>
-                          <div className="mb-3 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <div className="flex items-center gap-2">
-                                <div className={`flex h-8 w-8 items-center justify-center rounded-full border ${
-                                  m.role === 'user'
-                                    ? 'border-slate-300 bg-white text-slate-600'
-                                    : 'border-slate-200 bg-slate-50 text-slate-500'
-                                  }`}>
-                                  {m.role === 'user' ? (
-                                    <FaUser className="h-4 w-4" />
-                                  ) : (
-                                    <FaRobot className="h-4 w-4" />
-                                  )}
-                                </div>
-                                <div className="flex flex-col">
-                                  <span className="text-sm font-medium text-slate-700">
-                                    {m.role === 'user' ? '用户' : '助手'}
-                                  </span>
-                                  {m.createdAt && (
-                                    <span className="text-xs text-slate-500">{m.createdAt}</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {m.id && (
-                                <input
-                                  type="checkbox"
-                                  className="w-4 h-4"
-                                  checked={selectedIds.includes(m.id)}
-                                  onChange={() => toggleSelect(m.id)}
-                                  title="选择此消息"
-                                  aria-label="选择此消息"
-                                />
-                              )}
-                            </div>
-                          </div>
-                          {renderChatContent(m.content, m.role)}
-                          {isAdmin && m.role !== 'user' && m.aiErrorDetails && (
-                            <AiErrorDetailsPanel diagnostics={m.aiErrorDetails} />
-                          )}
-                          {m.id && (
-                            <div className="mt-3 flex justify-end gap-2">
-                              <motion.button type="button"
-                                onClick={() => handleEdit(m.id, m.content)}
-                                className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/80 px-3 py-1 text-xs text-slate-700 transition hover:bg-white"
-                                whileTap={{ scale: 0.95 }}
-                              >
-                                <FaEdit className="w-3 h-3" />
-                                编辑
-                              </motion.button>
-                              {m.role !== 'user' && (
-                                <motion.button type="button"
-                                  onClick={() => handleRetry(m.id)}
-                                  className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/80 px-3 py-1 text-xs text-slate-700 transition hover:bg-white"
-                                  whileTap={{ scale: 0.95 }}
-                                >
-                                  <FaRedo className="w-3 h-3" />
-                                  重试
-                                </motion.button>
-                              )}
-                              <motion.button type="button"
-                                onClick={() => handleDelete(m.id)}
-                                className="inline-flex items-center gap-1 rounded-2xl border border-rose-200 bg-rose-50/70 px-3 py-1 text-xs text-rose-700 transition hover:bg-rose-50"
-                                whileTap={{ scale: 0.95 }}
-                              >
-                                <FaTrash className="w-3 h-3" />
-                                删除
-                              </motion.button>
-                            </div>
-                          )}
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="py-12 text-center text-slate-500">
-                    {historyError ? (
-                      <>
-                        <FaHistory className="mx-auto mb-4 h-12 w-12 text-rose-300" />
-                        <div className="text-rose-700">{historyError}</div>
-                        <div className="mt-1 text-xs text-slate-500">
-                          这次请求失败了，页面上的历史没有被清空。
-                        </div>
-                        <motion.button type="button"
-                          onClick={() => { void fetchHistory(page); }}
-                          className={`${libreGhostButtonClass} mx-auto mt-4`}
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          <FaRedo className="mr-1" />
-                          重试
-                        </motion.button>
-                      </>
-                    ) : (
-                      <>
-                        <FaHistory className="mx-auto mb-4 h-12 w-12 text-slate-300" />
-                        {loadingHistory ? '加载中...' : '暂无历史记录'}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            {/* 分页控制 */}
-            {history && history.history.length > 0 && (
-              <div className="mt-6 flex flex-col items-center gap-2 sm:flex-row sm:justify-between border-t border-slate-200 pt-4">
-                <motion.button type="button"
-                  className={libreGhostButtonClass}
-                  disabled={page <= 1}
-                  onClick={() => {
-                    setNotification({ type: 'info', message: '正在加载上一页...' });
-                    fetchHistory(Math.max(1, page - 1));
-                  }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <FaChevronLeft className="text-xs" />
-                  上一页
-                </motion.button>
-                <motion.button type="button"
-                  className={libreGhostButtonClass}
-                  disabled={history ? page >= history.totalPages : true}
-                  onClick={() => {
-                    setNotification({ type: 'info', message: '正在加载下一页...' });
-                    fetchHistory(page + 1);
-                  }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  下一页
-                  <FaChevronRight className="text-xs" />
-                </motion.button>
-              </div>
-            )}
-          </div>
-        </motion.div>
+        <LibreChatHistorySection
+          history={history}
+          page={page}
+          historyView={historyView}
+          setHistoryView={setHistoryView}
+          loadingHistory={loadingHistory}
+          historyError={historyError}
+          streaming={streaming}
+          streamContent={streamContent}
+          selectedIds={selectedIds}
+          isAdmin={isAdmin}
+          onRefresh={refreshHistory}
+          onExportCurrentPage={exportCurrentPage}
+          onExportAll={exportAll}
+          onBatchDelete={handleBatchDelete}
+          onToggleSelect={toggleSelect}
+          onEdit={handleEdit}
+          onRetry={handleRetry}
+          onDelete={handleDelete}
+          onFetchHistory={(toPage) => { void fetchHistory(toPage); }}
+          onNotifyLoadingPage={(msg) => setNotification({ type: 'info', message: msg })}
+          renderChatContent={renderChatContent}
+        />
 
         {/* 单次实时对话框 */}
         <LibreChatRealtimeDialog />
