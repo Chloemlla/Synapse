@@ -9,15 +9,15 @@ jest.mock("../../src/utils/logger", () => ({
   __esModule: true,
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
-jest.mock("../../src/services/mongoService", () => ({
+jest.mock("../../src/services/infra/mongoService", () => ({
   mongoose: { connection: { db: undefined, readyState: 1 } },
   isConnected: () => true,
 }));
 // 只隔离服务模块装配；使用真实规范化函数，绝不 mock Mongo collection / createIndex / 过滤求值。
 jest.mock("../../src/models/blockedIdentityModel", () => ({ BlockedIdentityModel: {} }));
 
-const { mongoose } = require("../../src/services/mongoService");
-const { runSchemaMigrations } = require("../../src/services/migrationRunner");
+const { mongoose } = require("../../src/services/infra/mongoService");
+const { runSchemaMigrations } = require("../../src/services/migrations/migrationRunner");
 const {
   rc47UserDataPartialUniqueIndexes: migration,
   rc47ActiveIndexFilterRepair: repair,

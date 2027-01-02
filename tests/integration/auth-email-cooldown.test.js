@@ -1,10 +1,10 @@
 const { Mongoose } = require("mongoose");
 const os = require("os");
 const mockMongoose = new Mongoose();
-jest.mock("../../src/services/mongoService", () => ({ mongoose: mockMongoose }));
+jest.mock("../../src/services/infra/mongoService", () => ({ mongoose: mockMongoose }));
 jest.mock("../../src/utils/logger", () => ({ __esModule: true, default: { warn: jest.fn() } }));
 
-const { reserveAuthEmail, completeAuthEmail, releaseAuthEmail } = require("../../src/services/authEmailCooldownService");
+const { reserveAuthEmail, completeAuthEmail, releaseAuthEmail } = require("../../src/services/auth/authEmailCooldownService");
 const describeReplica = process.env.MONGO_REPLICA_URI ? describe : describe.skip;
 
 describeReplica("Authentication email Mongo cooldown", () => {

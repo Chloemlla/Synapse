@@ -2,7 +2,7 @@ const { Mongoose } = require("mongoose");
 const os = require("os");
 const mockMongoose = new Mongoose();
 
-jest.mock("../../src/services/mongoService", () => ({ mongoose: mockMongoose, isConnected: () => mockMongoose.connection.readyState === 1 }));
+jest.mock("../../src/services/infra/mongoService", () => ({ mongoose: mockMongoose, isConnected: () => mockMongoose.connection.readyState === 1 }));
 jest.mock("../../src/utils/logger", () => ({
   __esModule: true,
   default: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
@@ -29,7 +29,7 @@ const {
   discardStepUpGrant,
   signChallengeTicket,
   verifyChallengeTicket,
-} = require("../../src/services/stepUpService");
+} = require("../../src/services/auth/stepUpService");
 
 const describeReplica = process.env.MONGO_REPLICA_URI ? describe : describe.skip;
 

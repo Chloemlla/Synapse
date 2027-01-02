@@ -3,13 +3,13 @@ const os = require("os");
 const mockMongoose = new Mongoose();
 const mockEmailConfig = { quotaTotal: 100, outemailQuotaTotal: 100 };
 
-jest.mock("../../src/services/mongoService", () => ({ mongoose: mockMongoose }));
-jest.mock("../../src/services/runtimeConfigService", () => ({
+jest.mock("../../src/services/infra/mongoService", () => ({ mongoose: mockMongoose }));
+jest.mock("../../src/services/runtimeConfig/runtimeConfigService", () => ({
   RuntimeConfigService: { getCachedConfig: () => ({ email: mockEmailConfig }) },
 }));
 jest.mock("../../src/utils/logger", () => ({ __esModule: true, default: { error: jest.fn() } }));
 
-const quota = require("../../src/services/emailQuotaService");
+const quota = require("../../src/services/email/emailQuotaService");
 const describeReplica = process.env.MONGO_REPLICA_URI ? describe : describe.skip;
 
 describeReplica("Email quota Mongo reservations", () => {

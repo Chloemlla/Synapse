@@ -64,7 +64,7 @@
         ]
       },
       "evidence": [
-        "src/services/userService.ts"
+        "src/services/account/userService.ts"
       ]
     },
     {
@@ -282,7 +282,7 @@
       },
       "evidence": [
         "src/models/policyConsentModel.ts",
-        "src/services/policyConsentService.ts"
+        "src/services/policy/policyConsentService.ts"
       ]
     },
     {
@@ -378,7 +378,7 @@
       },
       "evidence": [
         "src/models/auditLogModel.ts",
-        "src/services/auditLogService.ts"
+        "src/services/audit/auditLogService.ts"
       ]
     },
     {
@@ -423,8 +423,8 @@
         ]
       },
       "evidence": [
-        "src/services/dataCollectionService.ts",
-        "src/services/usageAnalyticsService.ts"
+        "src/services/dataCollection/dataCollectionService.ts",
+        "src/services/telemetry/usageAnalyticsService.ts"
       ]
     },
     {
@@ -683,7 +683,7 @@
       },
       "evidence": [
         "src/models/authSessionModel.ts",
-        "src/services/userService.ts",
+        "src/services/account/userService.ts",
         "src/utils/securitySession.ts"
       ],
       "userFacing": {
@@ -816,8 +816,8 @@
       },
       "evidence": [
         "src/models/tamperEventModel.ts",
-        "src/services/tamperEventStore.ts",
-        "src/services/tamperService.ts"
+        "src/services/risk/tamperEventStore.ts",
+        "src/services/risk/tamperService.ts"
       ]
     },
     {
@@ -883,8 +883,8 @@
       },
       "evidence": [
         "src/models/proxycheckRiskCacheModel.ts",
-        "src/services/ipRiskService.ts",
-        "src/controllers/ipRiskLogController.ts",
+        "src/services/ip/ipRiskService.ts",
+        "src/controllers/ip/ipRiskLogController.ts",
         "src/routes/admin/ipRiskLogs.ts"
       ]
     },
@@ -930,8 +930,8 @@
       },
       "evidence": [
         "src/models/proxycheckLookupLogModel.ts",
-        "src/services/ipRiskService.ts",
-        "src/controllers/ipRiskLogController.ts",
+        "src/services/ip/ipRiskService.ts",
+        "src/controllers/ip/ipRiskLogController.ts",
         "src/routes/admin/ipRiskLogs.ts"
       ]
     },
@@ -984,9 +984,9 @@
       },
       "evidence": [
         "src/models/proxycheckProbeReportModel.ts",
-        "src/controllers/ipRiskController.ts",
-        "src/controllers/ipRiskLogController.ts",
-        "frontend/src/components/ClientOriginProbe.tsx"
+        "src/controllers/ip/ipRiskController.ts",
+        "src/controllers/ip/ipRiskLogController.ts",
+        "frontend/src/components/captcha/ClientOriginProbe.tsx"
       ]
     },
     {
@@ -1046,7 +1046,7 @@
       },
       "evidence": [
         "src/models/mobileClientTokenModel.ts",
-        "src/services/mobileLoginService.ts"
+        "src/services/auth/mobileLoginService.ts"
       ]
     },
     {
@@ -1102,7 +1102,7 @@
       },
       "evidence": [
         "src/models/apiKeyModel.ts",
-        "src/services/userService.ts"
+        "src/services/account/userService.ts"
       ],
       "userFacing": {
         "label": "API Key",
@@ -1160,7 +1160,7 @@
       },
       "evidence": [
         "src/models/bilibiliCookieReportModel.ts",
-        "src/services/bilibiliCookieReportService.ts",
+        "src/services/bilibili/bilibiliCookieReportService.ts",
         "src/routes/bilibiliCookieReportRoutes.ts"
       ]
     },
@@ -1201,7 +1201,7 @@
       },
       "evidence": [
         "src/models/emailSuppressionModel.ts",
-        "src/services/emailSuppressionService.ts",
+        "src/services/email/emailSuppressionService.ts",
         "src/routes/admin/integrations.ts"
       ]
     },
@@ -1241,7 +1241,7 @@
       },
       "evidence": [
         "src/models/recommendationFeedbackModel.ts",
-        "src/services/recommendationService.ts",
+        "src/services/integrations/recommendationService.ts",
         "src/controllers/recommendationController.ts"
       ]
     },
@@ -1287,8 +1287,8 @@
         "surface": "GET /api/webhook-events (superadmin only; the list and detail endpoints are intentionally superadmin-gated because raw payloads carry third-party data)"
       },
       "evidence": [
-        "src/services/webhookEventService.ts",
-        "src/controllers/webhookController.ts",
+        "src/services/integrations/webhookEventService.ts",
+        "src/controllers/integrations/webhookController.ts",
         "src/routes/admin/integrations.ts"
       ]
     },
@@ -2121,8 +2121,8 @@
       },
       "evidence": [
         "src/models/ticketModel.ts",
-        "src/controllers/ticketController.ts",
-        "frontend/src/components/TicketSystem.tsx"
+        "src/controllers/ticket/ticketController.ts",
+        "frontend/src/components/ticket/TicketSystem.tsx"
       ]
     },
     {
@@ -2164,7 +2164,7 @@
       },
       "evidence": [
         "src/models/ticketAttachmentModel.ts",
-        "src/controllers/ticketController.ts",
+        "src/controllers/ticket/ticketController.ts",
         "src/utils/ticketAttachments.ts"
       ]
     },
@@ -2211,7 +2211,7 @@
       },
       "evidence": [
         "src/models/legalHoldModel.ts",
-        "src/services/legalHoldService.ts",
+        "src/services/legal/legalHoldService.ts",
         "src/routes/admin/legalHolds.ts"
       ]
     },
@@ -2261,7 +2261,7 @@
       },
       "evidence": [
         "src/models/forensicAuditModel.ts",
-        "src/services/forensicAuditService.ts"
+        "src/services/audit/forensicAuditService.ts"
       ]
     },
     {
@@ -2314,7 +2314,7 @@
       },
       "evidence": [
         "src/models/forensicAuditModel.ts",
-        "src/services/forensicAuditService.ts"
+        "src/services/audit/forensicAuditService.ts"
       ]
     },
     {
@@ -2372,7 +2372,7 @@
         "includes": []
       },
       "evidence": [
-        "src/services/clientTelemetryService.ts",
+        "src/services/telemetry/clientTelemetryService.ts",
         "src/models/clientTelemetryModel.ts",
         "frontend/src/utils/clientTelemetry.ts"
       ]

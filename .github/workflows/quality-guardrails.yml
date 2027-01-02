@@ -113,7 +113,7 @@ jobs:
           node scripts/verify-build-info.mjs
 
       - name: Footer build information regressions
-        run: pnpm --dir frontend exec vitest run src/components/Footer.test.tsx
+        run: pnpm --dir frontend exec vitest run src/components/shared/Footer.test.tsx
 
       - name: Enforce frontend bundle budget
         run: pnpm run check:frontend-bundle
