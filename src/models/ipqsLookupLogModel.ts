@@ -63,8 +63,6 @@ const IpqsLookupLogSchema = new mongoose.Schema<IpqsLookupLogDoc>(
   },
 );
 
-import { LOG_RETENTION_DAYS } from "../config/logRetentionPolicy";
-
 // This collection is write-only (grep confirms no find/aggregate consumers anywhere in
 // the repo). The previous 7 query indexes were pure write amplification — keep them absent.
 // Only retain a TTL index so diagnostic rows do not grow without bound.
