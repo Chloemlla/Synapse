@@ -424,10 +424,11 @@ export async function queryUnifiedSecurityEvents(params: {
           if (eventTypeRe) filter.eventType = eventTypeRe;
           if (dateRange) filter.timestamp = dateRange;
           const rows = await TamperEventModel.find(filter).sort({ timestamp: -1 }).limit(limit).lean();
+          const fallbackTamperType = "tamper";
           return rows.map((row: any) => ({
             source: "tamper_events" as const,
             id: String(row.eventId ?? row._id ?? ""),
-            eventType: String(row.eventType ?? row.tamperType ?? "tamper"),
+            eventType: String(row.eventType ?? row.tamperType ?? fallbackTamperType),
             severity: row.severity ? String(row.severity) : undefined,
             ip: row.ip ? String(row.ip) : undefined,
             message: row.url ? String(row.url) : undefined,

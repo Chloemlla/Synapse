@@ -34,7 +34,7 @@ const mockReportCap = jest.fn();
 
 jest.mock("../services/auth/mobileTokenLineageAlertService", () => {
   const actual = jest.requireActual<typeof import("../services/auth/mobileTokenLineageAlertService")>(
-    "../services/mobileTokenLineageAlertService",
+    "../services/auth/mobileTokenLineageAlertService",
   );
   return {
     ...actual,

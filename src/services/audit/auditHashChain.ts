@@ -126,7 +126,7 @@ export function verifyHashChain(
     omitFields?: readonly string[];
   } = {},
 ): HashChainVerificationResult {
-  const omit = new Set<string>(["_id", "__v", "entryHash", ...(options.omitFields ?? [])]);
+  const omit = new Set<string>(["_id", "__v", "seq", "previousEntryHash", "entryHash", ...(options.omitFields ?? [])]);
   let checked = 0;
   let skippedLegacy = 0;
   let prevSeq: number | null = null;

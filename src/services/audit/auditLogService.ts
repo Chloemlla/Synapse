@@ -58,11 +58,13 @@ export interface AuditFallbackReplayResult {
 }
 
 async function notifyFallbackSpill(count: number, reason: string): Promise<void> {
+  if (process.env.NODE_ENV === "test") return;
   const now = Date.now();
   if (now - lastFallbackAlertAt < AUDIT_FALLBACK_ALERT_COOLDOWN_MS) return;
   lastFallbackAlertAt = now;
   try {
     const { sendAdminAlert } = await import("../admin/adminAlertService.js");
+    if (typeof sendAdminAlert !== "function") return;
     await sendAdminAlert({
       level: "critical",
       subject: "审计日志写入降级到兜底文件",

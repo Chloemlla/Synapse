@@ -65,7 +65,7 @@ describe("RC47 migration plan and actions", () => {
     expect(migrationFilter).toBe(ACTIVE_USER_PARTIAL_FILTER);
     expect(migrationFilter).toEqual({ $or: [{ deletedAt: 0 }, { deletedAt: null }] });
     // 不加载 userService 的业务依赖；钉住两条 schema 声明都消费共享绑定。
-    const source = fs.readFileSync(path.resolve(__dirname, "../services/userService.ts"), "utf8");
+    const source = fs.readFileSync(path.resolve(__dirname, "../services/account/userService.ts"), "utf8");
     expect(source).toMatch(/import \{[^}]*ACTIVE_USER_PARTIAL_FILTER[^}]*\} from "\.\.\/utils\/softDeleteState"/);
     for (const field of ["email", "username"]) {
       expect(source).toMatch(new RegExp(`userSchema\\.index\\(\\s*\\{ ${field}: 1 \\},\\s*\\{ unique: true, partialFilterExpression: ACTIVE_USER_PARTIAL_FILTER, collation: \\{ locale: "simple" \\} \\}`));

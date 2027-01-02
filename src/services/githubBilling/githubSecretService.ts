@@ -1,5 +1,3 @@
-import * as sodium from "libsodium-wrappers";
-
 export interface GithubTarget {
   owner: string;
   repo: string;
@@ -22,6 +20,7 @@ export function getGithubTarget(): GithubTarget {
  * @returns The base64-encoded ciphertext.
  */
 export async function encryptRepoSecret(value: string, publicKeyBase64: string): Promise<string> {
+  const sodium = await import("libsodium-wrappers");
   await sodium.ready;
   const publicKey = Buffer.from(publicKeyBase64, "base64");
   const message = Buffer.from(value, "utf8");

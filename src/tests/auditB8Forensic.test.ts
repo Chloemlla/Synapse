@@ -114,6 +114,9 @@ describe("导出源字段白名单", () => {
 
 describe("取证事件双写", () => {
   it("同时写普通审计与不设 TTL 的取证集合", async () => {
+    jest.spyOn(ForensicAuditLogModel, "findOne").mockReturnValue({
+      sort: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+    } as never);
     const createSpy = jest
       .spyOn(ForensicAuditLogModel, "create")
       .mockResolvedValue({ eventId: "fev_test" } as never);

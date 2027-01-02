@@ -43,7 +43,7 @@ jest.mock("../models/policyConsentModel", () => ({
 
 // 真实实现：只被模型层替身挡在库外，判定逻辑本身是真跑。
 const realService = jest.requireActual<typeof import("../services/policy/policyConsentService")>(
-  "../services/policyConsentService",
+  "../services/policy/policyConsentService",
 );
 
 const mockResolveViews = resolveFeatureConsentViews as jest.MockedFunction<typeof resolveFeatureConsentViews>;

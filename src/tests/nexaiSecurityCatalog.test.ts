@@ -118,7 +118,7 @@ describe("nexaiSecurityCatalog", () => {
 
   it("labels every member of the risk enums declared in the source tree", () => {
     const scopes = unionMembers(
-      readFileSync(join(SRC_ROOT, "services", "riskExemption.ts"), "utf8"),
+      readFileSync(join(SRC_ROOT, "services", "risk", "riskExemption.ts"), "utf8"),
       "RiskExemptionScope",
     );
     expect(scopes.length).toBeGreaterThan(0);
