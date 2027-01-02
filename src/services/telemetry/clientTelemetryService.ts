@@ -9,6 +9,7 @@ import {
   normalizeIpForStorage,
   openIdentity,
 } from "./telemetryIdentity";
+import { isSensitiveAuditField } from "../../utils/auditRedaction";
 import { buildTelemetryExclusionClauses, parsePathExclusions } from "../../utils/pathExclusions";
 
 // 客户端遥测的写入与读取。写入路径必须对客户端数据保持不信任：
@@ -126,7 +127,7 @@ function sanitizeContext(value: unknown, depth = 0): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
     if (!key || key.length > 60 || key.startsWith("$") || key.includes(".")) continue;
-    if (/^(password|passwd|secret|token|authorization|cookie|credential|apikey|api_key)$/i.test(key)) continue;
+    if (isSensitiveAuditField(key)) continue;
     if (item === null || typeof item === "boolean" || typeof item === "number") {
       out[key] = item;
     } else if (typeof item === "string") {

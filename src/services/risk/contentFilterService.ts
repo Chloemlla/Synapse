@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import axios from "axios";
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 
 interface ContentFilterResponse {
   text: string;

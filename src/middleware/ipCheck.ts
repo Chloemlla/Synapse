@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { config } from "../config/config";
 import { getIPInfo, isIPAllowed } from "../services/ip/ip";
 import { extractRealIP } from "../utils/ipUtils";
-import { logger } from "../services/infra/logger";
+import logger from "../utils/logger";
 
 /**
  * IP地址验证函数
@@ -86,7 +86,7 @@ export async function ipCheckMiddleware(req: Request, res: Response, next: NextF
     }
 
     getIPInfo(realIP)
-      .then((ipInfo) => logger.log("IP信息", { ip: realIP, ipInfo }))
+      .then((ipInfo) => logger.info("IP信息", { ip: realIP, ipInfo }))
       .catch((error) => logger.error("IP归属地查询失败", error));
 
     next();

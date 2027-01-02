@@ -1,5 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 import mongoose, { Schema } from "mongoose";
+import { LOG_RETENTION_DAYS } from "../../config/logRetentionPolicy";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
 
 // WebhookEvent document interface
@@ -56,6 +57,11 @@ const WebhookEventSchema = new Schema<WebhookEventDoc>(
 WebhookEventSchema.index({ provider: 1, routeKey: 1, eventId: 1 }, { unique: false });
 WebhookEventSchema.index({ routeKey: 1, receivedAt: -1 });
 WebhookEventSchema.index({ type: 1, status: 1, receivedAt: -1 });
+// 与 ecoenchants_webhook_events 对齐：90 天自动回收，防止原始 payload 无限累积。
+WebhookEventSchema.index(
+  { receivedAt: 1 },
+  { expireAfterSeconds: LOG_RETENTION_DAYS.webhookEvents * 24 * 60 * 60 },
+);
 WebhookEventSchema.pre("save", function (this: WebhookEventDoc) {
   this.updatedAt = new Date();
 });

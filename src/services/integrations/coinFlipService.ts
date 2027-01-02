@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 import CoinFlipModel from "../../models/coinFlipModel";
 
 export type CoinFlipResult = "heads" | "tails";

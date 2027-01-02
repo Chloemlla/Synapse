@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import { join } from "node:path";
 import axios, { type AxiosError } from "axios";
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 import { mongoose } from "../infra/mongoService";
 import { registerShutdownStep, installShutdownHandlers } from "../infra/shutdown";
 
@@ -417,7 +417,7 @@ async function processBulkWrite(): Promise<void> {
       incrementStat("bulkWriteCount");
       bulkWriteBackoffMs = BULK_WRITE_INTERVAL;
 
-      logger.log(`批量写入${itemsToWrite.length}条IP信息到MongoDB`);
+      logger.info(`批量写入${itemsToWrite.length}条IP信息到MongoDB`);
 
       // 更新本地缓存
       itemsToWrite.forEach((item) => {
@@ -507,7 +507,7 @@ async function initializeLocalStorage(): Promise<void> {
           timestamp: doc.timestamp instanceof Date ? doc.timestamp.getTime() : doc.timestamp,
         });
       }
-      logger.log(`从MongoDB加载${all.length}条IP记录到本地缓存`);
+      logger.info(`从MongoDB加载${all.length}条IP记录到本地缓存`);
       return;
     }
   } catch (error) {
@@ -517,16 +517,16 @@ async function initializeLocalStorage(): Promise<void> {
   try {
     if (!existsSync(DATA_DIR)) {
       await mkdir(DATA_DIR, { recursive: true });
-      logger.log("已创建 IP 信息数据目录");
+      logger.info("已创建 IP 信息数据目录");
     }
     if (!existsSync(IP_DATA_FILE)) {
       await writeFile(IP_DATA_FILE, JSON.stringify({}, null, 2));
-      logger.log("已创建空的 IP 信息文件");
+      logger.info("已创建空的 IP 信息文件");
     } else {
       try {
         const data = await readFile(IP_DATA_FILE, "utf-8");
         Object.assign(LOCAL_CACHE, JSON.parse(data));
-        logger.log(`从本地存储加载了 ${Object.keys(LOCAL_CACHE).length} 条 IP 记录`);
+        logger.info(`从本地存储加载了 ${Object.keys(LOCAL_CACHE).length} 条 IP 记录`);
       } catch (error) {
         logger.error("读取 IP 信息文件失败，创建新文件:", error);
         await writeFile(IP_DATA_FILE, JSON.stringify({}, null, 2));
@@ -630,7 +630,7 @@ async function queryIPFromMongoDB(ip: string): Promise<IPInfo | null> {
         )
           .exec()
           .catch((err) => {
-            logger.log("更新IP查询统计失败:", { ip, error: err.message });
+            logger.info("更新IP查询统计失败:", { ip, error: err.message });
           });
 
         return info;
@@ -638,7 +638,7 @@ async function queryIPFromMongoDB(ip: string): Promise<IPInfo | null> {
     }
   } catch (error) {
     // 静默处理错误，不影响主流程
-    logger.log("异步MongoDB查询失败:", { ip, error: error instanceof Error ? error.message : String(error) });
+    logger.info("异步MongoDB查询失败:", { ip, error: error instanceof Error ? error.message : String(error) });
   }
   return null;
 }
@@ -683,7 +683,7 @@ const cacheCleanupInterval = setInterval(() => {
   expiredKeys.forEach((key) => ipCache.delete(key));
 
   if (expiredKeys.length > 0) {
-    logger.log(`清理${expiredKeys.length}个过期IP缓存`);
+    logger.info(`清理${expiredKeys.length}个过期IP缓存`);
   }
 }, 300000); // 5分钟清理一次
 cacheCleanupInterval.unref?.();
@@ -739,14 +739,14 @@ function resetIPServiceStats(): void {
   responseTimeIndex = 0;
   responseTimeCount = 0;
   responseTimeSum = 0;
-  logger.log("IP服务统计信息已重置");
+  logger.info("IP服务统计信息已重置");
 }
 
 // 定期输出性能统计
 const statsInterval = setInterval(() => {
   const stats = getIPServiceStats();
   if (stats.totalQueries > 0) {
-    logger.log("IP服务性能统计:", {
+    logger.info("IP服务性能统计:", {
       总查询数: stats.totalQueries,
       缓存命中率: `${stats.cacheHitRate.toFixed(2)}%`,
       MongoDB命中率: `${stats.mongoHitRate.toFixed(2)}%`,
@@ -775,18 +775,18 @@ function resolveIPInfoDeduped(ip: string): Promise<IPInfo> {
     if (localInfo) {
       incrementStat("mongoHits");
       setIpCache(ip, { info: localInfo, timestamp: Date.now() });
-      logger.log("使用本地存储的IP信息", { ip });
+      logger.info("使用本地存储的IP信息", { ip });
       return localInfo;
     }
 
     // 调用外部API（G5-10: 去掉 withRetry 嵌套重试，由 getIPInfo 的总预算兜底）
-    logger.log("开始查询外部API获取IP信息", { ip });
+    logger.info("开始查询外部API获取IP信息", { ip });
     return await withConcurrencyLimit(async () => {
       const info = await tryAllProviders(ip);
       incrementStat("apiCalls");
       setIpCache(ip, { info, timestamp: Date.now() });
       await saveIPInfoToLocal(info);
-      logger.log("成功获取IP信息", { ip, info });
+      logger.info("成功获取IP信息", { ip, info });
       return info;
     });
   })().finally(() => {
@@ -825,7 +825,7 @@ export async function getIPInfo(ip: string): Promise<IPInfo> {
     }
     // 先判内网（IPv4/IPv6 都覆盖），再区分公网 IPv6 / 公网 IPv4。
     if (isPrivateIP(normalizedIp)) {
-      logger.log("检测到内网IP，返回本地信息", { ip: normalizedIp });
+      logger.info("检测到内网IP，返回本地信息", { ip: normalizedIp });
       return getPrivateIPInfo(normalizedIp);
     }
     // G5-16: 公网 IPv6 现有 provider 不支持，明确返回"未知"而不是"非法IP"。
@@ -852,7 +852,7 @@ export async function getIPInfo(ip: string): Promise<IPInfo> {
     const cached = ipCache.get(normalizedIp);
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
       incrementStat("cacheHits");
-      logger.log("使用内存缓存的IP信息", { ip: normalizedIp });
+      logger.info("使用内存缓存的IP信息", { ip: normalizedIp });
       return cached.info;
     }
 
@@ -902,7 +902,7 @@ export function isIPAllowed(ip: string): boolean {
 
 // 优雅关闭函数
 async function gracefulShutdown(): Promise<void> {
-  logger.log("开始IP服务优雅关闭...");
+  logger.info("开始IP服务优雅关闭...");
 
   try {
     // 等待批量写入队列处理完成
@@ -910,14 +910,14 @@ async function gracefulShutdown(): Promise<void> {
     const maxWait = 30; // 最多等待30秒
 
     while (bulkWriteQueue.length > 0 && waitCount < maxWait) {
-      logger.log(`等待批量写入队列处理完成，剩余${bulkWriteQueue.length}项...`);
+      logger.info(`等待批量写入队列处理完成，剩余${bulkWriteQueue.length}项...`);
       await new Promise((resolve) => setTimeout(resolve, 1000));
       waitCount++;
     }
 
     // 强制处理剩余的批量写入
     if (bulkWriteQueue.length > 0) {
-      logger.log(`强制处理剩余的${bulkWriteQueue.length}项批量写入...`);
+      logger.info(`强制处理剩余的${bulkWriteQueue.length}项批量写入...`);
       await processBulkWrite();
     }
 
@@ -929,9 +929,9 @@ async function gracefulShutdown(): Promise<void> {
 
     // 输出最终统计信息
     const finalStats = getIPServiceStats();
-    logger.log("IP服务最终统计信息:", finalStats);
+    logger.info("IP服务最终统计信息:", finalStats);
 
-    logger.log("IP服务优雅关闭完成");
+    logger.info("IP服务优雅关闭完成");
   } catch (error) {
     logger.error("IP服务关闭过程中发生错误:", error);
   }

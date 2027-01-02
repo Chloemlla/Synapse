@@ -1,4 +1,5 @@
 import axios from "axios";
+import { LOG_RETENTION_DAYS } from "../../config/logRetentionPolicy";
 import logger from "../../utils/logger";
 import { createServiceConfig, ProductionServiceBase } from "../../utils/ProductionServiceBase";
 import { mongoose } from "../infra/mongoService";
@@ -77,6 +78,10 @@ LifeAPILogSchema.index({ apiType: 1, "metadata.requestTime": -1 }); // 按API类
 LifeAPILogSchema.index({ "metadata.cacheHit": 1, "metadata.requestTime": -1 }); // 缓存命中统计
 LifeAPILogSchema.index({ "response.success": 1, "metadata.requestTime": -1 }); // 成功率统计
 LifeAPILogSchema.index({ "metadata.duration": 1 }); // 性能分析
+LifeAPILogSchema.index(
+  { "metadata.requestTime": 1 },
+  { expireAfterSeconds: LOG_RETENTION_DAYS.lifeApiLogs * 24 * 60 * 60 },
+);
 
 const LifeAPILogModel = mongoose.models.LifeAPILog || mongoose.model<LifeAPILogDoc>("LifeAPILog", LifeAPILogSchema);
 

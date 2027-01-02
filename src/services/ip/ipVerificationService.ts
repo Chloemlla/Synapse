@@ -5,6 +5,7 @@ import { config } from "../../config/config";
 import { IpqsLookupLogModel } from "../../models/ipqsLookupLogModel";
 import { type IpqsQuotaDoc, IpqsQuotaModel } from "../../models/ipqsQuotaModel";
 import { IpVerificationTokenModel } from "../../models/ipVerificationTokenModel";
+import { sanitizeAuditPayload } from "../../utils/auditRedaction";
 import logger from "../../utils/logger";
 import { buildScamalyticsLookupUrl, normalizeScamalyticsUser } from "../../utils/scamalytics";
 import { mongoose } from "../infra/mongoService";
@@ -259,7 +260,8 @@ function shouldRequireVerification(response: ScamalyticsResponse): LookupDecisio
 }
 
 function toLookupLogRawResponse(response?: ScamalyticsResponse): Record<string, unknown> | undefined {
-  return response ? { ...response } : undefined;
+  if (!response) return undefined;
+  return sanitizeAuditPayload(response, { maxStringLength: 1000, maxDepth: 6 }) as Record<string, unknown>;
 }
 
 async function ensureMongoIfEnabled(): Promise<boolean> {

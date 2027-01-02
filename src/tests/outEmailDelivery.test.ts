@@ -39,7 +39,7 @@ jest.mock("../services/apiKey/apiKeyService", () => ({ recordUsage: jest.fn(), v
 jest.mock("../utils/userStorage", () => ({ UserStorage: { getUserById: jest.fn() } }));
 jest.mock("../utils/announcementHtml", () => ({ sanitizeEmailHtml: (html: string) => html }));
 jest.mock("../services/email/htmlToPlainText", () => ({ plainTextifyHtmlContent: (content: string) => ({ text: content, html: content }) }));
-jest.mock("../services/infra/logger", () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
+jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
 
 import { sendOutEmail, sendOutEmailBatch } from "../services/email/outEmailService";
 

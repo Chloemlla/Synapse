@@ -412,7 +412,7 @@ const SHCTraceSchema = new mongoose.Schema(
   { collection: "shc_traces", timestamps: false },
 );
 
-// Keep security diagnostics for the same 90-day period as the audit log.
+// Keep security diagnostics for 90 days (independent from the 60-day audit_logs TTL).
 SHCTraceSchema.index({ time: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 // 管理端按「用户报的追踪码」反查同一次验证。
 SHCTraceSchema.index({ requestTraceId: 1, time: -1 });

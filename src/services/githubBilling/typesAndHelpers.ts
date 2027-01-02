@@ -250,7 +250,7 @@ const GitHubBillingLogSchema = new mongoose.Schema<GitHubBillingLogDoc>(
   { collection: "github_billing_logs" },
 );
 
-// 90 天 TTL，与 translationLogModel / auditLogModel 的日志保留期一致
+// 90 天 TTL（与 translationLogModel 一致；普通 audit_logs 已收窄为 60 天）
 GitHubBillingLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 
 export const GitHubBillingLogModel =

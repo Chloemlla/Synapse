@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import path from "node:path";
 import { isAdminRole } from "../../middleware/auth";
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 import { addRound, getAllRounds, getUserRecord, getUserRecordsByIds, updateRound, updateUserRecord, deleteAllRounds, deleteAllUserRecords } from "../lotteryStorage";
 import { AuditLogService, type AuditEntry } from "../audit/auditLogService";
 import { TurnstileService } from "../turnstile/turnstileService";

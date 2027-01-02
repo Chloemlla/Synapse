@@ -22,8 +22,9 @@ jest.mock("../middleware/auth", () => ({
   isAdminRole: (role: unknown) => role === "admin" || role === "superadmin",
 }));
 
-jest.mock("../services/infra/logger", () => ({
-  logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+jest.mock("../utils/logger", () => ({
+  __esModule: true,
+  default: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
 jest.mock("../services/lotteryStorage", () => ({

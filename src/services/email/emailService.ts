@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 import type { EmailRuntimeConfig } from "../../config/runtimeConfigDefaults";
 import { filterSuppressedEmails, normalizeEmail } from "./emailSuppressionService";
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 import { RuntimeConfigService } from "../runtimeConfig/runtimeConfigService";
 import { recordEmailTraces } from "./emailTraceService";
 
@@ -346,7 +346,7 @@ export class EmailService {
       const resend = getResendInstanceByDomain(domain, emailData.channel);
       const normalizedAttachments = EmailService.normalizeAttachments(emailData.attachments);
 
-      logger.log("开始发送邮件", {
+      logger.info("开始发送邮件", {
         from: emailData.from,
         to: deliverable.recipients,
         subject: emailData.subject,
@@ -376,7 +376,7 @@ export class EmailService {
         };
       }
 
-      logger.log("邮件发送成功", {
+      logger.info("邮件发送成功", {
         messageId: data?.id,
         acceptedCount: deliverable.recipients.length,
         acceptedRecipients: deliverable.recipients,
@@ -483,7 +483,7 @@ export class EmailService {
       }
 
       const ids = data?.data.map((item) => item.id);
-      logger.log("批量邮件发送成功", {
+      logger.info("批量邮件发送成功", {
         from: batchEmailData.from,
         count: deliverableMessages.length,
         ids,

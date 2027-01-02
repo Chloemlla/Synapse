@@ -1,4 +1,4 @@
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 
 interface ExemptionResult {
   exempted: boolean;
@@ -36,9 +36,9 @@ class DomainExemptionService {
       ? process.env.RECIPIENT_WHITELIST_DOMAINS.split(",").map((d) => d.trim())
       : ["gmail.com", "outlook.com", "yahoo.com", "qq.com", "163.com", "126.com"];
 
-    logger.log(`[DomainExemption] 初始化完成，豁免域名: ${this.exemptedDomains.join(", ")}`);
-    logger.log(`[DomainExemption] 内部域名: ${this.internalDomains.join(", ")}`);
-    logger.log(`[DomainExemption] 收件人白名单域名: ${this.recipientWhitelistDomains.join(", ")}`);
+    logger.info(`[DomainExemption] 初始化完成，豁免域名: ${this.exemptedDomains.join(", ")}`);
+    logger.info(`[DomainExemption] 内部域名: ${this.internalDomains.join(", ")}`);
+    logger.info(`[DomainExemption] 收件人白名单域名: ${this.recipientWhitelistDomains.join(", ")}`);
   }
 
   /**
@@ -89,7 +89,7 @@ class DomainExemptionService {
       domain,
     };
 
-    logger.log(`[DomainExemption] 检查域名 ${domain}: ${JSON.stringify(result)}`);
+    logger.info(`[DomainExemption] 检查域名 ${domain}: ${JSON.stringify(result)}`);
     return result;
   }
 
@@ -125,7 +125,7 @@ class DomainExemptionService {
       isWhitelisted,
     };
 
-    logger.log(`[DomainExemption] 检查收件人域名白名单 ${domain}: ${JSON.stringify(result)}`);
+    logger.info(`[DomainExemption] 检查收件人域名白名单 ${domain}: ${JSON.stringify(result)}`);
     return result;
   }
 
@@ -156,7 +156,7 @@ class DomainExemptionService {
   addExemptedDomain(domain: string): boolean {
     if (!this.exemptedDomains.includes(domain)) {
       this.exemptedDomains.push(domain);
-      logger.log(`[DomainExemption] 添加豁免域名: ${domain}`);
+      logger.info(`[DomainExemption] 添加豁免域名: ${domain}`);
       return true;
     }
     return false;
@@ -169,7 +169,7 @@ class DomainExemptionService {
     const index = this.exemptedDomains.indexOf(domain);
     if (index > -1) {
       this.exemptedDomains.splice(index, 1);
-      logger.log(`[DomainExemption] 移除豁免域名: ${domain}`);
+      logger.info(`[DomainExemption] 移除豁免域名: ${domain}`);
       return true;
     }
     return false;
@@ -181,7 +181,7 @@ class DomainExemptionService {
   addRecipientWhitelistDomain(domain: string): boolean {
     if (!this.recipientWhitelistDomains.includes(domain)) {
       this.recipientWhitelistDomains.push(domain);
-      logger.log(`[DomainExemption] 添加收件人白名单域名: ${domain}`);
+      logger.info(`[DomainExemption] 添加收件人白名单域名: ${domain}`);
       return true;
     }
     return false;
@@ -194,7 +194,7 @@ class DomainExemptionService {
     const index = this.recipientWhitelistDomains.indexOf(domain);
     if (index > -1) {
       this.recipientWhitelistDomains.splice(index, 1);
-      logger.log(`[DomainExemption] 移除收件人白名单域名: ${domain}`);
+      logger.info(`[DomainExemption] 移除收件人白名单域名: ${domain}`);
       return true;
     }
     return false;

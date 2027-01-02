@@ -18,8 +18,7 @@ jest.mock("../services/email/emailSuppressionService", () => ({
   normalizeEmail: (email: string) => typeof email === "string" && email.includes("@") ? email.trim().toLowerCase() : "",
   filterSuppressedEmails: (...args: unknown[]) => mockFilterSuppressed(...args),
 }));
-jest.mock("../services/infra/logger", () => ({ logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
-jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), error: jest.fn() } }));
+jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
 import { EmailService, getOutEmailServiceStatus } from "../services/email/emailService";
 import { sendEmail } from "../services/email/emailSender";

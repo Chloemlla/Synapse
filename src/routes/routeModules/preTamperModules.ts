@@ -354,6 +354,11 @@ export const preTamperRouteModules: RouteModule[] = [
     requiresAuth: "mixed",
     rateLimited: true,
     isPublic: "mixed",
+    rateLimitPolicy: {
+      mode: "route-module",
+      limiters: ["tamper-limiter"],
+      note: "Protected at mount by the /api/tamper tamper-limiter module (routeLimiterModules.ts); admin blocklist mutations also apply tamperAdminLimiter.",
+    },
     authPolicy: {
       mode: "mixed",
       handlers: ["authenticateToken", "adminOnly", "authenticateSuperAdmin"],

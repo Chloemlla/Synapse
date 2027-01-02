@@ -18,7 +18,7 @@ const router = Router();
  * 安全边界：
  *  - 限流按 IP + 设备指纹双桶（createLimiter 的匿名判据）；
  *  - 单批事件数、字段长度、URL、字符集全部由 service 再收敛一次，不信任客户端校验；
- *  - 原始 IP / 设备指纹只落 sha256 短摘要；响应体永远不包含其它客户端的任何数据。
+ *  - 原始 IP / 设备指纹落 sha256 短摘要与 AES-256-GCM 密封值（供超管溯源解密）；响应体永远不包含其它客户端的任何数据。
  */
 router.post("/report", clientTelemetryLimiter, async (req, res) => {
   try {

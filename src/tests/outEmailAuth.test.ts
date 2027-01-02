@@ -49,9 +49,9 @@ jest.mock("../services/infra/mongoService", () => {
   return { ...actual, mongoose: mongooseStub };
 });
 
-// outEmailService imports `./logger` (src/services/logger); mock that module path.
-jest.mock("../services/infra/logger", () => ({
-  logger: {
+jest.mock("../utils/logger", () => ({
+  __esModule: true,
+  default: {
     error: jest.fn(),
     info: jest.fn(),
     warn: jest.fn(),

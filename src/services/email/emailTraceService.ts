@@ -1,5 +1,5 @@
 import { mongoose } from "../infra/mongoService";
-import { logger } from "../infra/logger";
+import logger from "../../utils/logger";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
 
 /**

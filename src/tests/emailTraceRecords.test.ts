@@ -18,7 +18,7 @@ jest.mock("../services/email/emailSuppressionService", () => ({
   normalizeEmail: (email: string) => (typeof email === "string" && email.includes("@") ? email.trim().toLowerCase() : ""),
   filterSuppressedEmails: (...args: unknown[]) => mockFilterSuppressed(...args),
 }));
-jest.mock("../services/infra/logger", () => ({ logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
+jest.mock("../utils/logger", () => ({ __esModule: true, default: { info: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
 
 /** 溯源列表查询的链式替身：sort→skip→limit→lean→exec。 */
 function queryChain(result: unknown[]) {

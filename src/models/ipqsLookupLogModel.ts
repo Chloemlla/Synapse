@@ -1,3 +1,4 @@
+import { LOG_RETENTION_DAYS } from "../config/logRetentionPolicy";
 import { mongoose } from "../services/infra/mongoService";
 
 export interface IpqsLookupLogDoc {
@@ -62,10 +63,15 @@ const IpqsLookupLogSchema = new mongoose.Schema<IpqsLookupLogDoc>(
   },
 );
 
+import { LOG_RETENTION_DAYS } from "../config/logRetentionPolicy";
+
 // This collection is write-only (grep confirms no find/aggregate consumers anywhere in
-// the repo). The previous 7 indexes were pure write amplification — drop them. Existing
-// deployments must run syncIndexes()/dropIndex() once to physically remove them.
-// A retention TTL is deferred until the owner decides the retention period.
+// the repo). The previous 7 query indexes were pure write amplification — keep them absent.
+// Only retain a TTL index so diagnostic rows do not grow without bound.
+IpqsLookupLogSchema.index(
+  { createdAt: 1 },
+  { expireAfterSeconds: LOG_RETENTION_DAYS.ipqsLookupLogs * 24 * 60 * 60 },
+);
 
 export const IpqsLookupLogModel =
   (mongoose.models.IpqsLookupLog as mongoose.Model<IpqsLookupLogDoc>) ||

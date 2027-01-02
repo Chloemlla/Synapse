@@ -4,7 +4,7 @@ import { mongoose } from "../services/infra/mongoService";
  * 配额事件台账（RC-28）。
  *
  * 为什么单独建集合而不是塞进 `security_events`：余额预警是**计费/运营**信号，
- * 与账户风险事件的查询面、保留期、权限都不一样（安全事件 90 天、这里 180 天）；
+ * 与账户风险事件的查询面、保留期、权限都不一样（安全事件目前不设 TTL、这里 180 天）；
  * 混在一起会让「按用户查风险事件」被大量计费噪声淹没。
  *
  * 去重契约：`(scope, keyId, resource, threshold, periodKey, cycle)` 唯一。
