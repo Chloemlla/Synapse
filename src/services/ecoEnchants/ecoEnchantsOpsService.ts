@@ -5,6 +5,12 @@ import { URL } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import { config } from "../../config/config";
 import {
+  DEFAULT_AUDIT_CHAIN_MAX_ATTEMPTS,
+  appendHashChainedEntry,
+  sha256Hex,
+  stableStringify,
+} from "../audit/auditHashChain";
+import {
   EcoEnchantsActivationModel,
   EcoEnchantsOpsAuditLogModel,
   EcoEnchantsOpsBackupModel,
@@ -99,7 +105,6 @@ const DEFAULT_JOB_TTL_SECONDS = 5 * 60;
 // A managed command may not outlive its policy timeout; the extra window only covers the
 // time a queued job waits for a reconnecting instance to pick it up.
 const MANAGED_COMMAND_DISPATCH_GRACE_SECONDS = 60;
-const AUDIT_CHAIN_MAX_ATTEMPTS = 5;
 const RISK_RANK: Record<EcoEnchantsOpsRiskLevel, number> = { low: 0, medium: 1, high: 2 };
 
 const ALLOWED_MOUNTS = new Set(["server-root", "plugin-data", "config", "logs", "backups"]);
@@ -143,8 +148,7 @@ let defaultCommandPoliciesSeeded = false;
 
 // G7-21: the chain is a "previous hash" linked list. Cross-process appends are made atomic
 // by the unique `seq` index (the loser of a race gets E11000 and relinks to the winner);
-// this in-process queue only keeps causal order and avoids self-inflicted retries.
-let auditChainQueue: Promise<void> = Promise.resolve();
+// causal queueing and relinking are shared in services/audit/auditHashChain.ts.
 
 function opsError(statusCode: number, code: string, message: string, retryAfterSeconds: number | null = null) {
   return new EcoEnchantsServiceError(statusCode, code, message, retryAfterSeconds);
@@ -154,25 +158,8 @@ function maxRiskLevel(left: EcoEnchantsOpsRiskLevel, right: EcoEnchantsOpsRiskLe
   return RISK_RANK[left] >= RISK_RANK[right] ? left : right;
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
-  return Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === 11000);
-}
-
 function cleanString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value.trim() : fallback;
-}
-
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(",")}]`;
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, entryValue]) => entryValue !== undefined)
-    .sort(([left], [right]) => left.localeCompare(right));
-  return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${stableStringify(entryValue)}`).join(",")}}`;
-}
-
-function sha256Hex(value: string | Buffer): string {
-  return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 function hmacHex(secret: string, value: string): string {
@@ -1373,13 +1360,35 @@ export class EcoEnchantsOpsService {
     beforeSha256?: string;
     afterSha256?: string;
   }): Promise<boolean> {
-    const run = auditChainQueue.then(() => EcoEnchantsOpsService.appendAuditEntry(params));
-    auditChainQueue = run.then(
-      () => undefined,
-      () => undefined,
-    );
     try {
-      await run;
+      const actorType: "admin" | "license" | "system" =
+        params.context.actorType === "license" ? "license" : params.context.actorType === "system" ? "system" : "admin";
+      await appendHashChainedEntry({
+        chainName: "ecoenchants_ops_audit_logs",
+        maxAttempts: DEFAULT_AUDIT_CHAIN_MAX_ATTEMPTS,
+        findLatestTip: async () =>
+          EcoEnchantsOpsAuditLogModel.findOne({ seq: { $gte: 1 } })
+            .sort({ seq: -1 })
+            .select("seq entryHash")
+            .lean(),
+        buildBase: () => ({
+          auditId: `aud_${uuidv4()}`,
+          requestId: params.context.requestId,
+          jobId: params.jobId,
+          instanceId: params.instanceId,
+          actorType,
+          actorId: params.context.actorId || "unknown",
+          action: params.action,
+          resource: sanitizeResource(params.resource),
+          decision: params.decision,
+          result: params.result,
+          beforeSha256: params.beforeSha256,
+          afterSha256: params.afterSha256,
+          policyVersion: params.policyVersion,
+          createdAt: new Date(),
+        }),
+        createEntry: async (entry) => EcoEnchantsOpsAuditLogModel.create(entry),
+      });
       return true;
     } catch (error) {
       logger.error("[EcoEnchantsOps] Ops audit chain append failed — audit gap", {
@@ -1391,62 +1400,5 @@ export class EcoEnchantsOpsService {
       });
       return false;
     }
-  }
-
-  private static async appendAuditEntry(params: {
-    context: EcoEnchantsRequestContext;
-    action: string;
-    instanceId?: string;
-    jobId?: string;
-    decision: "allowed" | "denied";
-    result?: "success" | "failure";
-    resource?: Record<string, unknown>;
-    policyVersion?: string;
-    beforeSha256?: string;
-    afterSha256?: string;
-  }): Promise<void> {
-    const actorType: "admin" | "license" | "system" =
-      params.context.actorType === "license" ? "license" : params.context.actorType === "system" ? "system" : "admin";
-    let lastError: unknown;
-
-    for (let attempt = 0; attempt < AUDIT_CHAIN_MAX_ATTEMPTS; attempt += 1) {
-      // The `seq` index is sparse (entries written before G7-21 have no seq), so the tip must be
-      // read with a range predicate — `findOne({})` could not use the index and would fall back
-      // to a collection scan with an in-memory sort.
-      const previous = await EcoEnchantsOpsAuditLogModel.findOne({ seq: { $gte: 1 } })
-        .sort({ seq: -1 })
-        .select("seq entryHash")
-        .lean();
-      const previousSeq = Number(previous?.seq);
-      const base = {
-        auditId: `aud_${uuidv4()}`,
-        seq: Number.isFinite(previousSeq) ? Math.floor(previousSeq) + 1 : 1,
-        requestId: params.context.requestId,
-        jobId: params.jobId,
-        instanceId: params.instanceId,
-        actorType,
-        actorId: params.context.actorId || "unknown",
-        action: params.action,
-        resource: sanitizeResource(params.resource),
-        decision: params.decision,
-        result: params.result,
-        beforeSha256: params.beforeSha256,
-        afterSha256: params.afterSha256,
-        policyVersion: params.policyVersion,
-        previousEntryHash: previous?.entryHash,
-        createdAt: new Date(),
-      };
-      const entryHash = sha256Hex(stableStringify({ ...base, previousEntryHash: previous?.entryHash || null }));
-      try {
-        await EcoEnchantsOpsAuditLogModel.create({ ...base, entryHash });
-        return;
-      } catch (error) {
-        // A duplicate `seq` means another process claimed this slot: re-read the tip and relink
-        // instead of writing a second entry that branches off the same predecessor.
-        if (!isDuplicateKeyError(error)) throw error;
-        lastError = error;
-      }
-    }
-    throw lastError instanceof Error ? lastError : new Error("Ops audit chain append kept conflicting.");
   }
 }

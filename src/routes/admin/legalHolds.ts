@@ -22,6 +22,9 @@ const router = express.Router();
 router.get("/", authenticateAdmin, LegalHoldAdminController.list);
 
 // codeql[js/missing-rate-limiting] admin subtree rate-limited at mount (/api/admin adminLimiter, preTamperModules G11-06); in-router copy would split quota
+router.get("/snapshot-providers", authenticateAdmin, LegalHoldAdminController.listSnapshotProviders);
+
+// codeql[js/missing-rate-limiting] admin subtree rate-limited at mount (/api/admin adminLimiter, preTamperModules G11-06); in-router copy would split quota
 router.post(
   "/",
   authenticateSuperAdmin,
@@ -56,6 +59,15 @@ router.get(
   requireHumanSuperAdmin,
   requireSecuritySession,
   LegalHoldAdminController.listForensicAudit,
+);
+
+// codeql[js/missing-rate-limiting] admin subtree rate-limited at mount (/api/admin adminLimiter, preTamperModules G11-06); in-router copy would split quota
+router.get(
+  "/forensic-audit/verify",
+  authenticateSuperAdmin,
+  requireHumanSuperAdmin,
+  requireSecuritySession,
+  LegalHoldAdminController.verifyForensicAudit,
 );
 
 // codeql[js/missing-rate-limiting] admin subtree rate-limited at mount (/api/admin adminLimiter, preTamperModules G11-06); in-router copy would split quota

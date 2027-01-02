@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { type ILegalHold, LegalHoldModel, type LegalHoldScope } from "../../models/legalHoldModel";
 import { ForensicAuditLogModel } from "../../models/forensicAuditModel";
+import { appendHashChainedEntry } from "../audit/auditHashChain";
 import { AuditLogService } from "../audit/auditLogService";
 import { mongoose } from "../infra/mongoService";
+import { captureSnapshotsForHold, releaseSnapshotsForHold } from "./legalHoldSnapshotRegistry";
 import logger from "../../utils/logger";
 
 /**
@@ -197,23 +199,37 @@ async function recordLegalHoldAudit(
   }
 
   try {
-    await ForensicAuditLogModel.create({
-      eventId: `fev_${randomUUID()}`,
-      action,
-      actorId,
-      actorUsername,
-      actorRole,
-      caseRef: hold.caseRef,
-      scope: hold.scope,
-      subjectValue: hold.value,
-      reason: hold.reason,
-      targetIds: [String(hold._id ?? "")],
-      detail,
-      ip,
-      userAgent: context?.userAgent,
-      path,
-      method,
-      createdAt: new Date(),
+    const createdAt = new Date();
+    await appendHashChainedEntry({
+      chainName: "forensic_audit_logs",
+      findLatestTip: async () => {
+        if (typeof ForensicAuditLogModel.findOne !== "function") return null;
+        const tip = await ForensicAuditLogModel.findOne({ seq: { $gte: 1 } })
+          .sort({ seq: -1 })
+          .select("seq entryHash")
+          .lean()
+          .exec();
+        return (tip as { seq?: number; entryHash?: string } | null) ?? null;
+      },
+      buildBase: () => ({
+        eventId: `fev_${randomUUID()}`,
+        action,
+        actorId,
+        actorUsername,
+        actorRole,
+        caseRef: hold.caseRef,
+        scope: hold.scope,
+        subjectValue: hold.value,
+        reason: hold.reason,
+        targetIds: [String(hold._id ?? "")],
+        detail,
+        ip,
+        userAgent: context?.userAgent,
+        path,
+        method,
+        createdAt,
+      }),
+      createEntry: async (entry) => ForensicAuditLogModel.create(entry),
     });
   } catch (error) {
     logger.error("[LegalHold] 取证审计写入失败（不可静默）", {
@@ -232,6 +248,8 @@ export async function createLegalHold(input: {
   issuedBy: string;
   expiresAt?: Date | null;
   audit?: LegalHoldAuditContext;
+  /** 为 true 时同步触发已注册的快照插件（Pixel 直调自身快照时保持 false 避免重复）。 */
+  runSnapshotProviders?: boolean;
 }): Promise<ILegalHold | null> {
   if (!mongoReady()) throw new Error("数据库不可用，无法登记法律保留");
   const scope = normalizeScope(input.scope);
@@ -287,8 +305,20 @@ export async function createLegalHold(input: {
   const created = (typeof (doc as unknown as { toObject?: () => ILegalHold }).toObject === "function"
     ? (doc as unknown as { toObject: () => ILegalHold }).toObject()
     : (doc as unknown as ILegalHold)) as ILegalHold;
+  const snapshots = input.runSnapshotProviders
+    ? await captureSnapshotsForHold({
+        holdId: String(created._id ?? ""),
+        scope,
+        value,
+        caseRef,
+        reason,
+        actorUsername: input.audit?.actorUsername || input.issuedBy,
+        actorId: input.audit?.actorId,
+      })
+    : undefined;
   await recordLegalHoldAudit("legal_hold.create", created, input.audit, {
     expiresAt: created.expiresAt ? new Date(created.expiresAt).toISOString() : null,
+    ...(snapshots ? { snapshots } : {}),
   });
   return created;
 }
@@ -352,6 +382,8 @@ export async function releaseLegalHoldById(input: {
   releasedBy: string;
   releaseReason: string;
   audit?: LegalHoldAuditContext;
+  /** 为 true 时同步触发已注册的快照插件解除流程。 */
+  runSnapshotProviders?: boolean;
 }): Promise<ILegalHold | null> {
   if (!mongoReady()) throw new Error("数据库不可用，无法解除法律保留");
   const holdId = requireNonEmpty(input.holdId, "LEGAL_HOLD_ID_REQUIRED", "缺少要解除的保留记录");
@@ -399,11 +431,22 @@ export async function releaseLegalHoldById(input: {
     releasedAt: new Date(),
     releaseReason,
   };
+  const snapshots = input.runSnapshotProviders
+    ? await releaseSnapshotsForHold({
+        holdId,
+        scope: existing.scope,
+        value: existing.value,
+        caseRef,
+        reason: releaseReason,
+        actorUsername: input.audit?.actorUsername || input.releasedBy,
+        actorId: input.audit?.actorId,
+      })
+    : undefined;
   await recordLegalHoldAudit(
     "legal_hold.release",
     released,
     input.audit ?? { actorUsername: input.releasedBy },
-    { holdId },
+    { holdId, ...(snapshots ? { snapshots } : {}) },
   );
   return updated;
 }

@@ -10,6 +10,7 @@ import {
   listLegalHoldsPage,
   releaseLegalHoldById,
 } from "../../services/legal/legalHoldService";
+import { listLegalHoldSnapshotProviders } from "../../services/legal/legalHoldSnapshotRegistry";
 import {
   EXPORT_LIMIT_EXCEEDED,
   ForensicExportLimitError,
@@ -26,6 +27,7 @@ import {
   recordForensicEvent,
   requestMeta,
   streamForensicExport,
+  verifyForensicAuditChain,
 } from "../../services/audit/forensicAuditService";
 import { runLegalHoldAwareCleanup } from "../../services/legal/legalHoldCleanupService";
 
@@ -385,6 +387,24 @@ export class LegalHoldAdminController {
         return;
       }
       sendError(res, error, "下载取证导出失败");
+    }
+  }
+
+  /** 列出已注册的 Legal Hold 快照插件。 */
+  static async listSnapshotProviders(_req: Request, res: Response): Promise<void> {
+    res.json({ success: true, providers: listLegalHoldSnapshotProviders() });
+  }
+
+  /** 校验取证审计哈希链完整性（只读）。 */
+  static async verifyForensicAudit(req: Request, res: Response): Promise<void> {
+    try {
+      const limit = Number(req.query.limit);
+      const verification = await verifyForensicAuditChain({
+        limit: Number.isFinite(limit) && limit > 0 ? limit : undefined,
+      });
+      res.json({ success: true, verification });
+    } catch (error) {
+      sendError(res, error, "校验取证审计哈希链失败");
     }
   }
 }

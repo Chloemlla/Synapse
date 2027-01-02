@@ -2,6 +2,12 @@ import { type Request, type Response, Router } from "express";
 import { requireAdminScope } from "../middleware/adminScope";
 import { authenticateAdmin } from "../middleware/auth";
 import { type AuditLogQueryParams, AuditLogService } from "../services/audit/auditLogService";
+import {
+  queryUnifiedAuditLogs,
+  queryUnifiedSecurityEvents,
+  queryUnifiedTelemetryEvents,
+  queryUnifiedWebhookEvents,
+} from "../services/audit/unifiedLogQueryService";
 import { firstString } from "../utils/httpParam";
 import logger from "../utils/logger";
 
@@ -40,6 +46,81 @@ function buildAuditLogQuery(req: Request): AuditLogQueryParams {
 // 获取前端可用的审计能力范围
 router.get("/meta", (_req: Request, res: Response) => {
   res.json({ success: true, ...AuditLogService.getCapabilities() });
+});
+
+// 统一跨子系统审计查询（forensic_audit_logs 仅 superadmin 可纳入）
+router.get("/unified", async (req: Request, res: Response) => {
+  try {
+    const rawSources = firstString(req.query.sources);
+    const sources = rawSources ? rawSources.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+    const result = await queryUnifiedAuditLogs({
+      sources,
+      includeForensic: (req as any).user?.role === "superadmin",
+      action: firstString(req.query.action),
+      actorId: firstString(req.query.actorId),
+      requestId: firstString(req.query.requestId),
+      startDate: firstString(req.query.startDate),
+      endDate: firstString(req.query.endDate),
+      limit: Number(firstString(req.query.limit)),
+    });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    logger.error("[AuditLog] 统一审计查询失败:", error);
+    res.status(500).json({ success: false, error: "统一审计查询失败" });
+  }
+});
+
+// 统一安全与风控事件时间线
+router.get("/unified/security-timeline", async (req: Request, res: Response) => {
+  try {
+    const result = await queryUnifiedSecurityEvents({
+      userId: firstString(req.query.userId),
+      ip: firstString(req.query.ip),
+      fingerprint: firstString(req.query.fingerprint),
+      eventType: firstString(req.query.eventType),
+      startDate: firstString(req.query.startDate),
+      endDate: firstString(req.query.endDate),
+      limit: Number(firstString(req.query.limit)),
+    });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    logger.error("[AuditLog] 统一安全事件时间线查询失败:", error);
+    res.status(500).json({ success: false, error: "查询安全事件时间线失败" });
+  }
+});
+
+// 统一 Webhook 事件查询
+router.get("/unified/webhooks", async (req: Request, res: Response) => {
+  try {
+    const result = await queryUnifiedWebhookEvents({
+      provider: firstString(req.query.provider),
+      type: firstString(req.query.type),
+      status: firstString(req.query.status),
+      startDate: firstString(req.query.startDate),
+      endDate: firstString(req.query.endDate),
+      limit: Number(firstString(req.query.limit)),
+    });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    logger.error("[AuditLog] 统一 Webhook 事件查询失败:", error);
+    res.status(500).json({ success: false, error: "查询 Webhook 事件失败" });
+  }
+});
+
+// 统一客户端遥测 / 崩溃 / 生命周期事件查询
+router.get("/unified/telemetry", async (req: Request, res: Response) => {
+  try {
+    const result = await queryUnifiedTelemetryEvents({
+      traceId: firstString(req.query.traceId),
+      startDate: firstString(req.query.startDate),
+      endDate: firstString(req.query.endDate),
+      limit: Number(firstString(req.query.limit)),
+    });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    logger.error("[AuditLog] 统一遥测事件查询失败:", error);
+    res.status(500).json({ success: false, error: "查询遥测事件失败" });
+  }
 });
 
 // 获取统计信息（可按当前筛选条件收敛）

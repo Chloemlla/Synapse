@@ -17,6 +17,12 @@ export type ForensicSubjectScope = "user" | "ip" | "fingerprint";
 export interface IForensicAuditLog {
   /** 稳定事件 ID（`fev_...`），用于与审计日志对账。 */
   eventId: string;
+  /** 单调递增链序号（稀疏唯一索引，存量旧记录可缺省）。 */
+  seq?: number;
+  /** 前驱事件哈希，串联防篡改哈希链。 */
+  previousEntryHash?: string;
+  /** 当前事件哈希（覆盖规范化字段与 previousEntryHash）。 */
+  entryHash?: string;
   /** 例如 legal_hold.create / legal_hold.release / forensic_export.request。 */
   action: string;
   actorId: string;
@@ -41,6 +47,9 @@ export interface IForensicAuditLog {
 const forensicAuditLogSchema = new mongoose.Schema<IForensicAuditLog>(
   {
     eventId: { type: String, required: true, unique: true },
+    seq: { type: Number, min: 1 },
+    previousEntryHash: { type: String },
+    entryHash: { type: String },
     action: { type: String, required: true, index: true },
     actorId: { type: String, required: true, index: true },
     actorUsername: { type: String, required: true },
@@ -61,6 +70,7 @@ const forensicAuditLogSchema = new mongoose.Schema<IForensicAuditLog>(
   { collection: "forensic_audit_logs", timestamps: false },
 );
 
+forensicAuditLogSchema.index({ seq: 1 }, { unique: true, sparse: true });
 forensicAuditLogSchema.index({ caseRef: 1, createdAt: -1 });
 forensicAuditLogSchema.index({ subjectValue: 1, createdAt: -1 });
 forensicAuditLogSchema.index({ action: 1, createdAt: -1 });

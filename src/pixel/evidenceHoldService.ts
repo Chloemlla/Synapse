@@ -2,6 +2,7 @@ import PixelEvidenceHoldModel from "../models/pixelEvidenceHoldModel";
 import PixelTaskAccessModel from "../models/pixelTaskAccessModel";
 import PixelUsageLogModel from "../models/pixelUsageLogModel";
 import { createLegalHold, releaseLegalHold, checkAnyLegalHold } from "../services/legal/legalHoldService";
+import { registerLegalHoldSnapshotProvider } from "../services/legal/legalHoldSnapshotRegistry";
 import logger from "../utils/logger";
 import { newPixelId } from "./runtime";
 import { pixelUsageLogService } from "./usageLogService";
@@ -220,3 +221,70 @@ export async function listPixelEvidenceHolds(options: { includeReleased?: boolea
     .lean();
   return rows.map((row) => holdView(row as unknown as Parameters<typeof holdView>[0]));
 }
+
+// Phase 3：将 Pixel 证据保全快照接入通用 Legal Hold 快照插件注册表。
+registerLegalHoldSnapshotProvider({
+  id: "pixel-evidence",
+  label: "Pixel 任务归属与脱敏溯源快照",
+  scopes: ["user"],
+  async captureSnapshot(context) {
+    const [taskAccessRows, usageRows] = await Promise.all([
+      PixelTaskAccessModel.find({ userId: context.value }).limit(MAX_SNAPSHOT_ROWS).lean(),
+      PixelUsageLogModel.find({ userId: context.value }).sort({ createdAt: -1 }).limit(MAX_SNAPSHOT_ROWS).lean(),
+    ]);
+    if (taskAccessRows.length === 0 && usageRows.length === 0) {
+      return { captured: false, count: 0, detail: { taskAccess: 0, usageLogs: 0 } };
+    }
+    const taskAccess = taskAccessRows.map((row) =>
+      pickFields(row as unknown as Record<string, unknown>, TASK_ACCESS_FIELDS),
+    );
+    const usageLogs = usageRows.map((row) =>
+      pickFields(row as unknown as Record<string, unknown>, USAGE_LOG_FIELDS),
+    );
+    const truncated = taskAccessRows.length >= MAX_SNAPSHOT_ROWS || usageRows.length >= MAX_SNAPSHOT_ROWS;
+    await PixelEvidenceHoldModel.create({
+      holdId: newPixelId("pxh"),
+      userId: context.value,
+      caseRef: context.caseRef,
+      legalBasis: context.reason,
+      reason: context.reason,
+      issuedByUserId: context.actorId || context.actorUsername,
+      issuedByUsername: context.actorUsername,
+      issuedAt: new Date(),
+      taskAccess,
+      usageLogs,
+      truncated,
+      taskAccessCount: taskAccess.length,
+      usageLogCount: usageLogs.length,
+      releasedAt: null,
+      releasedByUserId: "",
+      releasedByUsername: "",
+      releaseReason: "",
+      purgeAfter: null,
+    });
+    return {
+      captured: true,
+      count: taskAccess.length + usageLogs.length,
+      truncated,
+      detail: { taskAccess: taskAccess.length, usageLogs: usageLogs.length },
+    };
+  },
+  async releaseSnapshot(context) {
+    const releasedAt = new Date();
+    const purgeAfter = new Date(releasedAt.getTime() + RELEASE_PURGE_DELAY_DAYS * 24 * 60 * 60_000);
+    const result = await PixelEvidenceHoldModel.updateMany(
+      { userId: context.value, caseRef: context.caseRef, releasedAt: null },
+      {
+        $set: {
+          releasedAt,
+          releasedByUserId: context.actorId || context.actorUsername,
+          releasedByUsername: context.actorUsername,
+          releaseReason: context.reason,
+          purgeAfter,
+        },
+      },
+    );
+    const modified = result?.modifiedCount ?? 0;
+    return { captured: modified > 0, count: modified, detail: { purgeAfter: purgeAfter.toISOString() } };
+  },
+});

@@ -14,6 +14,11 @@ import { AuditLogModel } from "../../models/auditLogModel";
 import { DeviceFingerprint } from "../../models/deviceFingerprintModel";
 import { DeviceTracking } from "../../models/deviceTrackingModel";
 import { SecurityEvent } from "../../models/securityEventModel";
+import {
+  appendHashChainedEntry,
+  verifyHashChain,
+  type HashChainVerificationResult,
+} from "./auditHashChain";
 import { AuditLogService, type AuditEntry } from "./auditLogService";
 import { mongoose } from "../infra/mongoService";
 import logger from "../../utils/logger";
@@ -137,26 +142,56 @@ export function assertWithinExportCap(totalRows: number, maxRows = FORENSIC_EXPO
  */
 export async function writeForensicAudit(input: ForensicEventInput): Promise<IForensicAuditLog> {
   if (!mongoReady()) throw new Error("数据库不可用，无法写取证审计");
-  const doc = await ForensicAuditLogModel.create({
-    eventId: `fev_${randomUUID()}`,
-    action: input.action,
-    actorId: input.actor.id || "unknown",
-    actorUsername: input.actor.username || "unknown",
-    actorRole: input.actor.role || "unknown",
-    caseRef: input.caseRef || "",
-    scope: input.scope || "",
-    subjectValue: input.subjectValue || "",
-    reason: input.reason || "",
-    exportRequestId: input.exportRequestId,
-    targetIds: input.targetIds || [],
-    detail: input.detail,
-    ip: input.request.ip || "unknown",
-    userAgent: input.request.userAgent,
-    path: input.request.path,
-    method: input.request.method,
-    createdAt: new Date(),
+  const createdAt = new Date();
+  const doc = await appendHashChainedEntry({
+    chainName: "forensic_audit_logs",
+    findLatestTip: async () => {
+      if (typeof ForensicAuditLogModel.findOne !== "function") return null;
+      const tip = await ForensicAuditLogModel.findOne({ seq: { $gte: 1 } })
+        .sort({ seq: -1 })
+        .select("seq entryHash")
+        .lean()
+        .exec();
+      return (tip as { seq?: number; entryHash?: string } | null) ?? null;
+    },
+    buildBase: () => ({
+      eventId: `fev_${randomUUID()}`,
+      action: input.action,
+      actorId: input.actor.id || "unknown",
+      actorUsername: input.actor.username || "unknown",
+      actorRole: input.actor.role || "unknown",
+      caseRef: input.caseRef || "",
+      scope: input.scope || "",
+      subjectValue: input.subjectValue || "",
+      reason: input.reason || "",
+      exportRequestId: input.exportRequestId,
+      targetIds: input.targetIds || [],
+      detail: input.detail,
+      ip: input.request.ip || "unknown",
+      userAgent: input.request.userAgent,
+      path: input.request.path,
+      method: input.request.method,
+      createdAt,
+    }),
+    createEntry: async (entry) => ForensicAuditLogModel.create(entry),
   });
   return doc as unknown as IForensicAuditLog;
+}
+
+/**
+ * 校验取证审计哈希链完整性（只读）。自动跳过升级前无 seq/entryHash 的存量记录。
+ */
+export async function verifyForensicAuditChain(options: { limit?: number } = {}): Promise<HashChainVerificationResult> {
+  const limit = Math.min(Math.max(1, Math.floor(options.limit ?? 5_000) || 5_000), 20_000);
+  if (!mongoReady()) {
+    return { ok: false, checked: 0, skippedLegacy: 0, brokenAtSeq: null, reason: "db_unavailable", headSeq: null, headHash: null };
+  }
+  const rows = (await ForensicAuditLogModel.find({ seq: { $gte: 1 } })
+    .sort({ seq: 1 })
+    .limit(limit)
+    .lean()
+    .exec()) as Array<Record<string, unknown>>;
+  return verifyHashChain(rows);
 }
 
 /**
