@@ -70,6 +70,7 @@ export const ADMIN_MODULE_LOADERS = {
         return <m.default initialView='billing' />;
       },
     })),
+  'audit-hub': () => import('@/components/admin/AuditHubPage'),
   'audit-log': () => import('@/components/admin/AuditLogViewer'),
   'crash-reports': () => import('@/components/admin/CrashReportManager'),
   // 客户端遥测与问题追踪码复盘（页面 /admin/client-errors）。

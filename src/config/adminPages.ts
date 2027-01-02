@@ -50,6 +50,7 @@ export const ADMIN_PAGES: readonly AdminPageDefinition[] = [
     apiPrefixes: ["/api/admin/registration-invites"],
   },
   { key: "audit-log", label: "操作审计", apiPrefixes: ["/api/admin/audit-logs"] },
+  { key: "audit-hub", label: "审计与遥测聚合大屏", apiPrefixes: ["/api/admin/audit-logs/hub"] },
   { key: "translation-audit", label: "翻译审计", apiPrefixes: ["/api/admin/translation-logs"] },
   { key: "tts-history", label: "TTS 生成记录", apiPrefixes: ["/api/tts/admin"] },
   { key: "media-tool", label: "媒体工具", apiPrefixes: ["/api/admin/media-tool"] },

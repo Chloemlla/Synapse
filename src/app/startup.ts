@@ -182,6 +182,18 @@ export async function startServer(app: Express): Promise<void> {
     configured: Boolean(config.generationCodeConfigured),
   });
   UserStorage.initializeMongoListener();
+  void import("../services/audit/auditLogService")
+    .then(({ replayAuditFallbackFile }) => replayAuditFallbackFile())
+    .then((result) => {
+      if (result.replayed > 0 || result.remaining > 0) {
+        logger.info("[启动] 审计兜底文件启动重放完成", result);
+      }
+    })
+    .catch((error) => {
+      logger.warn("[启动] 审计兜底文件重放失败，继续启动", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
   startApiKeyBillingReconciliation();
   // P5-③：被顶替代次上的来源 IP 到期清理（幂等，Mongo 未就绪时自行跳过）。
   try {

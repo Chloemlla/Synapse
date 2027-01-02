@@ -15,6 +15,7 @@ export const ADMIN_SPA_MODULE_PATHS = [
   "/admin/announcement",
   "/admin/apikey-billing",
   "/admin/apikeys",
+  "/admin/audit-hub",
   "/admin/audit-log",
   "/admin/bilibili-data",
   "/admin/bilibili-sync",

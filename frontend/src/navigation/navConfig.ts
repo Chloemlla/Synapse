@@ -391,6 +391,13 @@ export function getAdminNavGroups(ctx: NavVisibilityContext): NavGroup[] {
             icon: FaDollarSign as IconType,
           },
           {
+            title: '审计聚合大屏',
+            url: '/admin/audit-hub',
+            icon: FaChartBar as IconType,
+            requiredRole: 'admin',
+            requiredPage: 'audit-hub',
+          },
+          {
             title: '操作审计',
             url: '/admin/audit-log',
             icon: FaFileAlt as IconType,
@@ -824,6 +831,7 @@ export const ADMIN_TAB_TO_PATH: Record<string, string> = {
   oauth: '/admin/oauth',
   apikeys: '/admin/apikeys',
   'apikey-billing': '/admin/apikey-billing',
+  'audit-hub': '/admin/audit-hub',
   'audit-log': '/admin/audit-log',
   'translation-audit': '/admin/translation-audit',
   'tts-history': '/admin/tts-history',

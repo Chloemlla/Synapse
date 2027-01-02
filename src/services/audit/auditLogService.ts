@@ -1,4 +1,4 @@
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { NextFunction, Request, Response } from "express";
 import { AuditLogModel, AUDIT_LOG_RETENTION_DAYS as AUDIT_LOG_RETENTION_DAYS_FROM_SCHEMA, type IAuditLog } from "../../models/auditLogModel";
@@ -33,22 +33,188 @@ const AUDIT_BATCH_MAX_SIZE = 50;
 const AUDIT_BATCH_MAX_RETRIES = 5;
 const AUDIT_BATCH_MAX_BUFFER = 500;
 const AUDIT_FALLBACK_FILE = join(process.cwd(), "data", "audit-fallback.jsonl");
+const AUDIT_FALLBACK_ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+const AUDIT_FALLBACK_MAX_REPLAY_BATCH = 500;
 const auditBatchBuffer: AuditEntry[] = [];
 let auditBatchTimer: ReturnType<typeof setInterval> | null = null;
 let auditBatchRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let auditBatchRetryCount = 0;
+let lastFallbackAlertAt = 0;
 
-async function appendAuditFallback(entries: AuditEntry[]): Promise<void> {
+export interface AuditFallbackStatus {
+  exists: boolean;
+  filePath: string;
+  sizeBytes: number;
+  pendingLines: number;
+  oldestFallbackAt: string | null;
+}
+
+export interface AuditFallbackReplayResult {
+  attempted: number;
+  replayed: number;
+  remaining: number;
+  malformed: number;
+  skippedReason?: string;
+}
+
+async function notifyFallbackSpill(count: number, reason: string): Promise<void> {
+  const now = Date.now();
+  if (now - lastFallbackAlertAt < AUDIT_FALLBACK_ALERT_COOLDOWN_MS) return;
+  lastFallbackAlertAt = now;
+  try {
+    const { sendAdminAlert } = await import("../admin/adminAlertService");
+    await sendAdminAlert({
+      level: "critical",
+      subject: "审计日志写入降级到兜底文件",
+      text: `本次有 ${count} 条审计记录写入 MongoDB 失败并已落盘至 data/audit-fallback.jsonl（原因：${reason}）。请检查数据库状态，或前往「/admin/audit-hub」执行重放。`,
+      detail: { count, reason, file: "data/audit-fallback.jsonl" },
+    });
+  } catch (alertErr) {
+    logger.warn("[AuditBatch] 审计兜底告警投递失败", {
+      error: alertErr instanceof Error ? alertErr.message : String(alertErr),
+    });
+  }
+}
+
+async function appendAuditFallback(entries: AuditEntry[], reason = "mongo_write_failed"): Promise<void> {
   try {
     await mkdir(join(process.cwd(), "data"), { recursive: true });
     const lines = entries.map((e) => `${JSON.stringify({ ...e, createdAt: e.createdAt ?? new Date(), fallbackAt: new Date() })}\n`).join("");
     await appendFile(AUDIT_FALLBACK_FILE, lines, "utf-8");
+    void notifyFallbackSpill(entries.length, reason);
   } catch (fallbackError) {
     logger.error("[AuditBatch] 审计落盘兜底也失败", {
       count: entries.length,
       error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
     });
   }
+}
+
+export async function getAuditFallbackStatus(): Promise<AuditFallbackStatus> {
+  try {
+    const info = await stat(AUDIT_FALLBACK_FILE);
+    if (info.size === 0) {
+      return { exists: true, filePath: "data/audit-fallback.jsonl", sizeBytes: 0, pendingLines: 0, oldestFallbackAt: null };
+    }
+    const raw = await readFile(AUDIT_FALLBACK_FILE, "utf-8");
+    const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    let oldestFallbackAt: string | null = null;
+    if (lines.length > 0) {
+      try {
+        const first = JSON.parse(lines[0]) as { fallbackAt?: string; createdAt?: string };
+        oldestFallbackAt = typeof first.fallbackAt === "string"
+          ? first.fallbackAt
+          : typeof first.createdAt === "string"
+            ? first.createdAt
+            : null;
+      } catch {
+        oldestFallbackAt = null;
+      }
+    }
+    return {
+      exists: true,
+      filePath: "data/audit-fallback.jsonl",
+      sizeBytes: info.size,
+      pendingLines: lines.length,
+      oldestFallbackAt,
+    };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+      return { exists: false, filePath: "data/audit-fallback.jsonl", sizeBytes: 0, pendingLines: 0, oldestFallbackAt: null };
+    }
+    throw error;
+  }
+}
+
+/**
+ * 重放 `data/audit-fallback.jsonl` 中暂存的审计条目。
+ * - 成功写入的行会从文件移除；
+ * - 解析失败或写入失败的行会原子保留，绝不静默丢弃。
+ */
+export async function replayAuditFallbackFile(options: { maxEntries?: number } = {}): Promise<AuditFallbackReplayResult> {
+  const maxEntries = Math.min(Math.max(1, Math.floor(options.maxEntries ?? AUDIT_FALLBACK_MAX_REPLAY_BATCH) || AUDIT_FALLBACK_MAX_REPLAY_BATCH), 5_000);
+  let raw = "";
+  try {
+    raw = await readFile(AUDIT_FALLBACK_FILE, "utf-8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+      return { attempted: 0, replayed: 0, remaining: 0, malformed: 0, skippedReason: "no_fallback_file" };
+    }
+    throw error;
+  }
+
+  const nonEmptyLines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  if (nonEmptyLines.length === 0) {
+    await unlink(AUDIT_FALLBACK_FILE).catch(() => undefined);
+    return { attempted: 0, replayed: 0, remaining: 0, malformed: 0 };
+  }
+
+  const head = nonEmptyLines.slice(0, maxEntries);
+  const tail = nonEmptyLines.slice(maxEntries);
+  const validEntries: Array<{ line: string; doc: Record<string, unknown> }> = [];
+  const keepLines: string[] = [];
+  let malformed = 0;
+
+  for (const line of head) {
+    try {
+      const parsed = JSON.parse(line) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== "object" || !parsed.action || !parsed.module) {
+        malformed += 1;
+        keepLines.push(line);
+        continue;
+      }
+      const { fallbackAt: _fallbackAt, ...rest } = parsed;
+      const createdAtRaw = rest.createdAt;
+      const createdAtDate =
+        typeof createdAtRaw === "string" || typeof createdAtRaw === "number"
+          ? new Date(createdAtRaw)
+          : new Date();
+      validEntries.push({
+        line,
+        doc: {
+          ...rest,
+          createdAt: Number.isNaN(createdAtDate.getTime()) ? new Date() : createdAtDate,
+        },
+      });
+    } catch {
+      malformed += 1;
+      keepLines.push(line);
+    }
+  }
+
+  let replayed = 0;
+  if (validEntries.length > 0) {
+    try {
+      await AuditLogModel.insertMany(validEntries.map((item) => item.doc), { ordered: false });
+      replayed = validEntries.length;
+    } catch (insertError) {
+      logger.error("[AuditFallback] 重放写入 MongoDB 失败，保留未重放行", {
+        attempted: validEntries.length,
+        error: insertError instanceof Error ? insertError.message : String(insertError),
+      });
+      keepLines.push(...validEntries.map((item) => item.line));
+    }
+  }
+
+  const remainingLines = [...keepLines, ...tail];
+  if (remainingLines.length === 0) {
+    await unlink(AUDIT_FALLBACK_FILE).catch(() => undefined);
+  } else {
+    const tmpFile = `${AUDIT_FALLBACK_FILE}.tmp.${process.pid}`;
+    await writeFile(tmpFile, `${remainingLines.join("\n")}\n`, "utf-8");
+    await rename(tmpFile, AUDIT_FALLBACK_FILE);
+  }
+
+  if (replayed > 0 || remainingLines.length > 0) {
+    logger.info("[AuditFallback] 兜底审计重放完成", {
+      attempted: head.length,
+      replayed,
+      remaining: remainingLines.length,
+      malformed,
+    });
+  }
+
+  return { attempted: head.length, replayed, remaining: remainingLines.length, malformed };
 }
 
 function ensureAuditBatchFlush(): void {
