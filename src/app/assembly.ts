@@ -318,10 +318,10 @@ export function registerCoreMiddleware(app: Express): void {
   app.options("/api/health/*path", corsPreflightHandler);
   app.use("/api/health", corsHeadersMiddleware);
 
+  app.use(requestIdMiddleware);
   registerSecurityPipeline(app, "preBodyParser");
   registerRouteModules(app, preParserRouteModules);
 
-  app.use(requestIdMiddleware);
   app.use(requestProfilingMiddleware);
   app.use(express.json({
     limit: "10mb",
@@ -360,7 +360,8 @@ export function registerCoreMiddleware(app: Express): void {
 }
 
 export function registerSecurityMiddleware(app: Express): void {
-  registerSecurityPipeline(app, "preBodyParser");
+  // preBodyParser 相位已在 registerCoreMiddleware 中挂载（紧随 requestIdMiddleware 之后），
+  // 重复挂载会导致 ipBanCheckWithRateLimit 额度减半、globalAuditMiddleware 双写。
 
   // RC-13：地区限制闸门。放在 IP 封禁/审计相位（preBodyParser）之后、body 解析之前——
   // 命中的请求不该再付出解析与后续安全组件的成本；也便于它只读缓存而不需要 body。

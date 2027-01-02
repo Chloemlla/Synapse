@@ -1,7 +1,13 @@
-const SENSITIVE_KEY_PATTERN = /authorization|cookie|password|passwd|token|secret|api[-_]?key|session|credential/i;
+import { isSensitiveAuditField } from "./auditRedaction";
+
+const LEGACY_REQUEST_SENSITIVE_PATTERN = /authorization|cookie|passwd|token|credential|session/i;
 const MAX_STRING_LENGTH = 1024;
 const MAX_OBJECT_KEYS = 40;
 const MAX_DEPTH = 4;
+
+function isSensitiveRequestLogKey(key: string): boolean {
+  return isSensitiveAuditField(key) || LEGACY_REQUEST_SENSITIVE_PATTERN.test(key);
+}
 
 function truncateString(value: string): string {
   if (value.length <= MAX_STRING_LENGTH) {
@@ -36,7 +42,7 @@ export function sanitizeLogValue(value: unknown, depth = 0): unknown {
   const entries = Object.entries(value as Record<string, unknown>);
 
   for (const [key, item] of entries.slice(0, MAX_OBJECT_KEYS)) {
-    sanitized[key] = SENSITIVE_KEY_PATTERN.test(key) ? "[redacted]" : sanitizeLogValue(item, depth + 1);
+    sanitized[key] = isSensitiveRequestLogKey(key) ? "[redacted]" : sanitizeLogValue(item, depth + 1);
   }
 
   if (entries.length > MAX_OBJECT_KEYS) {

@@ -9,7 +9,7 @@ import { UserStorage } from "../../utils/userStorage";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 export const SHARELOGS_DIR = path.join(DATA_DIR, "sharelogs");
-export const logDir = path.join(DATA_DIR, "logs");
+export const logDir = path.join(process.cwd(), "logs");
 export const ARCHIVE_DIR = path.join(DATA_DIR, "archives");
 export const TEXT_LOG_EXTENSIONS = new Set([".txt", ".log", ".json", ".md", ".xml", ".csv"]);
 const LOGSHARE_ENCRYPTION_VERSION = 2;

@@ -176,7 +176,7 @@ describe("导出注册表与隐私数据地图一致", () => {
       "verification_tokens",
       "oauth_authorization_codes",
     ]);
-    const nonExportableCascadeCollections = new Set(["device_trackings"]);
+    const nonExportableCascadeCollections = new Set(["devicetrackings"]);
     const unaccounted = USER_CASCADE_COLLECTIONS
       .map((entry) => entry.collection)
       .filter((collection) => (

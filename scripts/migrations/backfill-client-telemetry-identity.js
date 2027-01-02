@@ -35,7 +35,7 @@ const IP_SOURCES = [
 ];
 const DEVICE_SOURCES = [
   { collection: "auth_sessions", field: "deviceId" },
-  { collection: "device_trackings", field: "deviceFingerprint" },
+  { collection: "devicetrackings", field: "deviceFingerprint" },
   { collection: "device_fingerprints", field: "fingerprintId" },
   { collection: "bilibili_cookie_reports", field: "deviceId" },
 ];

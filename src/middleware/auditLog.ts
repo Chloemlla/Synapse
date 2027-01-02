@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { IAuditLog } from "../models/auditLogModel";
 import { type AuditEntry, AuditLogService } from "../services/audit/auditLogService";
-import { isSensitiveAuditField } from "../utils/auditRedaction";
+import { sanitizeAuditPayload } from "../utils/auditRedaction";
 import { firstString } from "../utils/httpParam";
 
 /**
@@ -28,12 +28,15 @@ export interface AuditLogOptions {
   extractDetail?: (req: Request) => Record<string, any> | undefined;
   /** 为 false 时不将请求体写入审计（密钥等敏感写入使用） */
   captureBody?: boolean;
+  /** 为 false 时不将响应体写入审计（默认保留以兼容既有契约） */
+  captureResponseBody?: boolean;
 }
 
-// G1-24: 判定逻辑集中在 utils/auditRedaction，避免与 auditLogService 的那份漂移。
+// G1-24: 脱敏与截断统一收口到 utils/auditRedaction.sanitizeAuditPayload，避免与 auditLogService 漂移。
+const ROUTE_AUDIT_STRING_LIMIT = 2000;
 
 export function auditLog(options: AuditLogOptions) {
-  const { module, action, extractTarget, extractDetail, captureBody } = options;
+  const { module, action, extractTarget, extractDetail, captureBody, captureResponseBody } = options;
 
   return (req: Request, res: Response, next: NextFunction) => {
     (req as any).__routeAuditEnabled = true;
@@ -54,30 +57,8 @@ export function auditLog(options: AuditLogOptions) {
       const detail = extractDetail ? extractDetail(req) : {};
       const actionName = typeof action === "function" ? action(req) : action;
 
-      // 脱敏与截断处理函数
-      const sanitizePayload = (obj: any): any => {
-        if (!obj) return obj;
-        if (typeof obj === "string") return obj.length > 2000 ? `${obj.substring(0, 2000)}...` : obj;
-        if (typeof obj !== "object") return obj;
-        if (Buffer.isBuffer(obj)) return "[Buffer]";
-        let parsedObj = obj;
-        try {
-          parsedObj = JSON.parse(JSON.stringify(obj));
-        } catch {
-          return "[Unserializable]";
-        }
-        const sanitizeNode = (node: any) => {
-          if (!node || typeof node !== "object") return;
-          for (const key of Object.keys(node)) {
-            if (isSensitiveAuditField(key)) node[key] = "[REDACTED]";
-            else if (typeof node[key] === "string" && node[key].length > 2000)
-              node[key] = `${node[key].substring(0, 2000)}...`;
-            else if (typeof node[key] === "object") sanitizeNode(node[key]);
-          }
-        };
-        sanitizeNode(parsedObj);
-        return parsedObj;
-      };
+      const sanitize = (obj: unknown) =>
+        sanitizeAuditPayload(obj, { maxStringLength: ROUTE_AUDIT_STRING_LIMIT, truncatedSuffix: "..." });
 
       const entry: AuditEntry = {
         requestId: req.requestId,
@@ -96,13 +77,15 @@ export function auditLog(options: AuditLogOptions) {
           // G11-12: 路由级审计补全 statusCode，使 AuditLogViewer 的状态码筛选/统计/CSV 导出对该类写操作不再恒空。
           statusCode: res.statusCode,
           reqBody:
-            captureBody === false ? undefined : Object.keys(req.body || {}).length ? sanitizePayload(req.body) : undefined,
-          resBody: resBody !== undefined ? sanitizePayload(resBody) : undefined,
+            captureBody === false ? undefined : Object.keys(req.body || {}).length ? sanitize(req.body) : undefined,
+          resBody:
+            captureResponseBody === false || resBody === undefined ? undefined : sanitize(resBody),
         },
         ip: req.ip || (req as any).connection?.remoteAddress || "unknown",
         userAgent: req.headers["user-agent"],
         path: req.originalUrl || req.path,
         method: req.method,
+        createdAt: new Date(),
       };
 
       // fire-and-forget

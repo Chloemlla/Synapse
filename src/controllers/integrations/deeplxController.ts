@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { getDeepLXConfigSummary, isDeepLXConfigured, translateWithDeepLX } from "../../services/integrations/deeplxService";
 import { TranslationLogService } from "../../services/cdict/translationLogService";
 import { getClientIP } from "../../utils/ipUtils";
+import logger from "../../utils/logger";
 
 const MAX_TRANSLATE_LENGTH = 5000;
 const PUBLIC_TRANSLATION_USER_ID = "public-api";
@@ -75,6 +76,11 @@ export class DeepLXController {
           public_api: Boolean(options.publicApi),
           user_agent: req.headers["user-agent"] || "",
         },
+      }).catch((logError) => {
+        logger.warn("[DeepLX] 写入翻译日志失败（已忽略，不影响响应）", {
+          userId,
+          error: logError instanceof Error ? logError.message : String(logError),
+        });
       });
 
       return res.json({

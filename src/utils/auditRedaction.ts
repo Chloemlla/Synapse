@@ -54,6 +54,10 @@ const SENSITIVE_AUDIT_FIELDS_EXACT = new Set(
     "xverificationtoken",
     "panelsecret",
     "cappanelsecret",
+    "passwd",
+    "credential",
+    "setcookie",
+    "xapikey",
   ].map(normalizeAuditFieldName),
 );
 
@@ -110,4 +114,70 @@ const redactValue = (value: unknown, depth: number): unknown => {
  */
 export function redactLogPayload(payload: Record<string, unknown>): Record<string, unknown> {
   return redactValue(payload, 0) as Record<string, unknown>;
+}
+
+export interface SanitizeAuditPayloadOptions {
+  maxStringLength?: number;
+  maxDepth?: number;
+  truncatedSuffix?: string;
+}
+
+const DEFAULT_AUDIT_MAX_STRING_LENGTH = 1000;
+const DEFAULT_AUDIT_MAX_DEPTH = 8;
+
+/**
+ * 统一审计载荷脱敏与截断（供 auditLogService 与 middleware/auditLog 共用）。
+ *
+ * 与此前两份各自手写版本的区别：
+ * - 统一走 `isSensitiveAuditField` + `REDACTED_LOG_VALUE`；
+ * - 增加递归深度上限与循环引用防护，避免超深对象触发栈溢出。
+ */
+export function sanitizeAuditPayload(
+  obj: unknown,
+  options: SanitizeAuditPayloadOptions = {},
+): unknown {
+  const maxStringLength = options.maxStringLength ?? DEFAULT_AUDIT_MAX_STRING_LENGTH;
+  const maxDepth = options.maxDepth ?? DEFAULT_AUDIT_MAX_DEPTH;
+  const truncatedSuffix = options.truncatedSuffix ?? "...[truncated]";
+
+  if (!obj) return obj;
+  if (typeof obj === "string") {
+    return obj.length > maxStringLength ? `${obj.substring(0, maxStringLength)}...` : obj;
+  }
+  if (typeof obj !== "object") return obj;
+  if (Buffer.isBuffer(obj)) return "[Buffer]";
+
+  let parsedObj: unknown = obj;
+  try {
+    parsedObj = JSON.parse(JSON.stringify(obj));
+  } catch {
+    return "[Unserializable Object]";
+  }
+
+  const sanitizeNode = (node: unknown, depth: number): unknown => {
+    if (!node || typeof node !== "object") return node;
+    if (depth >= maxDepth) return "[max-depth]";
+    if (Array.isArray(node)) {
+      return node.map((item) => {
+        if (typeof item === "string" && item.length > maxStringLength) {
+          return `${item.substring(0, maxStringLength)}${truncatedSuffix}`;
+        }
+        return typeof item === "object" && item !== null ? sanitizeNode(item, depth + 1) : item;
+      });
+    }
+    const record = node as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      const value = record[key];
+      if (isSensitiveAuditField(key)) {
+        record[key] = REDACTED_LOG_VALUE;
+      } else if (typeof value === "string" && value.length > maxStringLength) {
+        record[key] = `${value.substring(0, maxStringLength)}${truncatedSuffix}`;
+      } else if (typeof value === "object" && value !== null) {
+        record[key] = sanitizeNode(value, depth + 1);
+      }
+    }
+    return record;
+  };
+
+  return sanitizeNode(parsedObj, 0);
 }

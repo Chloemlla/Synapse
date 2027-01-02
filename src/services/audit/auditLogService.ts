@@ -2,7 +2,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { NextFunction, Request, Response } from "express";
 import { AuditLogModel, AUDIT_LOG_RETENTION_DAYS as AUDIT_LOG_RETENTION_DAYS_FROM_SCHEMA, type IAuditLog } from "../../models/auditLogModel";
-import { isSensitiveAuditField } from "../../utils/auditRedaction";
+import { sanitizeAuditPayload } from "../../utils/auditRedaction";
 import { buildAuditExclusionClauses, parsePathExclusions } from "../../utils/pathExclusions";
 import { escapeRegexLiteral } from "../../utils/regexEscape";
 import logger from "../../utils/logger";
@@ -41,7 +41,7 @@ let auditBatchRetryCount = 0;
 async function appendAuditFallback(entries: AuditEntry[]): Promise<void> {
   try {
     await mkdir(join(process.cwd(), "data"), { recursive: true });
-    const lines = entries.map((e) => `${JSON.stringify({ ...e, createdAt: new Date(), fallbackAt: new Date() })}\n`).join("");
+    const lines = entries.map((e) => `${JSON.stringify({ ...e, createdAt: e.createdAt ?? new Date(), fallbackAt: new Date() })}\n`).join("");
     await appendFile(AUDIT_FALLBACK_FILE, lines, "utf-8");
   } catch (fallbackError) {
     logger.error("[AuditBatch] 审计落盘兜底也失败", {
@@ -67,7 +67,7 @@ async function flushAuditBatch(): Promise<void> {
   const batch = auditBatchBuffer.splice(0, auditBatchBuffer.length);
   try {
     await AuditLogModel.insertMany(
-      batch.map((entry) => ({ ...entry, createdAt: new Date() })),
+      batch.map((entry) => ({ ...entry, createdAt: entry.createdAt ?? new Date() })),
       { ordered: false },
     );
     auditBatchRetryCount = 0;
@@ -147,6 +147,7 @@ export interface AuditEntry {
   userAgent?: string;
   path?: string;
   method?: string;
+  createdAt?: Date;
 }
 
 /** 转义正则特殊字符 */
@@ -178,35 +179,8 @@ function shouldCapturePayload(result: "success" | "failure"): boolean {
   return result === "failure" || AUDIT_LOG_CAPTURE_SUCCESS_PAYLOADS;
 }
 
-function sanitizePayload(obj: any): any {
-  if (!obj) return obj;
-  if (typeof obj === "string") {
-    return obj.length > AUDIT_PAYLOAD_STRING_LIMIT ? `${obj.substring(0, AUDIT_PAYLOAD_STRING_LIMIT)}...` : obj;
-  }
-  if (typeof obj !== "object") return obj;
-  if (Buffer.isBuffer(obj)) return "[Buffer]";
-
-  let parsedObj = obj;
-  try {
-    parsedObj = JSON.parse(JSON.stringify(obj));
-  } catch {
-    return "[Unserializable Object]";
-  }
-
-  const sanitizeNode = (node: any) => {
-    if (!node || typeof node !== "object") return;
-    for (const key of Object.keys(node)) {
-      if (isSensitiveAuditField(key)) {
-        node[key] = "[REDACTED]";
-      } else if (typeof node[key] === "string" && node[key].length > AUDIT_PAYLOAD_STRING_LIMIT) {
-        node[key] = `${node[key].substring(0, AUDIT_PAYLOAD_STRING_LIMIT)}...[truncated]`;
-      } else if (typeof node[key] === "object") {
-        sanitizeNode(node[key]);
-      }
-    }
-  };
-  sanitizeNode(parsedObj);
-  return parsedObj;
+function sanitizePayload(obj: unknown): unknown {
+  return sanitizeAuditPayload(obj, { maxStringLength: AUDIT_PAYLOAD_STRING_LIMIT });
 }
 
 function getRequestPathname(req: Request): string {
@@ -351,9 +325,9 @@ export class AuditLogService {
    * 写入一条审计日志（fire-and-forget，不阻塞业务）
    */
   static async log(entry: AuditEntry): Promise<void> {
-    // Use batch buffer for lower latency
+    // Use batch buffer for lower latency while preserving the real event timestamp.
     ensureAuditBatchFlush();
-    auditBatchBuffer.push(entry);
+    auditBatchBuffer.push(entry.createdAt ? entry : { ...entry, createdAt: new Date() });
     if (auditBatchBuffer.length >= AUDIT_BATCH_MAX_SIZE) {
       flushAuditBatch().catch((err) => {
         logger.error("[AuditLog] 批量写入失败", err);
@@ -753,6 +727,11 @@ export class AuditLogService {
       if (!isAuditLogRuntimeEnabled()) {
         return next();
       }
+
+      if ((req as any).__globalAuditAttached) {
+        return next();
+      }
+      (req as any).__globalAuditAttached = true;
 
       const pathname = getRequestPathname(req);
 

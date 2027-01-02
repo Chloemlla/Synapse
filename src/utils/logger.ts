@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { inspect } from "node:util";
 import winston from "winston";
+import { isSensitiveAuditField } from "./auditRedaction";
 
 // 创建日志目录
 const logDir = path.join(process.cwd(), "logs");
@@ -42,37 +43,28 @@ const printFormat = winston.format.printf(({ timestamp, level, message, ...meta 
 // 生产环境强制开启（脱敏不能由运维开关绕过）。
 const DISABLE_SENSITIVE_FILTER =
   process.env.DISABLE_SENSITIVE_FILTER === "true" && process.env.NODE_ENV !== "production";
-// G4-12: 扩充敏感键名列表——cookie/authorization/x-api-key/set-cookie 是请求头里最常见的
-// 会话凭据载体，日志脱敏必须覆盖它们。key 匹配为子串（不区分大小写）。
-const sensitiveFields = [
-  "password",
-  "token",
-  "secret",
-  "key",
-  "adminPassword",
-  "jwt",
-  "apiKey",
-  "cookie",
-  "authorization",
-  "set-cookie",
-];
+const MAX_MASK_DEPTH = 6;
 
-const maskSensitiveData = (obj: any, seen: WeakSet<object> = new WeakSet()): any => {
+// G4-12 / 统一字典源：敏感键判定复用 utils/auditRedaction.isSensitiveAuditField，
+// 修复此前内联列表含大写 "adminPassword"/"apiKey" 永不命中且过度打码 keyword/tokenCount 的问题。
+const maskSensitiveData = (obj: any, seen: WeakSet<object> = new WeakSet(), depth = 0): any => {
   // 如果环境变量设置为禁用敏感信息过滤，直接返回原始对象
   if (DISABLE_SENSITIVE_FILTER) {
     return obj;
   }
 
   if (typeof obj !== "object" || obj === null) return obj;
+  if (obj instanceof Date || obj instanceof Error) return obj;
   if (seen.has(obj as object)) return "[Circular]";
+  if (depth >= MAX_MASK_DEPTH) return "[max-depth]";
   seen.add(obj as object);
 
   const masked: { [key: string]: any } | any[] = Array.isArray(obj) ? [] : {};
   for (const [key, value] of Object.entries(obj)) {
-    if (sensitiveFields.some((field) => key.toLowerCase().includes(field))) {
+    if (isSensitiveAuditField(key)) {
       (masked as any)[key] = "***";
     } else if (typeof value === "object" && value !== null) {
-      (masked as any)[key] = maskSensitiveData(value, seen);
+      (masked as any)[key] = maskSensitiveData(value, seen, depth + 1);
     } else {
       (masked as any)[key] = value as any;
     }
@@ -108,12 +100,14 @@ const logger = winston.createLogger({
       level: "error",
       maxsize: 20 * 1024 * 1024,
       maxFiles: 10,
+      format: baseFileFormat,
     }),
     // 全部日志文件
     new winston.transports.File({
       filename: path.join(logDir, "combined.log"),
       maxsize: 20 * 1024 * 1024,
       maxFiles: 10,
+      format: baseFileFormat,
     }),
     new winston.transports.Console({
       stderrLevels: ["error", "warn", "info"],
