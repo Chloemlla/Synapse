@@ -240,7 +240,7 @@ export const AuditHubDrilldownTab: React.FC<{
                       </span>
                     </div>
                     {event.detail && Object.keys(event.detail).length > 0 && (
-                      <pre className="mt-3 max-h-40 overflow-auto rounded-xl bg-slate-900/95 p-3 text-xs leading-5 text-slate-100">
+                      <pre className="mt-3 max-h-40 overflow-auto rounded-2xl bg-slate-900/95 p-3 text-xs leading-5 text-slate-100">
                         {JSON.stringify(event.detail, null, 2)}
                       </pre>
                     )}

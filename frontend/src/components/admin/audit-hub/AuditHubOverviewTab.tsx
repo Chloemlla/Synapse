@@ -227,19 +227,19 @@ export const AuditHubOverviewTab: React.FC<{
               </div>
               <div className="flex flex-wrap gap-3 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-sky-400" aria-hidden />
+                  <span className="h-2.5 w-2.5 rounded-full bg-sky-400" aria-hidden />
                   审计请求
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-rose-400" aria-hidden />
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400" aria-hidden />
                   审计失败
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" aria-hidden />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden />
                   安全事件
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" aria-hidden />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden />
                   遥测错误
                 </span>
               </div>
@@ -252,7 +252,7 @@ export const AuditHubOverviewTab: React.FC<{
                 {data.trend.map((bucket) => (
                   <div
                     key={bucket.bucketStart}
-                    className="flex min-w-0 flex-col items-center gap-2 rounded-xl bg-slate-800/70 p-2"
+                    className="flex min-w-0 flex-col items-center gap-2 rounded-2xl bg-slate-800/70 p-2"
                     title={`${bucket.label} | 审计 ${bucket.auditTotal} | 失败 ${bucket.auditFailures} | 安全 ${bucket.securityTotal} | 遥测错误 ${bucket.telemetryErrors}`}
                   >
                     <div className="flex h-24 w-full items-end justify-center gap-1">
