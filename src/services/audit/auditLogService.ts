@@ -62,7 +62,7 @@ async function notifyFallbackSpill(count: number, reason: string): Promise<void>
   if (now - lastFallbackAlertAt < AUDIT_FALLBACK_ALERT_COOLDOWN_MS) return;
   lastFallbackAlertAt = now;
   try {
-    const { sendAdminAlert } = await import("../admin/adminAlertService");
+    const { sendAdminAlert } = await import("../admin/adminAlertService.js");
     await sendAdminAlert({
       level: "critical",
       subject: "审计日志写入降级到兜底文件",

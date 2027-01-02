@@ -5,6 +5,7 @@ import type { Express } from "express";
 import { compileTimeConfig, config, startupConfig } from "../config/config";
 import { runStartupDiagnostics } from "../config/startupDiagnostics";
 import { startApiKeyBillingReconciliation } from "../services/apiKey/apiKeyBillingService";
+import { replayAuditFallbackFile } from "../services/audit/auditLogService";
 import { startGeoGebraJobRunner, stopGeoGebraJobRunner } from "../geogebra/jobService";
 import { startMobileTokenIpRetention } from "../services/auth/mobileTokenIpRetentionService";
 import { connectMongo } from "../services/infra/mongoService";
@@ -182,8 +183,7 @@ export async function startServer(app: Express): Promise<void> {
     configured: Boolean(config.generationCodeConfigured),
   });
   UserStorage.initializeMongoListener();
-  void import("../services/audit/auditLogService")
-    .then(({ replayAuditFallbackFile }) => replayAuditFallbackFile())
+  void replayAuditFallbackFile()
     .then((result) => {
       if (result.replayed > 0 || result.remaining > 0) {
         logger.info("[启动] 审计兜底文件启动重放完成", result);

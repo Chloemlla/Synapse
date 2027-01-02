@@ -161,7 +161,7 @@ export async function writeForensicAudit(input: ForensicEventInput): Promise<IFo
       actorUsername: input.actor.username || "unknown",
       actorRole: input.actor.role || "unknown",
       caseRef: input.caseRef || "",
-      scope: input.scope || "",
+      scope: (input.scope || "") as ForensicSubjectScope | "",
       subjectValue: input.subjectValue || "",
       reason: input.reason || "",
       exportRequestId: input.exportRequestId,
@@ -190,7 +190,7 @@ export async function verifyForensicAuditChain(options: { limit?: number } = {})
     .sort({ seq: 1 })
     .limit(limit)
     .lean()
-    .exec()) as Array<Record<string, unknown>>;
+    .exec()) as unknown as Array<Record<string, unknown>>;
   return verifyHashChain(rows);
 }
 
